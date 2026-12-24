@@ -39,6 +39,13 @@ h1 { font-size: clamp(50px, 15.5vw, 104px); font-weight: 800; line-height: 1; le
 #bite.show b { transform: scale(1); animation: hop .32s ease-in-out infinite alternate; }
 @keyframes hop { to { margin-top: -14px; } }
 
+#ring { position: absolute; left: -44px; top: -44px; width: 88px; height: 88px; border-radius: 50%; border: 4px dashed rgba(255, 246, 226, .75); opacity: 0; transition: opacity .3s; pointer-events: none; } #ring.show { opacity: .75; }
+#pads { position: absolute; left: 0; right: 0; bottom: max(7vh, 40px); display: flex; justify-content: space-between; padding: 0 22px; opacity: 0; transition: opacity .2s; pointer-events: none; } #pads.show { opacity: 1; } #pads.left { flex-direction: row-reverse; }
+#pads > div { position: relative; width: 128px; height: 128px; border-radius: 50%; border: 5px solid rgba(255, 246, 226, .7); background: rgba(31, 60, 80, .3); display: grid; place-items: center; color: var(--cream); transition: background .15s, border-color .15s; }
+#padLean i { width: 50px; height: 50px; border-radius: 50%; background: rgba(255, 246, 226, .92); } #padLean s { position: absolute; width: 62px; height: 62px; opacity: 0; color: #ffd23f; } #padLean s svg { display: block; } 
+#padLean.need s { opacity: 1; } #padLean.need { border-color: #ffd23f; } #padLean.good { background: rgba(83, 192, 143, .65); border-color: #a5f0cb; } #padLean.good s { opacity: .35; } #padLean.bad { background: rgba(232, 68, 47, .5); }
+#padReel svg { width: 84px; } #padReel.now { background: rgba(83, 192, 143, .6); animation: pulse .6s ease-in-out infinite alternate; } #padReel.hold { background: rgba(83, 192, 143, .75); } #padReel.stop { background: rgba(232, 68, 47, .75); border-color: #ffc1b5; }
+#gauge .tire { stroke: #8fd9ff; stroke-width: 7; } .pull #hand { animation: pull 1.8s ease-in-out infinite; } @keyframes pull { 0%, 15% { transform: none; opacity: 1; } 65%, 80% { transform: translateY(105px); opacity: 1; } 90%, 100% { transform: translateY(105px) scale(1.2); opacity: 0; } }
 #hint { width: 0; height: 0; opacity: 0; transition: opacity .25s; } #hint[class]:not([class=""]) { opacity: 1; }
 #hand { position: absolute; width: 82px; left: -32px; top: -14px; filter: drop-shadow(0 5px 5px rgba(20, 40, 60, .35)); } #hand svg { display: block; width: 100%; }
 #hint i { position: absolute; inset: -34px; border-radius: 50%; border: 6px solid var(--cream); opacity: 0; }
@@ -49,7 +56,7 @@ h1 { font-size: clamp(50px, 15.5vw, 104px); font-weight: 800; line-height: 1; le
 @keyframes tap { 0%, 100% { transform: translateY(16px) rotate(6deg); } 45% { transform: none; } }
 @keyframes ring { 0%, 35% { transform: scale(.3); opacity: 0; } 45% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
 .press #hand { transform: scale(.94); } .press i { background: rgba(83, 192, 143, .75); animation: pulse .7s ease-in-out infinite alternate; opacity: 1 !important; }
-@keyframes pulse { from { transform: scale(.85); } to { transform: scale(1.2); } }
+@keyframes pulse { from { transform: scale(.9); } to { transform: scale(1.1); } }
 .lift #hand { animation: lift .5s ease-out infinite alternate; } .lift i { opacity: .9 !important; border-style: dashed; border-color: #ffb13d; }
 @keyframes lift { from { transform: translateY(0); } to { transform: translateY(-34px) rotate(-8deg); } }
 

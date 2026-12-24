@@ -14,13 +14,23 @@ export const CHARACTER = {
 
 export const MOVE = { speed: 5.4, turn: 12, wade: -0.34, maxStep: 0.72 };
 
+// Two thumbs. In Angler the screen is split: one side walks (and reels), the other looks (and leans the rod).
+// In Easy the first thumb walks from anywhere and a second thumb looks.
+export const CONTROLS = {
+  walkSide: 'right',            // 'right' or 'left'
+  look: { turn: .8, up: .2, down: .24, speed: .0052, ease: .75 }, // radians; ease = how quickly it drifts back while walking
+};
+
 export const DIFFICULTY = {
   easy: {
     autoHook: true, canLose: false, runReel: 0.6, idleReel: 0.22, speed: 1.15,
-    maxTension: 0.8, biteWindow: 99,
+    maxTension: 0.8, biteWindow: 99, castRange: 12.5,
   },
   angler: {
-    autoHook: false, canLose: true, runReel: 0.12, idleReel: 0, speed: 1.25,
-    maxTension: 2, biteWindow: 1.25, grace: 0.6,
+    autoHook: false, canLose: true, runReel: 0.12, idleReel: 0, speed: 1.2,
+    maxTension: 2, biteWindow: 1.25, grace: 0.7, castRange: 10, aimRange: 13.5,
+    split: true, twoThumb: true,
+    // How a run strains the line: hold / let go, then what a big fish adds, then what leaning does.
+    fight: { slack: 0.46, bigHold: 0.36, bigSlack: 0.62, lean: 0.52, wrong: 0.22, tire: 0.42, swerve: 0.36 },
   },
 };

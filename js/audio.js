@@ -40,6 +40,7 @@ export class Audio {
   fanfare(rarity) { const m = [[0, 2, 4, 5, 7], [0, 2, 4, 7, 9, 10], [0, 3, 5, 7, 9, 10, 12, 14]][Math.min(2, rarity - 1)]; m.forEach((n, i) => this.mallet(n + 2, .2, i * .095, .7)); [0, 2, 4].forEach(n => this.tone(note(n), { type: 'triangle', at: m.length * .095, dur: 1.8, vol: .07, attack: .05, echo: .5 })); }
   inflate() { this.tone(150, { type: 'sawtooth', dur: .5, to: 520, vol: .07, attack: .1 }); this.hush({ f: 500, to: 1800, dur: .5, vol: .25, attack: .2 }); this.tone(700, { at: .52, dur: .12, to: 1200, vol: .22 }); }
   chomp() { [0, .16, .32].forEach(t => { this.hush({ f: 2400, at: t, dur: .05, vol: .5 }); this.tone(320, { type: 'square', at: t, dur: .05, vol: .07, to: 140 }); }); }
+  perfect() { [9, 11, 14].forEach((n, i) => this.mallet(n, .17, i * .06, .7)); }
   tap() { this.mallet(7, .1); }
   // Swell of the sea by distance, and a slow scatter of soft notes.
   update(t, shore, inland) {

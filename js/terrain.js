@@ -56,13 +56,13 @@ export function hitGround(ray) {
   return null;
 }
 // The nearest good place to drop a line for a tap: on it, else a little further or closer.
-export function findCast(px, pz, x, z, range) {
+export function findCast(px, pz, x, z, range, near = 4.5) {
   const dx = x - px, dz = z - pz, len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len;
   const want = clamp(len, 2.8, range);
   for (let i = 0; i < 14; i++) for (const s of i ? [1, -1] : [1]) {
     const d = want + s * i * .5; if (d < 2.6 || d > range + .6) continue;
     const cx = px + ux * d, cz = pz + uz * d;
-    if (castable(cx, cz) && Math.hypot(cx - x, cz - z) < 4.5) return { x: cx, z: cz, d };
+    if (castable(cx, cz) && Math.hypot(cx - x, cz - z) < near) return { x: cx, z: cz, d };
   }
   return null;
 }

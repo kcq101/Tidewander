@@ -11,25 +11,37 @@ export const ICON = {
   angler: `<svg ${NS}><path d="M10 56Q20 14 52 10" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M52 10v28" stroke="currentColor" stroke-width="2.6"/><path d="M52 38v8q0 7-6 7t-6-6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="19" cy="42" r="7" fill="currentColor"/></svg>`,
   say: `<svg ${NS}><path d="M10 12h44v30H32L20 54V42H10z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M22 23v8M32 19v16M42 23v8" stroke="#fff6e2" stroke-width="4.5" stroke-linecap="round"/></svg>`,
 };
+const REEL = `<svg ${NS}><circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="32" cy="32" r="6" fill="currentColor"/><path d="M32 32L49 15M32 32v18M32 32L16 24" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="12" r="7" fill="currentColor"/></svg>`;
+const ARROW = `<svg ${NS}><path d="M10 32h38M34 15l18 17-18 17" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export class Ui {
   constructor(audio) {
     this.audio = audio; $('#title').textContent = document.title = GAME.title;
     $('#sound').innerHTML = ICON.sound; $('#mode').innerHTML = ICON.easy; $('#say').innerHTML = ICON.say; $('#hand').innerHTML = HAND;
-    $('#pickEasy i').innerHTML = ICON.easy; $('#pickAngler i').innerHTML = ICON.angler; this.arc = $('#gauge .fill'); this.len = this.arc.getTotalLength(); this.arc.style.strokeDasharray = this.len;
+    $('#pickEasy i').innerHTML = ICON.easy; $('#pickAngler i').innerHTML = ICON.angler; $('#padReel').innerHTML = REEL; $('#padLean s').innerHTML = ARROW; this.arc = $('#gauge .fill'); this.tire = $('#gauge .tire'); this.tireLen = this.tire.getTotalLength(); this.tire.style.strokeDasharray = this.tireLen; this.len = this.arc.getTotalLength(); this.arc.style.strokeDasharray = this.len;
     $('#say').onclick = () => this.speak(true);
     for (const b of document.querySelectorAll('button')) b.addEventListener('pointerdown', e => e.stopPropagation());
   }
   mode(m) { $('#mode').innerHTML = ICON[m]; $('#mode').setAttribute('aria-label', m === 'easy' ? 'Easy mode. Switch to Angler' : 'Angler mode. Switch to Easy'); document.body.dataset.mode = m; }
   toast(icon, text) { const t = $('#toast'); t.innerHTML = ICON[icon] + `<b>${text}</b>`; t.classList.remove('go'); void t.offsetWidth; t.classList.add('go'); }
   bite(on, ask) { $('#bite').classList.toggle('show', !!on); this.ask = on && ask; }
+  nice() { this.toast('angler', '&#9733; &#9733; &#9733;'); }
+  // A quiet ring round the angler: press here and pull back to cast.
+  ring(at) { const e = $('#ring'); e.classList.toggle('show', !!at); if (at) e.style.transform = `translate(${at.x}px, ${at.y}px)`; }
+  // The two thumb pads in an Angler fight. The arrow says which way to lean; the reel says hold or let go.
+  pads(g, side) {
+    const e = $('#pads'); e.classList.toggle('show', !!g); if (!g) return; e.classList.toggle('left', side === 'left');
+    const need = g.run && g.dir, L = $('#padLean'), R = $('#padReel'); L.classList.toggle('need', !!need); L.classList.toggle('good', !!need && g.match > .45); L.classList.toggle('bad', !!need && g.match < -.25);
+    if (need) $('#padLean s').style.transform = `rotate(${Math.atan2(-g.dir.y, -g.dir.x)}rad) translateX(33px)`; $('#padLean i').style.transform = `translate(${g.lean.x * 44}px, ${g.lean.y * 44}px)`;
+    R.classList.toggle('hold', g.hold); R.classList.toggle('now', !g.run && !g.hold); R.classList.toggle('stop', g.hold && g.tension > .8); this.spin = (this.spin || 0) + (g.hold ? (g.run ? 4 : 13) : 0); R.firstElementChild.style.transform = `rotate(${this.spin}deg)`;
+  }
   lost() { this.toast('easy', '~ ~ ~'); }
   gauge(g) {
     const e = $('#gauge'); this.reeling = g; e.classList.toggle('show', !!g?.canLose); if (!g) return;
-    const t = Math.min(1, g.tension); this.arc.style.strokeDashoffset = this.len * (1 - t); this.arc.style.stroke = t > .93 ? '#e8442f' : t > .68 ? '#f6b02f' : '#53c08f'; e.classList.toggle('hot', g.over > .05);
+    const t = Math.min(1, g.tension); this.arc.style.strokeDashoffset = this.len * (1 - t); this.arc.style.stroke = t > .93 ? '#e8442f' : t > .68 ? '#f6b02f' : '#53c08f'; e.classList.toggle('hot', g.over > .05); this.tire.style.strokeDashoffset = this.tireLen * (1 - (g.strength ?? 1));
   }
   // Where things sit on screen: the arc hugs the player, the "!" sits over the bobber.
   place(player, bobber) { $('#gauge').style.transform = `translate(${player.x}px, ${player.y}px)`; $('#bite').style.transform = `translate(${bobber.x}px, ${bobber.y}px)`; }
-  stick(s) { const e = $('#stick'); e.classList.toggle('show', !!s); if (s) { e.style.transform = `translate(${s.x}px, ${s.y}px)`; e.firstElementChild.style.transform = `translate(${s.px - s.x}px, ${s.py - s.y}px)`; } }
+  stick(s) { const e = $('#stick'); e.classList.toggle('show', !!s); if (s) { e.style.transform = `translate(${s.ox}px, ${s.oy}px)`; e.firstElementChild.style.transform = `translate(${s.x - s.ox}px, ${s.y - s.oy}px)`; } }
   // kind: drag, tap, press, lift or null. at is needed for tap.
   hint(kind, at) { const h = $('#hint'); if (kind !== this.kind) { h.className = kind || ''; this.kind = kind; } if (at) h.style.transform = `translate(${at.x}px, ${at.y}px)`; else h.style.transform = ''; }
   card(c) {

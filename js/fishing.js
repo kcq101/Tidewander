@@ -23,8 +23,8 @@ export class Fishing {
   get busy() { return this.state !== 'idle'; }
   set(s) { this.state = s; this.t = 0; }
 
-  cast(p) {
-    this.cancel(); this.set('cast'); this.casts++; this.target = p; this.player.face(p.x, p.z); this.player.setPose('cast'); this.audio.cast(); this.thrown = false; this.line.visible = true;
+  cast(p, aimed = false) {
+    this.cancel(); this.set('cast'); this.casts++; this.target = p; this.aimed = aimed; this.player.face(p.x, p.z); this.player.setPose('cast'); this.audio.cast(); this.thrown = false; this.line.visible = true;
   }
   cancel() {
     if (this.visitor) { this.visitor.mode = 'roam'; this.visitor.y = undefined; this.visitor = null; }
@@ -32,7 +32,7 @@ export class Fishing {
   }
   // A press anywhere. Returns true when it was used up.
   press() {
-    if (this.state === 'bite') { this.hook(); return true; }
+    if (this.state === 'bite') { this.hook(); return 'hook'; }
     if (this.state === 'reel' || this.state === 'land' || this.state === 'cast') return true;
     if (this.state === 'show') { if (this.t > 1.5) this.release(); return true; }
     return false;
@@ -50,37 +50,48 @@ export class Fishing {
   invite(f) { this.visitor = f; f.mode = 'come'; f.show = 1; f.wait = 0; this.visitT = 0; this.nibbles = 1 + Math.floor(rand(3)); this.nibbleT = rand(.5, .9); this.near = false; }
   hook() {
     const f = this.visitor, P = this.player.pos; this.set('reel'); this.ui.bite(false); this.audio.hook(); this.buzz(40); this.player.setPose('reel'); f.mode = 'hooked'; f.y = .1;
-    this.dist = Math.hypot(f.x - P.x, f.z - P.z); this.start = this.dist; this.ang = this.base = Math.atan2(f.x - P.x, f.z - P.z); this.tension = .3; this.over = 0; this.run = false; this.phaseT = rand(...f.sp.fight.rest) * .8; this.clickT = 0; this.runs = 0; this.idle = 0;
+    this.dist = Math.hypot(f.x - P.x, f.z - P.z); this.start = this.dist; this.ang = this.base = Math.atan2(f.x - P.x, f.z - P.z); this.tension = .3; this.over = 0; this.run = false; this.strength = 1; this.match = 0; this.home = this.ang; this.held = false; this.onHook?.(); this.phaseT = rand(...f.sp.fight.rest) * .8; this.clickT = 0; this.runs = 0; this.idle = 0;
     // Where the water gets too thin to swim. Reel time is set by the fish, not by how far you cast.
     for (this.shore = this.dist; this.shore > 1.9 && height(P.x + Math.sin(this.ang) * this.shore, P.z + Math.cos(this.ang) * this.shore) < -.24;) this.shore -= .1;
     this.pace = Math.max(.6, this.start - this.shore) / 4.2; this.fx.splash(f.x, f.z, .8);
   }
-  reel(dt, hold) {
+  reel(dt, hold, lean, yaw) {
     const f = this.visitor, F = f.sp.fight, R = this.rules, P = this.player.pos, big = clamp((f.inches - f.sp.size[0]) / (f.sp.size[1] - f.sp.size[0]), 0, 1);
     this.player.reeling = hold; this.idle = hold ? 0 : this.idle + dt;
     if ((this.phaseT -= dt) < 0) {
-      this.run = !this.run && this.dist > this.shore + this.pace * .6; const tired = Math.max(.45, 1 - this.runs * .16);
+      this.run = !this.run && this.dist > this.shore + this.pace * .6 && this.strength > .06; const tired = R.twoThumb ? .55 + .45 * this.strength : Math.max(.45, 1 - this.runs * .16);
       this.phaseT = this.run ? rand(...F.run) * tired * (R.canLose ? 1 : .75) : rand(...F.rest);
-      if (this.run) { this.runs++; this.audio.run(); this.fx.splash(f.x, f.z, .6 + big * .5); this.buzz([20, 30, 20]); this.side = Math.random() < .5 ? -1 : 1; }
+      if (this.run) { this.runs++; this.audio.run(); this.fx.splash(f.x, f.z, .6 + big * .5); this.buzz([20, 30, 20]); this.side = Math.random() < .5 ? -1 : 1; this.flips = F.flip || (big > .5 ? 1.5 : 0); this.flipT = this.flips * rand(.85, 1.3); }
     }
     // Hold while it rests: safe forever. Hold while it runs: the line strains.
-    const goal = hold ? (this.run ? F.pull + big * .08 : .55) : (this.run ? .34 : .12);
+    let goal = hold ? (this.run ? F.pull + big * .08 : .55) : (this.run ? .34 : .12), help = 0;
+    if (R.twoThumb) { // the other thumb: lean the rod against the run and the line eases while the fish tires
+      const K = R.fight, c = Math.cos(yaw), n = Math.sin(yaw), tx = Math.cos(this.ang) * (this.side || 1), tz = -Math.sin(this.ang) * (this.side || 1); this.runDir = { x: tx * c - tz * n, y: tx * n + tz * c };
+      this.leanX = damp(this.leanX || 0, lean ? lean.x * lean.power : 0, 12, dt); this.leanY = damp(this.leanY || 0, lean ? lean.y * lean.power : 0, 12, dt);
+      const m = this.match = this.run ? clamp(-(this.leanX * this.runDir.x + this.leanY * this.runDir.y), -1, 1) : 0; help = Math.max(0, m);
+      if (this.run) { goal = (hold ? F.pull + big * K.bigHold : K.slack + big * K.bigSlack) - (m > 0 ? m * K.lean : m * K.wrong); this.phaseT -= help * dt * .7; if (this.flips && (this.flipT -= dt) < 0) { this.side *= -1; this.flipT = this.flips * rand(.85, 1.3); this.fx.splash(f.x, f.z, .4); } }
+      this.strength = Math.max(0, this.strength - dt * (help * K.tire / (1 + big * .7) + (hold && !this.run ? .035 : 0)));
+    }
     this.tension = Math.min(R.maxTension, lerp(this.tension, goal, 1 - Math.exp(-dt * (goal > this.tension ? (this.run && hold ? 1.9 : 2.6) : 5))));
-    const v = this.pace * this.rod.reel * F.reel * R.speed / (1 + big * .55); let speed = hold ? (this.run ? v * R.runReel : v) : (this.run ? (R.canLose ? -.55 * this.pace : 0) : (this.idle > 1.2 ? v * R.idleReel : 0));
+    const v = this.pace * this.rod.reel * F.reel * R.speed / (1 + big * .55) * (R.twoThumb ? 1 + (1 - this.strength) * .7 : 1); let speed = hold ? (this.run ? v * lerp(R.runReel, .55, help) : v) : (this.run ? (R.canLose ? -.55 * this.pace * (1 - help) : 0) : (this.idle > 1.2 ? v * R.idleReel : 0));
     if (F.style === 'headshake' && hold) speed *= .72 + .45 * Math.sin(this.t * 7); // fluke: thump, thump
     if (F.style === 'diver' && hold) speed *= Math.sin(this.t * 3.2) > -.55 ? 1.12 : .3; // sea bass: short, stubborn dives
     this.dist = Math.min(this.dist - speed * dt, this.start + 2.5, 15);
     const wv = F.weave * (this.run ? 1 : .4), swing = F.style === 'spinner' ? Math.sin(this.t * 3.4) * .12 : F.style === 'sprinter' ? Math.sin(this.t * 2.6) * .22 * wv : Math.sin(this.t * 1.3) * .16 * wv;
+    if (R.twoThumb) { // a run really goes somewhere, unless you hold it
+      const to = this.run ? clamp(this.base + this.side * R.fight.swerve * (.7 + big * .5) * (1 - help * .75) * dt, this.home - .62, this.home + .62) : damp(this.base, this.home, .5, dt);
+      if (height(P.x + Math.sin(to) * this.dist, P.z + Math.cos(to) * this.dist) < -.24 || !this.run) this.base = to; else if (F.flip) this.side *= -1;
+    }
     this.ang = damp(this.ang, this.base + (swing + (this.run ? this.side * .12 * wv : 0)) * smooth(1, 4, this.dist), 4, dt);
     const nx = P.x + Math.sin(this.ang) * this.dist, nz = P.z + Math.cos(this.ang) * this.dist, out = Math.atan2(-Math.cos(this.ang), Math.sin(this.ang));
-    const face = F.style === 'spinner' ? this.t * 6 : this.run ? out + Math.sin(this.t * 9) * .4 : out + Math.PI + Math.sin(this.t * (F.style === 'headshake' ? 14 : 6)) * .45; f.a += angleTo(f.a, face) * Math.min(1, dt * 9);
+    const face = R.twoThumb && this.run ? Math.atan2(Math.sin(this.ang) * this.side, Math.cos(this.ang) * this.side) + Math.sin(this.t * 11) * .25 : F.style === 'spinner' ? this.t * 6 : this.run ? out + Math.sin(this.t * 9) * .4 : out + Math.PI + Math.sin(this.t * (F.style === 'headshake' ? 14 : 6)) * .45; f.a += angleTo(f.a, face) * Math.min(1, dt * 9);
     f.x = nx; f.z = nz; f.v = this.run ? 3 : 1.4; this.player.face(nx, nz); if (Math.random() < dt * (this.run ? 7 : 2.5)) this.fx.ripple(nx, nz, rand(.8, 1.6)); if (this.run && Math.random() < dt * 5) this.fx.splash(nx, nz, .25);
     if (F.style === 'sprinter' && this.run) { this.leap = (this.leap || 0) + dt * 2.3; } else this.leap = 0;
     this.player.bend = damp(this.player.bend, clamp(this.tension, .1, 1.15) * (.75 + big * .35), 8, dt);
     if (hold && (this.clickT -= dt * (this.run ? .8 : 1.5)) < 0) { this.clickT = .11; this.audio.click(this.tension); }
     if (this.tension > .82 && (this.strainT = (this.strainT || 0) - dt) < 0) { this.strainT = .15; this.audio.strain(this.tension); if (R.canLose) this.buzz(15); }
     this.over = this.tension >= 1 ? this.over + dt / (R.grace * this.rod.forgive) : Math.max(0, this.over - dt * 1.5);
-    this.ui.gauge({ tension: this.tension, over: this.over, hold, run: this.run, canLose: R.canLose });
+    this.ui.gauge({ tension: this.tension, over: this.over, hold, run: this.run, canLose: R.canLose, strength: this.strength, match: this.match, dir: this.run ? this.runDir : null, lean: { x: this.leanX || 0, y: this.leanY || 0 } });
     if (R.canLose && this.over >= 1) return this.lose();
     if (this.dist <= this.shore + .02) this.land();
   }
@@ -98,18 +109,24 @@ export class Fishing {
   release() { this.toss = { fish: this.fish, t: 0, from: this.fish.position.clone(), to: this.back, s: this.fish.scale.x }; const f = this.catch; this.shoal.remove(f, 14); this.visitor = null; this.rays.visible = false; this.ui.card(null); this.audio.tap(); this.player.setPose('idle'); this.set('idle'); this.fish = null; }
   hold(out) { const P = this.player.pos; return out.set(P.x, P.y + 2.5 + this.catch.len * .36, P.z + .15); }
 
-  update(dt, hold) {
+  // hold: the reeling thumb is down. lean: where the other thumb pushes the rod. yaw: which way the camera faces.
+  update(dt, hold, lean = null, yaw = 0) {
     this.t += dt; const P = this.player.pos, B = this.bobber.position, s = this.state;
     this.player.tipPosition(this.tip);
     if (s === 'cast') {
       const f = clamp((this.t - .4) / .75, 0, 1), T = this.target;
       if (this.t < .4) { this.end.copy(this.tip); this.end.y -= .35; } else { if (!this.thrown) { this.thrown = true; this.a.copy(this.tip); this.bobber.visible = true; } const e = 1 - (1 - f) ** 1.6; B.set(lerp(this.a.x, T.x, e), lerp(this.a.y, .1, e) + Math.sin(f * Math.PI) * (1.6 + T.d * .12), lerp(this.a.z, T.z, e)); this.end.copy(B); }
       this.sag = -.25;
-      if (f >= 1) { this.set('wait'); this.player.setPose('wait'); this.audio.plop(); this.fx.splash(T.x, T.z, .55); this.lure = rand(.5, 1.3); this.wiggle = .8; const near = this.shoal.nearest(T.x, T.z, 7.5); this.next = near; if (!near) this.lure = rand(1, 2); }
+      if (f >= 1) { this.set('wait'); this.player.setPose('wait'); this.audio.plop(); this.fx.splash(T.x, T.z, .55); this.lure = rand(.5, 1.3); this.wiggle = .8; let near = this.shoal.nearest(T.x, T.z, 7.5); this.quick = false;
+        if (this.aimed && this.aim) { // skill casting: just ahead of a fish is perfect, on its head is not
+          const lead = this.aim.lead(T.x, T.z), hit = this.aim.bonk(T.x, T.z); if (lead) { near = lead; this.lure = .12; this.quick = true; this.fx.sparkle(T.x, .5, T.z, 16, [0xffd23f, 0xffffff], 2.6); this.audio.perfect(); this.ui.nice(); this.perfects = (this.perfects || 0) + 1; }
+          else if (hit) { near = null; const s = this.shoal.spot(hit.w, [hit.x, hit.z], 5); if (s) hit.goal = s; hit.wait = 0; hit.fright = 1.2; this.audio.splash(.3); }
+        }
+        this.next = near; if (!near) this.lure = rand(1, 2); }
     }
     if (s === 'wait' || s === 'bite') {
       const T = this.target, w = this.wiggle = Math.max(0, (this.wiggle || 0) - dt * 1.4); let dip = s === 'bite' ? -.55 : 0; const f = this.visitor;
-      if (s === 'wait' && !f && (this.lure -= dt) < 0) { let n = this.next && this.shoal.list.includes(this.next) && this.next.mode === 'roam' ? this.next : this.shoal.nearest(T.x, T.z, 7.5) || this.guest(6); this.next = null; if (n) this.invite(n); else this.lure = 1; }
+      if (s === 'wait' && !f && (this.lure -= dt) < 0) { let n = this.next && this.shoal.list.includes(this.next) && this.next.mode === 'roam' ? this.next : this.shoal.nearest(T.x, T.z, 7.5) || this.guest(6); this.next = null; if (n) { this.invite(n); if (this.quick) { this.nibbles = Math.random() < .5 ? 0 : 1; this.nibbleT = .25; } } else this.lure = 1; }
       if (f) {
         this.visitT += dt; const gap = Math.hypot(T.x - f.x, T.z - f.z), snout = f.len * .72 + .12;
         if (s === 'wait' && !this.near) {
@@ -129,7 +146,7 @@ export class Fishing {
       const y = .06 + Math.sin(this.t * 2.1) * .05 + dip + Math.sin(w * 22) * w * .12; B.set(T.x + Math.sin(w * 30) * w * .06, damp(B.y, y, 18, dt), T.z); this.bobber.rotation.set(Math.sin(this.t * 1.7) * .1 + w * Math.sin(w * 25) * .4, 0, Math.sin(this.t * 1.3) * .1 + (dip ? .4 : 0)); this.end.copy(B); this.end.y += .1; this.sag = damp(this.sag, s === 'bite' ? .1 : 1, 5, dt);
       this.player.bend = damp(this.player.bend, s === 'bite' ? .5 : this.peck > 0 ? .16 : .03, 14, dt);
     }
-    if (s === 'reel') { this.bobber.visible = false; this.reel(dt, hold); if (this.state === 'reel') { this.end.set(this.visitor.x, .08, this.visitor.z); this.sag = damp(this.sag, .55 * (1 - clamp(this.tension, 0, 1)), 8, dt); } this.jump(); } else if (this.jumper) { this.scene.remove(this.jumper); this.jumper = null; }
+    if (s === 'reel') { this.bobber.visible = false; this.reel(dt, hold, lean, yaw); if (this.state === 'reel') { this.end.set(this.visitor.x, .08, this.visitor.z); this.sag = damp(this.sag, .55 * (1 - clamp(this.tension, 0, 1)), 8, dt); } this.jump(); } else if (this.jumper) { this.scene.remove(this.jumper); this.jumper = null; }
     if (s === 'sad' && this.t > 1) { this.player.setPose('idle'); this.set('idle'); }
     if (s === 'land') { const k = clamp(this.t / .62, 0, 1); this.hold(this.b2); this.fish.position.lerpVectors(this.from, this.b2, k * (2 - k)); this.fish.position.y += Math.sin(k * Math.PI) * 1.5; this.fish.rotation.set(0, (1 - k) * 5, Math.sin(k * 9) * .5 * (1 - k)); this.fish.userData.swim(this.t * 22, .3); if (k >= 1) this.reveal(); }
     if (s === 'show') this.show(dt);

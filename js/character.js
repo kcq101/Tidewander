@@ -73,12 +73,14 @@ export class Character {
     if (p === 'cast') { const k = clamp(pt / .28, 0, 1), f = clamp((pt - .28) / .16, 0, 1); rod = -.4 - k * .75 + f * 2.5; armR = -1 - k * 1.3 + f * 1.25; armL = -.8; lean = -.18 * k + .4 * f; }
     if (p === 'wait') { rod = 1.02 + Math.sin(t * 1.3) * .02; armR = -1.05; armL = -.55; lean = .04; }
     if (p === 'reel') { rod = .62 - this.bend * .3; armR = -1.15 - this.bend * .2; armL = -1.15 + Math.sin(t * 16) * .18 * (this.reeling ? 1 : .1); lean = -.1 - this.bend * .16; rz = Math.sin(t * 5) * .03 * this.bend; }
+    if (p === 'aim') { const k = this.draw || 0; rod = -.45 - k * .95; armR = -1.1 - k * 1.25; armL = -.7; lean = -.06 - k * .16; }
     if (p === 'show') { armR = armL = -2.75 + Math.sin(t * 3) * .05; hop = Math.abs(Math.sin(pt * 7)) * .22 * Math.max(0, 1 - pt); lean = -.05; }
     if (p === 'shrug') { armR = -1; armL = -1; rod = -.3; lean = 0; rz = Math.sin(pt * 9) * .08 * Math.max(0, 1 - pt); }
     this.rod.visible = p !== 'show';
     const q = 1 - Math.exp(-(p === 'cast' ? 34 : 13) * dt), A = this.arms;
     A[1].rotation.x += (armR - A[1].rotation.x) * q; A[0].rotation.x += (armL - A[0].rotation.x) * q; this.rodPitch += (rod - this.rodPitch) * q;
-    this.rod.rotation.x = this.rodPitch; this.joints.forEach((j, i) => j.rotation.x = this.bend * (.1 + i * .045));
+    // side: the rod leans left or right while fighting a fish
+    this.sideNow = damp(this.sideNow || 0, p === 'reel' ? this.side || 0 : 0, 12, dt); this.rod.rotation.x = this.rodPitch; this.rod.rotation.z = this.sideNow * .95; rz += this.sideNow * .2; this.joints.forEach((j, i) => j.rotation.x = this.bend * (.1 + i * .045));
     this.legs[0].rotation.x = s * .85 * w; this.legs[1].rotation.x = -s * .85 * w;
     this.body.rotation.x += (lean - this.body.rotation.x) * q; this.body.rotation.z = rz + s * .04 * w; this.body.position.y = hop + Math.sin(t * 2) * .012;
     this.head.rotation.x = -lean * .6 + (p === 'wait' ? .12 : 0); this.head.rotation.y = p === 'idle' && w < .05 ? Math.sin(t * .5) * .35 * smoothPulse(t) : 0;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tidewander</title>
-<meta name="claude:search" content="Tidewander, a cozy 3D fishing game for phones. You drag to walk around a small sunny shore with a beach, dock, jetty and marsh, tap the water to cast, and hold to reel in one of five fish. It looks like a painted toy diorama seen from above. Also known as a casual fishing game or open world fishing game.">
+<meta name="claude:search" content="Tidewander, a cozy 3D fishing game for phones. You walk around a small sunny shore with a beach, dock, jetty and marsh, cast at fish shadows, and reel in one of five fish. Easy needs one thumb; Angler uses both, one to reel and one to lean the rod. It looks like a painted toy diorama seen from above. Also known as a casual fishing game or open world fishing game.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#2f9aa3">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,8 +15,10 @@
 <body>
 <canvas id="view" aria-label="The bay. Drag to walk, tap water to cast."></canvas>
 <div id="shade"></div>
+<div id="ring"></div>
+<div id="pads"><div id="padLean"><s></s><i></i></div><div id="padReel"></div></div>
 <div id="stick"><i></i></div>
-<div id="gauge"><svg viewBox="-80 -80 160 90"><path class="back" d="M-62 0A62 62 0 0 1 62 0"/><path class="fill" d="M-62 0A62 62 0 0 1 62 0"/></svg></div>
+<div id="gauge"><svg viewBox="-80 -80 160 90"><path class="back" d="M-62 0A62 62 0 0 1 62 0"/><path class="fill" d="M-62 0A62 62 0 0 1 62 0"/><path class="tire" d="M-46 0A46 46 0 0 1 46 0"/></svg></div>
 <div id="bite"><b>!</b></div>
 <div id="hint"><i></i><div id="hand"></div></div>
 <div id="toast"></div>

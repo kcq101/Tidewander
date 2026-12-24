@@ -4,13 +4,15 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Play:** https://kcq101.github.io/Tidewander/
 
-Drag to walk, tap water to cast, press and hold to reel. In Angler, tap when the bobber plunges, and let go while the fish runs.
+**Easy:** drag anywhere to walk, tap water to cast, press and hold to reel. A second thumb turns the camera.
+
+**Angler:** the right thumb walks and the left turns the camera. Press the angler, pull back and let go to cast; land just ahead of a shadow for a quick bite. Tap when the bobber plunges. In the fight, the right thumb reels and the left leans the rod against the way the fish runs. Blue is the fish's strength; red means let go.
 
 ## Change things
 
 | To change | Edit |
 |---|---|
-| Title, walking speed, difficulty | `js/config.js` |
+| Title, walking speed, difficulty, which thumb does what | `js/config.js` |
 | Fish: size, rarity, fight, colors, shape | `js/data/fish.js` |
 | Where fish live, plants, props, colors of the bay | `js/data/biomes.js` |
 | Rods and bobbers | `js/data/gear.js` |
@@ -19,6 +21,6 @@ Drag to walk, tap water to cast, press and hold to reel. In Angler, tap when the
 
 ## Run it on a computer
 
-`python3 -m http.server`, then open http://localhost:8000. Arrow keys walk, space hooks and reels.
+`python3 -m http.server`, then open http://localhost:8000. Arrow keys walk and lean the rod, space hooks and reels.
 
 Three.js r187 is included in `vendor/` (MIT license), minified.
