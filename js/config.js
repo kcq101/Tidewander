@@ -28,9 +28,9 @@ export const DIFFICULTY = {
   },
   angler: {
     autoHook: false, canLose: true, runReel: 0.12, idleReel: 0, speed: 1.2,
-    maxTension: 2, biteWindow: 1.25, grace: 0.7, castRange: 10, aimRange: 13.5,
+    maxTension: 2, biteWindow: 1.25, grace: 0.65, castRange: 10, aimRange: 13.5,
     split: true, twoThumb: true,
     // How a run strains the line: hold / let go, then what a big fish adds, then what leaning does.
-    fight: { slack: 0.46, bigHold: 0.36, bigSlack: 0.62, lean: 0.52, wrong: 0.22, tire: 0.42, swerve: 0.36 },
+    fight: { slack: 0.46, bigHold: 0.4, bigSlack: 0.62, lean: 0.52, wrong: 0.22, tire: 0.42, swerve: 0.36 },
   },
 };
