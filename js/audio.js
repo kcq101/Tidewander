@@ -1,0 +1,50 @@
+// All sound is made here, in code: no files to load.
+import { rand, pick, clamp } from './util.js';
+const SCALE = [0, 2, 4, 7, 9], note = (n, base = 293.66) => base * 2 ** ((SCALE[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12);
+
+export class Audio {
+  constructor() { this.on = true; this.surf = .5; this.next = 0; this.beat = 0; }
+  // Browsers only allow sound after a touch.
+  unlock() {
+    if (!this.on) return; if (this.c) { if (this.c.state !== 'running') this.c.resume(); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.c = new A(); c.resume();
+    this.out = c.createGain(); this.out.gain.value = .9; const comp = c.createDynamicsCompressor(); this.out.connect(comp).connect(c.destination);
+    this.echo = c.createDelay(1); this.echo.delayTime.value = .34; const fb = c.createGain(); fb.gain.value = .34; const lp = c.createBiquadFilter(); lp.frequency.value = 1700; this.echo.connect(lp).connect(fb).connect(this.echo); const wet = c.createGain(); wet.gain.value = .5; lp.connect(wet).connect(this.out);
+    const n = c.sampleRate * 3, b = this.buf = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l = l * .82 + w * .18; d[i] = l * 1.9; }
+    const bed = (type, f, q) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; const F = c.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(F).connect(g).connect(this.out); s.start(0, rand(2)); return { g: g.gain, f: F.frequency }; };
+    this.sea = bed('lowpass', 520, .3); this.hiss = bed('bandpass', 3200, .4); this.wind = bed('bandpass', 380, .8); this.next = c.currentTime + 1;
+  }
+  toggle() { this.on = !this.on; if (this.on) this.unlock(); if (this.c) this.out.gain.setTargetAtTime(this.on ? .9 : 0, this.c.currentTime, .05); return this.on; }
+  pause(p) { if (this.c) p ? this.c.suspend() : this.c.resume(); }
+  tone(f, { type = 'sine', at = 0, dur = .2, vol = .2, to, attack = .005, echo = 0 } = {}) {
+    if (!this.c || !this.on) return; const c = this.c, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g).connect(this.out); if (echo) { const e = c.createGain(); e.gain.value = echo; g.connect(e).connect(this.echo); } o.start(t); o.stop(t + dur + .02);
+  }
+  hush({ f = 1000, to, q = .8, at = 0, dur = .2, vol = .3, type = 'bandpass', attack = .01 } = {}) {
+    if (!this.c || !this.on) return; const c = this.c, t = c.currentTime + at, s = c.createBufferSource(), F = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.buf; F.type = type; F.Q.value = q; F.frequency.setValueAtTime(f, t); if (to) F.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(F).connect(g).connect(this.out); s.start(t, rand(2)); s.stop(t + dur + .02);
+  }
+  mallet(n, vol = .16, at = 0, echo = .5) { const f = note(n); this.tone(f, { dur: .9, vol, at, echo }); this.tone(f * 3.98, { dur: .16, vol: vol * .28, at }); }
+  step(kind) { if (kind === 'water') this.hush({ f: 900, to: 1700, dur: .2, vol: .3 }); else if (kind === 'wood') { this.tone(rand(130, 165), { type: 'triangle', dur: .09, vol: .22, to: 85 }); this.hush({ f: 700, dur: .05, vol: .12 }); } else this.hush({ f: rand(1500, 2100), dur: .1, vol: .1, q: .5 }); }
+  gull(vol = .5) { const f = rand(1050, 1300); for (let i = 0, n = 2 + Math.random() * 3 | 0; i < n; i++) this.tone(f * (1 - i * .03), { type: 'sawtooth', at: i * .24, dur: .2, to: f * .66, vol: .022 * vol, attack: .04, echo: .8 }); }
+  cast() { this.hush({ f: 500, to: 2600, dur: .32, vol: .3, at: .28, attack: .12 }); for (let i = 0; i < 9; i++) this.tone(1500 - i * 60, { type: 'square', at: .4 + i * .05, dur: .02, vol: .02 }); }
+  plop(k = 1) { this.tone(420, { dur: .16, to: 900, vol: .22 * k }); this.hush({ f: 1200, to: 500, dur: .28, vol: .3 * k }); }
+  nibble(i) { this.tone(620 + i * 90, { dur: .09, to: 860 + i * 90, vol: .2 }); this.mallet(5 + i, .09); }
+  bite() { this.hush({ f: 700, to: 2200, dur: .4, vol: .55 }); this.mallet(9, .22); this.mallet(12, .22, .09); this.tone(180, { dur: .25, to: 70, vol: .4 }); }
+  hook() { this.mallet(7, .18); this.mallet(10, .2, .07); }
+  click(t) { this.tone(1250 + t * 900, { type: 'square', dur: .022, vol: .03 + t * .02 }); this.hush({ f: 3500, dur: .02, vol: .08 }); }
+  strain(t) { this.tone(230 + t * 240, { type: 'triangle', dur: .16, vol: .055 * t, to: 260 + t * 300, attack: .05 }); }
+  run() { for (let i = 0; i < 12; i++) this.tone(2100, { type: 'square', at: i * .035, dur: .018, vol: .022 }); this.hush({ f: 900, to: 1900, dur: .4, vol: .3 }); }
+  splash(k = 1) { this.hush({ f: 1500, to: 500, dur: .55 * k, vol: .55 * k, q: .4 }); this.tone(240, { dur: .2, to: 80, vol: .25 * k }); }
+  lost() { [7, 5, 4].forEach((n, i) => this.mallet(n - 3, .13, i * .16)); this.splash(.7); }
+  fanfare(rarity) { const m = [[0, 2, 4, 5, 7], [0, 2, 4, 7, 9, 10], [0, 3, 5, 7, 9, 10, 12, 14]][Math.min(2, rarity - 1)]; m.forEach((n, i) => this.mallet(n + 2, .2, i * .095, .7)); [0, 2, 4].forEach(n => this.tone(note(n), { type: 'triangle', at: m.length * .095, dur: 1.8, vol: .07, attack: .05, echo: .5 })); }
+  inflate() { this.tone(150, { type: 'sawtooth', dur: .5, to: 520, vol: .07, attack: .1 }); this.hush({ f: 500, to: 1800, dur: .5, vol: .25, attack: .2 }); this.tone(700, { at: .52, dur: .12, to: 1200, vol: .22 }); }
+  chomp() { [0, .16, .32].forEach(t => { this.hush({ f: 2400, at: t, dur: .05, vol: .5 }); this.tone(320, { type: 'square', at: t, dur: .05, vol: .07, to: 140 }); }); }
+  tap() { this.mallet(7, .1); }
+  // Swell of the sea by distance, and a slow scatter of soft notes.
+  update(t, shore, inland) {
+    if (!this.c || !this.on) return; const k = clamp(1 - shore / 26, .12, 1), s = .5 + .5 * Math.sin(t * .75), now = this.c.currentTime;
+    this.sea.g.setTargetAtTime((.1 + .16 * s) * k, now, .2); this.sea.f.setTargetAtTime(380 + 420 * s, now, .3); this.hiss.g.setTargetAtTime(.045 * s * s * k, now, .2); this.wind.g.setTargetAtTime(.05 + .04 * Math.sin(t * .31) + inland * .04, now, .4);
+    if (now > this.next) { const b = this.beat++; const root = [0, -2, 1, -1][(b >> 3) % 4]; this.next = now + .62; if (b % 8 === 0) { this.tone(note(root - 5), { dur: 4.6, vol: .06, attack: .7, type: 'triangle' }); this.tone(note(root - 2), { dur: 4.6, vol: .028, attack: 1 }); } if (Math.random() < (b % 2 ? .22 : .5)) this.mallet(root + pick([0, 2, 4, 5, 7]), rand(.022, .05), 0, .8); if (Math.random() < .012) this.gull(.4); }
+  }
+}

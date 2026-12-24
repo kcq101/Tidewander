@@ -1,0 +1,68 @@
+// The shape of the land, as plain functions: no graphics here.
+import { SHORE } from './data/biomes.js';
+import { MOVE } from './config.js';
+import { clamp, lerp, smooth, noise } from './util.js';
+
+const { platforms, bounds } = SHORE;
+export const shoreZ = x => -6 + 2.2 * Math.sin(x * .09 + .6) + 1.1 * Math.sin(x * .23);
+const channelX = z => -16.5 + 1.6 * Math.sin(z * .25);
+const islands = [[-31.5, 6.6, 1.7], [-24.5, 12, 1.5], [-34, 11.5, 1.4]];
+
+export function sample(x, z) {
+  const d = z - shoreZ(x), marsh = smooth(-12.5, -19, x);
+  return { h: height(x, z), d, marsh, patch: noise(x * .22 + 40, z * .22 + 9) };
+}
+export function height(x, z) {
+  const d = z - shoreZ(x), marsh = smooth(-12.5, -19, x);
+  let h;
+  if (d < 0) { const a = -d; h = -(a * .13 + 2.4 * smooth(7, 20, a)) + (noise(x * .3, z * .3) - .5) * .25 * smooth(2, 7, a); }
+  else {
+    h = Math.min(d, 12) * .07 + 1.5 * smooth(11, 17, d) * (.45 + .9 * noise(x * .16 + 3, z * .16)) + smooth(24, 32, d) * .8;
+    h = lerp(h, .26 + .2 * noise(x * .35, z * .35), marsh * smooth(5, 9, d));
+  }
+  // the inlet, then the lagoon behind it
+  const dc = z < 9 ? Math.abs(x - channelX(z)) : Math.hypot(x - channelX(9), z - 9);
+  h = Math.min(h, -1.4 + (dc / 2.6) ** 2 * 1.5);
+  const e2 = ((x + 27.5) / 11) ** 2 + ((z - 9) / 7) ** 2;
+  h = Math.min(h, -1.5 + 1.6 * e2 + .3 * (noise(x * .5, z * .5) - .5));
+  for (const [ix, iz, r] of islands) h = Math.max(h, .42 - ((x - ix) ** 2 + (z - iz) ** 2) / (r * r) * .8);
+  return Math.max(h, -5);
+}
+// 1 in the open surf, 0 in the still back bay
+export const exposure = (x, z) => smooth(4, -2, z - shoreZ(x));
+
+export function platformAt(x, z, pad = 0) {
+  for (const p of platforms) { const r = p.rect; if (x > r[0] - pad && x < r[1] + pad && z > r[2] - pad && z < r[3] + pad) return p; }
+  return null;
+}
+export const surface = (x, z) => { const p = platformAt(x, z); return p ? p.y : height(x, z); };
+export const castable = (x, z) => height(x, z) < -.4 && !platformAt(x, z, .45) && !(x > 25.2 && x < 30.8 && z > -26.5 && z < 0);
+
+export const obstacles = []; // {x, z, r}
+export function canStand(x, z, fromY) {
+  if (x < bounds.x[0] || x > bounds.x[1] || z < bounds.z[0] || z > bounds.z[1]) return false;
+  const y = surface(x, z);
+  if (y < MOVE.wade || Math.abs(y - fromY) > MOVE.maxStep) return false;
+  for (const o of obstacles) if ((x - o.x) ** 2 + (z - o.z) ** 2 < (o.r + .35) ** 2) return false;
+  return true;
+}
+// Where a screen ray meets land, dock or water.
+export function hitGround(ray) {
+  const o = ray.origin, v = ray.direction;
+  for (let t = 1; t < 70; t += .2) {
+    const x = o.x + v.x * t, y = o.y + v.y * t, z = o.z + v.z * t, s = surface(x, z);
+    if (y <= Math.max(s, 0)) return { x, z, y: Math.max(s, 0), water: s < -.12 };
+  }
+  return null;
+}
+// The nearest good place to drop a line for a tap: on it, else a little further or closer.
+export function findCast(px, pz, x, z, range) {
+  const dx = x - px, dz = z - pz, len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len;
+  const want = clamp(len, 2.8, range);
+  for (let i = 0; i < 14; i++) for (const s of i ? [1, -1] : [1]) {
+    const d = want + s * i * .5; if (d < 2.6 || d > range + .6) continue;
+    const cx = px + ux * d, cz = pz + uz * d;
+    if (castable(cx, cz) && Math.hypot(cx - x, cz - z) < 4.5) return { x: cx, z: cz, d };
+  }
+  return null;
+}

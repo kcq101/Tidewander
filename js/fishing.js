@@ -1,0 +1,165 @@
+// The fishing loop: cast, wait, nibble, hook, reel, reveal. Losing a fish costs nothing.
+import * as THREE from 'three';
+import { DIFFICULTY } from './config.js';
+import { FISH } from './data/fish.js';
+import { SHORE } from './data/biomes.js';
+import { RODS, BOBBERS } from './data/gear.js';
+import { makeFish, fishLength } from './fishmodel.js';
+import { castable, height } from './terrain.js';
+import { ball, cyl, merge, rand, lerp, clamp, damp, angleTo, smooth } from './util.js';
+
+const PTS = 18, V = () => new THREE.Vector3();
+export class Fishing {
+  constructor(g) { // g: { scene, player, shoal, fx, audio, ui, camera, buzz }
+    Object.assign(this, g); this.state = 'idle'; this.mode = 'easy'; this.t = 0; this.tension = 0; this.caught = {}; this.rod = RODS[0]; this.casts = 0;
+    const b = BOBBERS[0]; this.bobber = new THREE.Mesh(merge([ball(.24, b.top, { at: [0, .06, 0], shade: 0 }, 14), cyl(.243, .2, .16, b.bottom, { at: [0, -.05, 0], shade: 0 }, 14), cyl(.028, .028, .5, 0x4b3a30, { at: [0, .42, 0] }, 6), ball(.07, 0xffd34d, { at: [0, .68, 0], shade: 0 }, 8)]), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x332211 })); this.bobber.visible = false; this.scene.add(this.bobber);
+    this.lineGeo = new THREE.BufferGeometry(); this.lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PTS * 6), 3)); const ix = []; for (let i = 0; i < PTS - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); this.lineGeo.setIndex(ix);
+    this.line = new THREE.Mesh(this.lineGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: .9 })); this.line.frustumCulled = false; this.line.renderOrder = 5; this.line.visible = false; this.scene.add(this.line);
+    this.tip = V(); this.end = V(); this.a = V(); this.side3 = V(); this.b2 = V(); this.c = V(); this.models = {}; this.toss = null; this.sag = 1;
+    this.rays = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, uniforms: { t: { value: 0 }, k: { value: 0 }, c: { value: new THREE.Color() } }, vertexShader: 'varying vec2 u; void main(){ u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform float t, k; uniform vec3 c; varying vec2 u; void main(){ float r = length(u), a = atan(u.y, u.x); float s = smoothstep(-.15, .15, sin(a * 9. + t * .7)); float g = smoothstep(1., .15, r); gl_FragColor = vec4(mix(c, vec3(1., .97, .8), smoothstep(.75, 0., r)), k * g * (.42 + .5 * s)); }' })); this.rays.visible = false; this.rays.renderOrder = 6; this.scene.add(this.rays);
+  }
+  get rules() { return DIFFICULTY[this.mode]; }
+  get busy() { return this.state !== 'idle'; }
+  set(s) { this.state = s; this.t = 0; }
+
+  cast(p) {
+    this.cancel(); this.set('cast'); this.casts++; this.target = p; this.player.face(p.x, p.z); this.player.setPose('cast'); this.audio.cast(); this.thrown = false; this.line.visible = true;
+  }
+  cancel() {
+    if (this.visitor) { this.visitor.mode = 'roam'; this.visitor.y = undefined; this.visitor = null; }
+    this.bobber.visible = this.line.visible = false; this.player.bend = 0; this.tension = 0; if (this.state !== 'idle') { this.set('idle'); this.player.setPose('idle'); } this.ui.bite(false); this.ui.gauge(null);
+  }
+  // A press anywhere. Returns true when it was used up.
+  press() {
+    if (this.state === 'bite') { this.hook(); return true; }
+    if (this.state === 'reel' || this.state === 'land' || this.state === 'cast') return true;
+    if (this.state === 'show') { if (this.t > 1.5) this.release(); return true; }
+    return false;
+  }
+  // A tap while the line is out: wiggle the bobber, or say no so the tap recasts.
+  twitch(p) {
+    if (this.state !== 'wait') return false;
+    const near = p && Math.hypot(p.x - this.bobber.position.x, p.z - this.bobber.position.z) < 3; if (!near && !this.visitor && this.t > .5) return false;
+    this.wiggle = 1; this.fx.ripple(this.bobber.position.x, this.bobber.position.z, 1.5); this.audio.nibble(0); this.lure = Math.max(0, this.lure - 1); return true;
+  }
+  guest(dist) { // nobody around? someone swims in from the blue
+    const b = this.bobber.position, w = SHORE.waters.reduce((m, q) => { const d = Math.hypot(q.at[0] - b.x, q.at[1] - b.z) - q.r; return d < m[0] ? [d, q] : m; }, [1e9])[1], at = this.shoal.spot(w, [b.x, b.z], dist) || [b.x, b.z];
+    const f = this.shoal.add(w, at, 1); if (f) f.guest = true; return f;
+  }
+  invite(f) { this.visitor = f; f.mode = 'come'; f.show = 1; f.wait = 0; this.visitT = 0; this.nibbles = 1 + Math.floor(rand(3)); this.nibbleT = rand(.5, .9); this.near = false; }
+  hook() {
+    const f = this.visitor, P = this.player.pos; this.set('reel'); this.ui.bite(false); this.audio.hook(); this.buzz(40); this.player.setPose('reel'); f.mode = 'hooked'; f.y = .1;
+    this.dist = Math.hypot(f.x - P.x, f.z - P.z); this.start = this.dist; this.ang = this.base = Math.atan2(f.x - P.x, f.z - P.z); this.tension = .3; this.over = 0; this.run = false; this.phaseT = rand(...f.sp.fight.rest) * .8; this.clickT = 0; this.runs = 0; this.idle = 0;
+    // Where the water gets too thin to swim. Reel time is set by the fish, not by how far you cast.
+    for (this.shore = this.dist; this.shore > 1.9 && height(P.x + Math.sin(this.ang) * this.shore, P.z + Math.cos(this.ang) * this.shore) < -.24;) this.shore -= .1;
+    this.pace = Math.max(.6, this.start - this.shore) / 4.2; this.fx.splash(f.x, f.z, .8);
+  }
+  reel(dt, hold) {
+    const f = this.visitor, F = f.sp.fight, R = this.rules, P = this.player.pos, big = clamp((f.inches - f.sp.size[0]) / (f.sp.size[1] - f.sp.size[0]), 0, 1);
+    this.player.reeling = hold; this.idle = hold ? 0 : this.idle + dt;
+    if ((this.phaseT -= dt) < 0) {
+      this.run = !this.run && this.dist > this.shore + this.pace * .6; const tired = Math.max(.45, 1 - this.runs * .16);
+      this.phaseT = this.run ? rand(...F.run) * tired * (R.canLose ? 1 : .75) : rand(...F.rest);
+      if (this.run) { this.runs++; this.audio.run(); this.fx.splash(f.x, f.z, .6 + big * .5); this.buzz([20, 30, 20]); this.side = Math.random() < .5 ? -1 : 1; }
+    }
+    // Hold while it rests: safe forever. Hold while it runs: the line strains.
+    const goal = hold ? (this.run ? F.pull + big * .08 : .55) : (this.run ? .34 : .12);
+    this.tension = Math.min(R.maxTension, lerp(this.tension, goal, 1 - Math.exp(-dt * (goal > this.tension ? (this.run && hold ? 1.9 : 2.6) : 5))));
+    const v = this.pace * this.rod.reel * F.reel * R.speed / (1 + big * .55); let speed = hold ? (this.run ? v * R.runReel : v) : (this.run ? (R.canLose ? -.55 * this.pace : 0) : (this.idle > 1.2 ? v * R.idleReel : 0));
+    if (F.style === 'headshake' && hold) speed *= .72 + .45 * Math.sin(this.t * 7); // fluke: thump, thump
+    if (F.style === 'diver' && hold) speed *= Math.sin(this.t * 3.2) > -.55 ? 1.12 : .3; // sea bass: short, stubborn dives
+    this.dist = Math.min(this.dist - speed * dt, this.start + 2.5, 15);
+    const wv = F.weave * (this.run ? 1 : .4), swing = F.style === 'spinner' ? Math.sin(this.t * 3.4) * .12 : F.style === 'sprinter' ? Math.sin(this.t * 2.6) * .22 * wv : Math.sin(this.t * 1.3) * .16 * wv;
+    this.ang = damp(this.ang, this.base + (swing + (this.run ? this.side * .12 * wv : 0)) * smooth(1, 4, this.dist), 4, dt);
+    const nx = P.x + Math.sin(this.ang) * this.dist, nz = P.z + Math.cos(this.ang) * this.dist, out = Math.atan2(-Math.cos(this.ang), Math.sin(this.ang));
+    const face = F.style === 'spinner' ? this.t * 6 : this.run ? out + Math.sin(this.t * 9) * .4 : out + Math.PI + Math.sin(this.t * (F.style === 'headshake' ? 14 : 6)) * .45; f.a += angleTo(f.a, face) * Math.min(1, dt * 9);
+    f.x = nx; f.z = nz; f.v = this.run ? 3 : 1.4; this.player.face(nx, nz); if (Math.random() < dt * (this.run ? 7 : 2.5)) this.fx.ripple(nx, nz, rand(.8, 1.6)); if (this.run && Math.random() < dt * 5) this.fx.splash(nx, nz, .25);
+    if (F.style === 'sprinter' && this.run) { this.leap = (this.leap || 0) + dt * 2.3; } else this.leap = 0;
+    this.player.bend = damp(this.player.bend, clamp(this.tension, .1, 1.15) * (.75 + big * .35), 8, dt);
+    if (hold && (this.clickT -= dt * (this.run ? .8 : 1.5)) < 0) { this.clickT = .11; this.audio.click(this.tension); }
+    if (this.tension > .82 && (this.strainT = (this.strainT || 0) - dt) < 0) { this.strainT = .15; this.audio.strain(this.tension); if (R.canLose) this.buzz(15); }
+    this.over = this.tension >= 1 ? this.over + dt / (R.grace * this.rod.forgive) : Math.max(0, this.over - dt * 1.5);
+    this.ui.gauge({ tension: this.tension, over: this.over, hold, run: this.run, canLose: R.canLose });
+    if (R.canLose && this.over >= 1) return this.lose();
+    if (this.dist <= this.shore + .02) this.land();
+  }
+  lose() {
+    const f = this.visitor, b = f; this.fx.splash(b.x, b.z, 1); this.audio.lost(); this.visitor = null; this.bobber.visible = this.line.visible = false; this.player.bend = 0; this.tension = 0;
+    // it stays close by, still curious: cast again and it is first in line
+    Object.assign(f, { mode: 'roam', y: undefined, curious: 9, wait: 0 }); const s = this.shoal.spot(f.w, [f.x, f.z], 3.5); if (s) f.goal = s; f.home ??= f.w; f.w = { ...f.w, at: s || f.w.at, r: 3 };
+    this.ui.gauge(null); this.ui.lost(); this.player.setPose('shrug'); this.set('sad');
+  }
+  model(id) { return this.models[id] ??= makeFish(id); }
+  land() {
+    const f = this.visitor, P = this.player.pos; this.ui.gauge(null); this.set('land'); this.fish = this.model(f.id); if (this.toss?.fish === this.fish) this.toss = null; this.fish.userData.puff(0); this.fish.userData.hue(0xffffff); this.fish.userData.blink(1); this.fish.scale.setScalar(f.len * 1.55); this.scene.add(this.fish); this.from = V().set(f.x, 0, f.z);
+    f.hidden = true; this.catch = f; this.fx.splash(f.x, f.z, 1.2); this.audio.splash(1); this.buzz(60); this.player.bend = 0; this.player.want = 0; this.player.setPose('show'); this.line.visible = this.bobber.visible = false; this.back = this.from.clone(); if (Math.hypot(f.x - P.x, f.z - P.z) < .1) this.back.z -= 2;
+  }
+  release() { this.toss = { fish: this.fish, t: 0, from: this.fish.position.clone(), to: this.back, s: this.fish.scale.x }; const f = this.catch; this.shoal.remove(f, 14); this.visitor = null; this.rays.visible = false; this.ui.card(null); this.audio.tap(); this.player.setPose('idle'); this.set('idle'); this.fish = null; }
+  hold(out) { const P = this.player.pos; return out.set(P.x, P.y + 2.5 + this.catch.len * .36, P.z + .15); }
+
+  update(dt, hold) {
+    this.t += dt; const P = this.player.pos, B = this.bobber.position, s = this.state;
+    this.player.tipPosition(this.tip);
+    if (s === 'cast') {
+      const f = clamp((this.t - .4) / .75, 0, 1), T = this.target;
+      if (this.t < .4) { this.end.copy(this.tip); this.end.y -= .35; } else { if (!this.thrown) { this.thrown = true; this.a.copy(this.tip); this.bobber.visible = true; } const e = 1 - (1 - f) ** 1.6; B.set(lerp(this.a.x, T.x, e), lerp(this.a.y, .1, e) + Math.sin(f * Math.PI) * (1.6 + T.d * .12), lerp(this.a.z, T.z, e)); this.end.copy(B); }
+      this.sag = -.25;
+      if (f >= 1) { this.set('wait'); this.player.setPose('wait'); this.audio.plop(); this.fx.splash(T.x, T.z, .55); this.lure = rand(.5, 1.3); this.wiggle = .8; const near = this.shoal.nearest(T.x, T.z, 7.5); this.next = near; if (!near) this.lure = rand(1, 2); }
+    }
+    if (s === 'wait' || s === 'bite') {
+      const T = this.target, w = this.wiggle = Math.max(0, (this.wiggle || 0) - dt * 1.4); let dip = s === 'bite' ? -.55 : 0; const f = this.visitor;
+      if (s === 'wait' && !f && (this.lure -= dt) < 0) { let n = this.next && this.shoal.list.includes(this.next) && this.next.mode === 'roam' ? this.next : this.shoal.nearest(T.x, T.z, 7.5) || this.guest(6); this.next = null; if (n) this.invite(n); else this.lure = 1; }
+      if (f) {
+        this.visitT += dt; const gap = Math.hypot(T.x - f.x, T.z - f.z), snout = f.len * .72 + .12;
+        if (s === 'wait' && !this.near) {
+          this.shoal.steer(f, T.x, T.z, Math.min(3.9, 1.3 + gap * .7) * (gap < 2 ? .75 : 1), dt, 4.5); if (gap < snout + .1) { this.near = true; }
+          if (this.visitT > 4.5) { f.mode = 'roam'; this.visitor = null; const g = this.guest(2.5); if (g) this.invite(g); }
+        } else {
+          const want = Math.atan2(-(T.z - f.z), T.x - f.x); f.a += angleTo(f.a, want) * Math.min(1, dt * 7); const k = this.peck = Math.max(0, (this.peck || 0) - dt * 4), hold = s === 'bite' ? snout * .5 : snout - k * .3 + .1; f.x = damp(f.x, T.x - Math.cos(f.a) * hold, 7, dt); f.z = damp(f.z, T.z + Math.sin(f.a) * hold, 7, dt); f.v = .4; dip = Math.min(dip, -k * .24);
+          if (s === 'wait' && (this.nibbleT -= dt) < 0) {
+            if (this.nibbles-- > 0) { this.nibbleT = rand(.42, .8); this.peck = 1; this.fx.ripple(T.x, T.z, 1.3, .9); this.audio.nibble(3 - this.nibbles); this.buzz(12); }
+            else { this.set('bite'); this.audio.bite(); this.fx.splash(T.x, T.z, .8); this.ui.bite(true, !this.rules.autoHook); this.buzz([40, 40, 60]); }
+          }
+        }
+      }
+      if (this.state === 'bite' && this.t > (this.rules.autoHook ? .55 : this.rules.biteWindow)) {
+        if (this.rules.autoHook) this.hook(); else { this.set('wait'); this.ui.bite(false); this.nibbles = 1; this.nibbleT = rand(1, 1.6); this.wiggle = .6; this.audio.plop(.5); this.missed = (this.missed || 0) + 1; }
+      }
+      const y = .06 + Math.sin(this.t * 2.1) * .05 + dip + Math.sin(w * 22) * w * .12; B.set(T.x + Math.sin(w * 30) * w * .06, damp(B.y, y, 18, dt), T.z); this.bobber.rotation.set(Math.sin(this.t * 1.7) * .1 + w * Math.sin(w * 25) * .4, 0, Math.sin(this.t * 1.3) * .1 + (dip ? .4 : 0)); this.end.copy(B); this.end.y += .1; this.sag = damp(this.sag, s === 'bite' ? .1 : 1, 5, dt);
+      this.player.bend = damp(this.player.bend, s === 'bite' ? .5 : this.peck > 0 ? .16 : .03, 14, dt);
+    }
+    if (s === 'reel') { this.bobber.visible = false; this.reel(dt, hold); if (this.state === 'reel') { this.end.set(this.visitor.x, .08, this.visitor.z); this.sag = damp(this.sag, .55 * (1 - clamp(this.tension, 0, 1)), 8, dt); } this.jump(); } else if (this.jumper) { this.scene.remove(this.jumper); this.jumper = null; }
+    if (s === 'sad' && this.t > 1) { this.player.setPose('idle'); this.set('idle'); }
+    if (s === 'land') { const k = clamp(this.t / .62, 0, 1); this.hold(this.b2); this.fish.position.lerpVectors(this.from, this.b2, k * (2 - k)); this.fish.position.y += Math.sin(k * Math.PI) * 1.5; this.fish.rotation.set(0, (1 - k) * 5, Math.sin(k * 9) * .5 * (1 - k)); this.fish.userData.swim(this.t * 22, .3); if (k >= 1) this.reveal(); }
+    if (s === 'show') this.show(dt);
+    if (this.toss) { const q = this.toss; q.t += dt / .7; const k = Math.min(1, q.t); q.fish.position.lerpVectors(q.from, q.to, k); q.fish.position.y += Math.sin(k * Math.PI) * 1.3 - k * .3; q.fish.rotation.z = -k * 2.4; q.fish.userData.swim(q.t * 20, .3); if (k >= 1) { this.scene.remove(q.fish); this.fx.splash(q.to.x, q.to.z, .9); this.audio.splash(.6); this.toss = null; } }
+    if (this.line.visible) this.drawLine();
+  }
+  jump() { // bluefish leap when they run
+    if (this.state !== 'reel') return; const f = this.visitor, k = this.leap; if (k > 0 && k < 1) { if (!this.jumper) { this.jumper = this.model(f.id); this.jumper.userData.puff(0); this.jumper.scale.setScalar(f.len); this.scene.add(this.jumper); } f.hidden = true; const y = Math.sin(k * Math.PI) * 1.5; this.jumper.position.set(f.x, y, f.z); this.jumper.rotation.set(-.5, .3, (k - .5) * 2.2); this.jumper.userData.swim(this.t * 26, .3); this.end.y = y; this.leapt = true; }
+    else { if (this.jumper) { this.scene.remove(this.jumper); this.jumper = null; } if (this.leapt) { this.leapt = false; this.fx.splash(f.x, f.z, .9); this.audio.splash(.5); } f.hidden = false; }
+  }
+  reveal() {
+    const f = this.catch, first = !this.caught[f.id], rec = this.caught[f.id] ??= { count: 0, best: 0 }, best = f.inches > rec.best; rec.count++; rec.best = Math.max(rec.best, f.inches);
+    this.set('show'); this.audio.fanfare(f.sp.rarity); this.fx.sparkle(this.fish.position.x, this.fish.position.y, this.fish.position.z + .3, 34); this.ui.card({ id: f.id, sp: f.sp, inches: f.inches, first, best: best && !first, caught: this.caught }); this.buzz([30, 50, 80]); this.cue = 0;
+  }
+  show(dt) {
+    const F = this.fish, f = this.catch, t = this.t, u = F.userData, k = f.sp.reveal, pop = 1 + .35 * Math.max(0, 1 - t * 2.6) * Math.sin(t * 16); this.hold(this.b2); F.position.copy(this.b2); F.position.y += Math.sin(t * 2.2) * .05; F.rotation.set(0, Math.sin(t * 1.1) * .32, Math.sin(t * 2.6) * .06);
+    let scale = f.len * 1.55 * pop, wag = .1, tempo = 5; const once = (n, at, fn) => { if (this.cue === n && t > at) { this.cue++; fn(); } };
+    if (k === 'inflate') { once(0, .55, () => this.audio.inflate()); once(1, 1.05, () => this.fx.sparkle(F.position.x, F.position.y, F.position.z + .4, 14, [0xfff6dd, 0xffd95e], 3)); const q = clamp((t - .55) / .5, 0, 1), e = q < 1 ? q * q * (3 - 2 * q) : 1 + Math.sin((t - 1.05) * 13) * .1 * Math.exp(-(t - 1.05) * 3); u.puff(e); F.position.y += e * .22; scale *= 1 + e * .3; tempo = 14; wag = .05; F.rotation.z += Math.sin(t * 5) * .08 * e; }
+    if (k === 'chomp') { once(0, .6, () => this.audio.chomp()); const q = t > .6 && t < 1.1 ? Math.abs(Math.sin((t - .6) * 19)) : 0; F.position.x -= q * .3; F.rotation.z += q * .22; wag = .2; tempo = 16; }
+    if (k === 'gleam') { once(0, .5, () => this.fx.sparkle(F.position.x - .5, F.position.y, F.position.z + .3, 10, [0xffffff], 2)); once(1, .85, () => this.fx.sparkle(F.position.x + .4, F.position.y, F.position.z + .3, 12, [0xffffff, 0xfff1b8], 2)); F.rotation.y = lerp(1.3, 0, smooth(0, .9, t)) + Math.sin(t * 1.1) * .25; }
+    if (k === 'chameleon') { u.hue(new THREE.Color().setHSL(.07 + .5 * (.5 + .5 * Math.sin(t * 1.7)), .55 * smooth(.4, 1, t), .82)); u.blink(t % 1.7 < .14 ? .1 : 1); wag = .16; F.rotation.x = Math.sin(t * 5) * .12; }
+    if (k === 'flourish') { F.rotation.y = smooth(.4, 1.3, t) * Math.PI * 2 + Math.sin(t * 1.1) * .25; once(0, .5, () => this.fx.sparkle(F.position.x, F.position.y, F.position.z, 14, [0x6fc3ee, 0xffffff], 3)); }
+    F.scale.setScalar(scale); u.swim(t * tempo, wag); const r = this.rays; r.visible = true; r.position.copy(F.position); r.position.addScaledVector(this.side3.subVectors(F.position, this.camera.position).normalize(), .9); r.quaternion.copy(this.camera.quaternion); r.scale.setScalar(7.5 * smooth(0, .35, t)); r.material.uniforms.t.value = t; r.material.uniforms.k.value = .85; r.material.uniforms.c.value.set([0, 0xbdf0d2, 0xa9dcff, 0xffcf7d, 0xffb3dc][f.sp.rarity]);
+  }
+  drawLine() {
+    const p = this.lineGeo.attributes.position, A = this.tip, B = this.end, cam = this.camera.position, d = A.distanceTo(B), q = this.c, u = this.b2, tn = this.state === 'reel' ? this.tension : 0;
+    for (let i = 0; i < PTS; i++) {
+      const t = i / (PTS - 1); q.lerpVectors(A, B, t); q.y -= Math.sin(t * Math.PI) * this.sag * Math.min(1.5, d * .14); if (q.y < .06 && t > .3) q.y = .06; if (tn > .8) q.x += Math.sin(t * 40 + this.t * 60) * .03 * Math.sin(t * 3.14);
+      u.subVectors(B, A).cross(this.side3.subVectors(cam, q)).normalize().multiplyScalar(.017 + tn * .012); p.setXYZ(i * 2, q.x + u.x, q.y + u.y, q.z + u.z); p.setXYZ(i * 2 + 1, q.x - u.x, q.y - u.y, q.z - u.z);
+    }
+    p.needsUpdate = true; this.line.material.color.setRGB(1, 1 - smooth(.6, 1, tn) * .75, 1 - smooth(.5, .95, tn) * .85);
+  }
+}

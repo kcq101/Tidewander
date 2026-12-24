@@ -1,0 +1,153 @@
+// Draws the bay: land in chunks near the player, scattered plants, placed props and the water.
+import * as THREE from 'three';
+import { SHORE } from './data/biomes.js';
+import { sample, height, surface, exposure, platformAt, obstacles } from './terrain.js';
+import { PROPS, geometry, material, deck } from './props.js';
+import { U, smooth, noise, seeded, hash, noiseTexture, paintTexture, lerp } from './util.js';
+
+const SIZE = 16, STEP = 20, MAP = { x: -64, z: -64, w: 128, d: 112 };
+const G = Object.fromEntries(Object.entries(SHORE.ground).map(([k, v]) => [k, new THREE.Color(v)]));
+
+export class World {
+  constructor(scene) {
+    this.scene = scene; this.chunks = new Map(); this.grass = 1; this.floats = [];
+    U.noise.value = noiseTexture();
+    this.ground = this.groundMaterial();
+    const L = SHORE.light;
+    scene.background = new THREE.Color(L.haze); scene.fog = new THREE.Fog(L.haze, 34, 66);
+    scene.add(this.hemi = new THREE.HemisphereLight(L.sky, L.bounce, L.fill));
+    const sun = this.sun = new THREE.DirectionalLight(L.sun, L.sunPower); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 17, bottom: -15, near: 1, far: 60 });
+    sun.shadow.bias = -.0012; sun.shadow.normalBias = .04; sun.shadow.radius = 2.5; sun.shadow.intensity = .72; scene.add(sun, sun.target);
+    this.place(); this.water = this.makeWater(); scene.add(this.water);
+  }
+  groundMaterial() {
+    const map = paintTexture([256, 256], (c, w, h) => { // brush dabs
+      c.fillStyle = '#efefef'; c.fillRect(0, 0, w, h); const r = seeded(3);
+      for (let i = 0; i < 900; i++) { const v = 214 + r() * 41 | 0, x = r() * w, y = r() * h, a = -.5 + r() * .7, l = 8 + r() * 24; c.fillStyle = `rgba(${v},${v - 3},${v - 9},.38)`; for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { c.beginPath(); c.ellipse(x + ox, y + oy, l, 2 + l * .13, a, 0, 7); c.fill(); } }
+    });
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, map });
+    m.onBeforeCompile = s => {
+      s.uniforms.uTime = U.time; s.uniforms.uNoise = U.noise;
+      s.vertexShader = 'varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = position.xz;');
+      s.fragmentShader = 'uniform float uTime; uniform sampler2D uNoise; varying vec2 vW;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        float cloud = smoothstep(.5, .66, texture2D(uNoise, vW * .011 + uTime * vec2(.0045, .0016)).r);
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .79, .92), cloud);`);
+    };
+    return m;
+  }
+  color(s, x, z, out) {
+    const { h, d, marsh, patch } = s, n = noise(x * .6, z * .6), c = out;
+    c.copy(G.sand).lerp(G.sandWarm, smooth(.35, .75, n) * .7);
+    c.lerp(G.dune, smooth(10, 15, d)); c.lerp(G.scrub, smooth(17, 26, d + patch * 6 - 3) * (1 - marsh * .5));
+    const inland = marsh * smooth(4.5, 8, d);
+    if (inland > 0) { const m = G.marsh.clone().lerp(G.marshGold, smooth(.3, .7, n)); c.lerp(m, inland); c.lerp(G.mud, inland * smooth(.24, .02, h)); }
+    c.lerp(G.wet, smooth(.3, .04, h) * (1 - inland) * .85); c.lerp(G.seabed, smooth(-.05, -.6, h));
+    return c;
+  }
+  build(cx, cz) {
+    const grp = new THREE.Group(), x0 = cx * SIZE, z0 = cz * SIZE, n = STEP + 1, k = SIZE / STEP;
+    const pos = new Float32Array(n * n * 3), nor = pos.slice(), col = pos.slice(), uv = new Float32Array(n * n * 2), idx = [], c = new THREE.Color(), v = new THREE.Vector3();
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const o = j * n + i, x = x0 + i * k, z = z0 + j * k, s = sample(x, z); pos.set([x, s.h, z], o * 3);
+      v.set(height(x - .3, z) - height(x + .3, z), .6, height(x, z - .3) - height(x, z + .3)).normalize().toArray(nor, o * 3);
+      this.color(s, x, z, c).toArray(col, o * 3); uv.set([x * .11, z * .11], o * 2);
+      if (i < STEP && j < STEP) idx.push(o, o + n, o + 1, o + 1, o + n, o + n + 1);
+    }
+    const g = new THREE.BufferGeometry(); g.setIndex(idx);
+    for (const [a, b, m] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(a, new THREE.BufferAttribute(b, m));
+    const land = new THREE.Mesh(g, this.ground); land.receiveShadow = true; grp.add(land);
+    // plants and small things, by rule
+    const r = seeded(Math.floor(hash(cx, cz) * 1e9)), lists = {}; grp.solids = [];
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3();
+    for (const rule of SHORE.scatter) for (let i = Math.floor(rule.per * SIZE * SIZE + r()); i--;) {
+      const x = x0 + r() * SIZE, z = z0 + r() * SIZE, a = r(), b = r(), s = sample(x, z);
+      if (Object.entries(rule.where).some(([f, q]) => s[f] < q[0] || s[f] > q[1])) continue;
+      if (platformAt(x, z, .25) || obstacles.some(o => o.fixed && Math.hypot(x - o.x, z - o.z) < o.r + .2)) continue;
+      const sc = lerp(...rule.scale, b);
+      M.compose(P.set(x, s.h, z), Q.setFromAxisAngle(UP, a * 6.283), S.setScalar(sc)); (lists[rule.prop] ??= []).push(M.clone());
+      if (rule.solid && z < SHORE.bounds.z[1] + 1) { const o = { x, z, r: rule.solid * sc * .7 }; obstacles.push(o); grp.solids.push(o); }
+    }
+    for (const name in lists) {
+      const L = lists[name], m = new THREE.InstancedMesh(geometry(name), material(name), L.length); L.forEach((q, i) => m.setMatrixAt(i, q));
+      m.castShadow = !!PROPS[name].cast; m.receiveShadow = true; m.full = L.length; m.isGrass = PROPS[name].grass >= 1; if (m.isGrass) m.count = Math.ceil(m.full * this.grass);
+      m.computeBoundingSphere(); grp.add(m);
+    }
+    return grp;
+  }
+  setGrass(f) { this.grass = f; for (const g of this.chunks.values()) for (const m of g.children) if (m.isGrass) m.count = Math.ceil(m.full * f); }
+  // One chunk a frame, nearest first, so walking never hitches.
+  stream(p, all = false) {
+    const pcx = Math.floor(p.x / SIZE), pcz = Math.floor(p.z / SIZE), want = [];
+    for (let i = -2; i <= 2; i++) for (let j = -3; j <= 2; j++) { const cx = pcx + i, cz = pcz + j; if (!this.chunks.has(cx + ',' + cz)) want.push([Math.hypot((cx + .5) * SIZE - p.x, (cz + .5) * SIZE - p.z + 5), cx, cz]); }
+    want.sort((a, b) => a[0] - b[0]);
+    for (const [, cx, cz] of all ? want : want.slice(0, 1)) { const g = this.build(cx, cz); this.chunks.set(cx + ',' + cz, g); this.scene.add(g); }
+    for (const [key, g] of this.chunks) {
+      const [cx, cz] = key.split(',').map(Number);
+      if (Math.abs(cx - pcx) > 3 || cz - pcz > 3 || pcz - cz > 4) { this.scene.remove(g); g.children[0].geometry.dispose(); g.children.slice(1).forEach(m => m.dispose()); for (const o of g.solids) obstacles.splice(obstacles.indexOf(o), 1); this.chunks.delete(key); }
+    }
+  }
+  place() {
+    const add = (g, name) => { const m = new THREE.Mesh(g, material(name)); m.castShadow = m.receiveShadow = true; this.scene.add(m); return m; };
+    for (const p of SHORE.platforms) if (p.wood) add(deck(p), 'deck');
+    for (const p of SHORE.props) {
+      const [x, z] = p.at, m = add(geometry(p.prop), p.prop); m.position.set(x, p.y ?? surface(x, z), z); m.rotation.y = p.turn || 0;
+      if (p.block) obstacles.push({ x, z, r: p.block, fixed: true });
+    }
+    for (const p of SHORE.floats) { const m = add(geometry(p.prop), p.prop); m.position.set(p.at[0], 0, p.at[1]); m.rotation.y = p.turn; this.floats.push(m); }
+    // the jetty: a flat path of stone with boulders tumbling off both sides
+    const J = SHORE.platforms.find(p => p.id === 'jetty').rect, r = seeded(21), L = [], e = new THREE.Euler(), M = new THREE.Matrix4(), q = new THREE.Quaternion();
+    const rock = (x, y, z, s, sy = 1) => L.push(M.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(sy < 1 ? 0 : r() * .5, r() * 6.28, sy < 1 ? 0 : r() * .5)), new THREE.Vector3(s, s * sy, s)).clone());
+    for (let z = J[2]; z < J[3]; z += .95) { for (let x = J[0] + .4; x < J[1]; x += 1) rock(x + r() * .2, .62 + r() * .05, z + r() * .3, .82 + r() * .1, .56); for (const s of [-1, 1]) { const m = s < 0 ? J[0] : J[1]; rock(m + s * .25, .35, z + r() * .4, .8 + r() * .35); rock(m + s * 1.15, -.15 - r() * .2, z + r() * .5, .8 + r() * .5); } }
+    for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283, d = 2.3 + (i % 2) * .9; rock(28 + Math.cos(a) * d, .2 - (i % 2) * .4, -23.2 + Math.sin(a) * d * 1.15, .9 + r() * .4); }
+    for (let i = 0; i < 9; i++) rock(26.6 + (i % 3) * 1.35, .35 + r() * .2, -17.6 - Math.floor(i / 3) * 1.1, 1 + r() * .3);
+    const m = new THREE.InstancedMesh(geometry('rock'), material('rock'), L.length); L.forEach((k, i) => m.setMatrixAt(i, k)); m.castShadow = m.receiveShadow = true; this.scene.add(m);
+  }
+  makeWater() {
+    const w = 256, d = 224, data = new Uint16Array(w * d * 2), half = THREE.DataUtils.toHalfFloat;
+    for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) { const x = MAP.x + (i + .5) * MAP.w / w, z = MAP.z + (j + .5) * MAP.d / d, o = (j * w + i) * 2; data[o] = half(height(x, z)); data[o + 1] = half(exposure(x, z)); }
+    const t = new THREE.DataTexture(data, w, d, THREE.RGFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+    const W = SHORE.water, col = c => ({ value: new THREE.Color(c) });
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { uTime: U.time, uNoise: U.noise, uMap: { value: t }, cA: col(W.shallow), cB: col(W.mid), cC: col(W.deep), cF: col(W.foam), cM: col(W.marsh), cH: col(SHORE.light.haze) },
+      vertexShader: `uniform float uTime; uniform sampler2D uMap; varying vec3 vP; varying vec2 vU; varying float vD;
+        void main(){ vec3 p = position; vU = (p.xz - vec2(${MAP.x}., ${MAP.z}.)) / vec2(${MAP.w}., ${MAP.d}.);
+          float e = texture2D(uMap, vU).g; p.y = e * (.045 + .075 * sin(uTime * .75 + p.x * .13) + .05 * sin(uTime * 1.1 + p.z * .5 + p.x * .2));
+          vP = p; vec4 m = modelViewMatrix * vec4(p, 1.); vD = -m.z; gl_Position = projectionMatrix * m; }`,
+      fragmentShader: `uniform float uTime; uniform sampler2D uNoise, uMap; uniform vec3 cA, cB, cC, cF, cM, cH; varying vec3 vP; varying vec2 vU; varying float vD;
+        void main(){ vec2 m = texture2D(uMap, vU).rg; float e = m.g, depth = vP.y - m.r; vec2 p = vP.xz;
+          vec4 a = texture2D(uNoise, p * vec2(.045, .075) + uTime * vec2(.006, .011)), b = texture2D(uNoise, p * vec2(.09, .16) + vec2(-uTime * .012, uTime * .016) + a.rg * .12);
+          vec4 broad = texture2D(uNoise, p * .013);
+          float dd = depth + (a.r - .5) * .9 * smoothstep(.1, 1.2, depth);
+          vec3 c = mix(cA, cB, smoothstep(.05, 1.5, dd)); c = mix(c, cC, smoothstep(1.3, 4.6, dd)); c = mix(c, cM, (1. - e) * .5);
+          c *= .9 + .2 * b.g; c = mix(c, c * vec3(1.06, 1.1, .98), smoothstep(.45, .6, broad.g));
+          float cloud = smoothstep(.5, .66, texture2D(uNoise, p * .011 + uTime * vec2(.0045, .0016)).r); c *= mix(vec3(1.), vec3(.78, .84, .94), cloud);
+          vec4 s = texture2D(uNoise, p * vec2(.12, .34) + vec2(uTime * .01, -uTime * .013) + a.gb * .1);
+          // short sunlit brush strokes, and a net of light over the shallows
+          float dab = smoothstep(.61, .65, s.r) * smoothstep(.46, .6, a.b); c = mix(c, mix(c * 1.3 + vec3(.07, .16, .15), vec3(.88, 1., .95), .45), dab * mix(.35, .62, e) * (1. - cloud * .6));
+          float dark = smoothstep(.62, .66, s.b) * smoothstep(.5, .62, b.a); c *= 1. - dark * .13;
+          float net = smoothstep(.035, .0, abs(b.b - .5)) * smoothstep(1.9, .5, depth) * smoothstep(.08, .35, depth); c = mix(c, vec3(.93, 1., .9), net * .4);
+          // surf: lines of foam that roll in and break up
+          float ph = depth * 3.4 + uTime * .85 + (a.g - .5) * 5.; float ln = sin(ph);
+          float roll = smoothstep(.8, .95, ln) * smoothstep(1.75, .5, depth) * step(.38, b.a + (1. - smoothstep(.3, 1.6, depth)) * .16);
+          float lace = smoothstep(.0, .8, ln) * smoothstep(1.1, .1, depth) * smoothstep(.55, .6, b.g) * .6;
+          float edge = smoothstep(.17, .1, depth + (b.r - .5) * .16);
+          float foam = max(max(roll, lace) * e, edge * mix(.35, 1., e));
+          c = mix(c, cF, foam * .92);
+          float al = max(smoothstep(0., .1, depth) * mix(.55, .95, smoothstep(.1, 1.7, depth)), foam * smoothstep(-.02, .03, depth));
+          c = mix(c, cH, smoothstep(34., 66., vD));
+          gl_FragColor = vec4(c, al);
+          #include <colorspace_fragment>
+        }`,
+    });
+    const g = new THREE.PlaneGeometry(MAP.w, MAP.d, 80, 70).rotateX(-Math.PI / 2).translate(MAP.x + MAP.w / 2, 0, MAP.z + MAP.d / 2);
+    const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = 1; mesh.frustumCulled = false; return mesh;
+  }
+  update(p) {
+    this.stream(p);
+    const f = SHORE.light.sunFrom, s = this.sun, q = 30 / 1024 * 4, x = Math.round(p.x / q) * q, z = Math.round((p.z - 4) / q) * q;
+    s.target.position.set(x, 0, z); s.position.set(x + f[0] * 1.6, f[1] * 1.6, z + f[2] * 1.6);
+    const t = U.time.value; this.floats.forEach((m, i) => { m.position.y = -.08 + .09 * Math.sin(t * 1.2 + i * 2); m.rotation.z = .07 * Math.sin(t + i); m.rotation.x = .05 * Math.sin(t * .8 + i * 3); });
+  }
+}

@@ -1,0 +1,45 @@
+// Everything flat: buttons, hints, the tension arc and the catch card. Icons first, few words.
+import { GAME } from './config.js';
+import { FISH, RARITY } from './data/fish.js';
+import { outline } from './fishmodel.js';
+const $ = s => document.querySelector(s), NS = 'viewBox="0 0 64 64" aria-hidden="true"';
+const star = 'M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z';
+const HAND = `<svg ${NS}><path d="M25 58c-6-3-11-11-14-17-2-4 2-7 5-4l6 6V14c0-6 8-6 8 0v15c0-4 8-4 8 1v2c1-4 8-3 8 1v3c1-3 7-3 7 2v8c0 7-3 12-7 16z" fill="#fff6e2" stroke="#4a3526" stroke-width="3" stroke-linejoin="round"/></svg>`;
+export const ICON = {
+  sound: `<svg ${NS}><path d="M10 25h10l14-12v38L20 39H10z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><g class="on" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M43 24q6 8 0 16M51 17q11 15 0 30"/></g><path class="off" d="M44 25l13 14M57 25L44 39" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>`,
+  easy: `<svg ${NS}><path d="M8 32q12-15 28-12 8 2 13 8l9-7v22l-9-7q-5 6-13 8Q20 47 8 32z" fill="currentColor"/><circle cx="21" cy="30" r="3" fill="#fff6e2"/><path d="M27 38q5 3 9-1" stroke="#fff6e2" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+  angler: `<svg ${NS}><path d="M10 56Q20 14 52 10" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M52 10v28" stroke="currentColor" stroke-width="2.6"/><path d="M52 38v8q0 7-6 7t-6-6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="19" cy="42" r="7" fill="currentColor"/></svg>`,
+  say: `<svg ${NS}><path d="M10 12h44v30H32L20 54V42H10z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M22 23v8M32 19v16M42 23v8" stroke="#fff6e2" stroke-width="4.5" stroke-linecap="round"/></svg>`,
+};
+export class Ui {
+  constructor(audio) {
+    this.audio = audio; $('#title').textContent = document.title = GAME.title;
+    $('#sound').innerHTML = ICON.sound; $('#mode').innerHTML = ICON.easy; $('#say').innerHTML = ICON.say; $('#hand').innerHTML = HAND;
+    $('#pickEasy i').innerHTML = ICON.easy; $('#pickAngler i').innerHTML = ICON.angler; this.arc = $('#gauge .fill'); this.len = this.arc.getTotalLength(); this.arc.style.strokeDasharray = this.len;
+    $('#say').onclick = () => this.speak(true);
+    for (const b of document.querySelectorAll('button')) b.addEventListener('pointerdown', e => e.stopPropagation());
+  }
+  mode(m) { $('#mode').innerHTML = ICON[m]; $('#mode').setAttribute('aria-label', m === 'easy' ? 'Easy mode. Switch to Angler' : 'Angler mode. Switch to Easy'); document.body.dataset.mode = m; }
+  toast(icon, text) { const t = $('#toast'); t.innerHTML = ICON[icon] + `<b>${text}</b>`; t.classList.remove('go'); void t.offsetWidth; t.classList.add('go'); }
+  bite(on, ask) { $('#bite').classList.toggle('show', !!on); this.ask = on && ask; }
+  lost() { this.toast('easy', '~ ~ ~'); }
+  gauge(g) {
+    const e = $('#gauge'); this.reeling = g; e.classList.toggle('show', !!g?.canLose); if (!g) return;
+    const t = Math.min(1, g.tension); this.arc.style.strokeDashoffset = this.len * (1 - t); this.arc.style.stroke = t > .93 ? '#e8442f' : t > .68 ? '#f6b02f' : '#53c08f'; e.classList.toggle('hot', g.over > .05);
+  }
+  // Where things sit on screen: the arc hugs the player, the "!" sits over the bobber.
+  place(player, bobber) { $('#gauge').style.transform = `translate(${player.x}px, ${player.y}px)`; $('#bite').style.transform = `translate(${bobber.x}px, ${bobber.y}px)`; }
+  stick(s) { const e = $('#stick'); e.classList.toggle('show', !!s); if (s) { e.style.transform = `translate(${s.x}px, ${s.y}px)`; e.firstElementChild.style.transform = `translate(${s.px - s.x}px, ${s.py - s.y}px)`; } }
+  // kind: drag, tap, press, lift or null. at is needed for tap.
+  hint(kind, at) { const h = $('#hint'); if (kind !== this.kind) { h.className = kind || ''; this.kind = kind; } if (at) h.style.transform = `translate(${at.x}px, ${at.y}px)`; else h.style.transform = ''; }
+  card(c) {
+    const e = $('#card'); if (!c) { e.classList.remove('show'); return; } const { sp, inches } = c, r = RARITY[sp.rarity], [lo, hi] = sp.size, pct = Math.min(1, inches / hi);
+    e.style.setProperty('--r', r.color); $('#name').textContent = this.name = sp.name; $('#size').innerHTML = `${inches}<small> in</small>`;
+    $('#rare').innerHTML = [1, 2, 3, 4].map(i => `<svg viewBox="0 0 24 24" class="${i <= sp.rarity ? 'on' : ''}"><path d="${star}"/></svg>`).join('') + `<span>${r.name}</span>`;
+    $('#ruler').innerHTML = `<div class="grow" style="width:${(22 + 78 * pct).toFixed(1)}%"><svg viewBox="0 5 100 50" preserveAspectRatio="xMinYMid meet"><path d="${outline(c.id)}"/></svg></div>`;
+    $('#badge').className = c.first ? 'show new' : c.best ? 'show best' : ''; $('#badge').innerHTML = `<svg viewBox="0 0 24 24"><path d="${star}"/></svg>${c.first ? 'New' : 'Biggest'}`;
+    $('#five').innerHTML = Object.keys(FISH).map(id => `<svg viewBox="0 5 100 50" class="${c.caught[id] ? 'got' : ''} ${id === c.id ? 'now' : ''}" style="--c:${FISH[id].paint.side}"><path d="${outline(id)}"/></svg>`).join('');
+    e.classList.add('show'); if (c.first) setTimeout(() => this.speak(), 1100);
+  }
+  speak(force) { try { if (!this.audio.on && !force) return; const s = window.speechSynthesis; if (!s || !this.name) return; s.cancel(); const u = new SpeechSynthesisUtterance(this.name); u.rate = .88; u.pitch = 1.15; u.lang = 'en-US'; s.speak(u); } catch {} }
+}
