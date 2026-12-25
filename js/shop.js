@@ -66,7 +66,7 @@ export class Shop {
     const says = g.shows ? `<div class="pips">${STATS[kind].map(([a, t], i) => `<div title="${t}">${ART[a]}${[1, 2, 3, 4].map(n => `<u class="${n <= g.shows[i] ? 'on' : ''}"></u>`).join('')}</div>`).join('')}</div>`
       : kind === 'bait' || kind === 'fly' ? `<div class="likes">${g.big ? '<svg viewBox="0 5 100 50" class="huge"><path d="' + outline('striped_bass') + '"/></svg><span>Calls big fish</span>' : g.likes.length ? g.likes.map(id => `<svg viewBox="0 5 100 50" style="--c:${FISH[id].paint.side}"><path d="${outline(id)}"/></svg>`).join('') + '<span>Calls these fish</span>' : '<span>For any fish</span>'}</div>` : '<div class="likes"><span>Just for fun</span></div>';
     const act = on ? `<button class="big done" disabled>${ART.check}<b>Using it</b></button>` : own ? `<button class="big go" data-use="${g.id}">${ART.check}<b>Use it</b></button>` : `<button class="big ${can ? 'go' : 'wait'}" data-buy="${g.id}" aria-label="Buy ${g.name} for ${g.price} coins"><s style="width:${Math.min(100, s.coins / g.price * 100)}%"></s><b>${can ? 'Buy' : `${s.coins} /`}</b><span class="price">${ART.coin}${g.price}</span></button>`;
-    return `<div class="look"><img src="${this.pics.gear(kind, g.id)}" alt=""><div><header><h2>${g.name}</h2><button class="say" data-say="${g.name}" aria-label="Say the name">${this.ui.sayIcon}</button></header>${says}</div></div>
+    return `<div class="look"><img src="${this.pics.gear(kind, g.id)}" alt=""><div><header><h2>${g.name}</h2></header>${says}</div></div>
       <div class="row">${GEAR[kind].map(q => { const o = s.owned[kind].includes(q.id); return `<button data-pick="${q.id}" class="${q.id === g.id ? 'on' : ''} ${o ? 'own' : ''}" aria-label="${q.name}"><img src="${this.pics.gear(kind, q.id)}" alt="">${s.using[kind] === q.id ? `<em>${ART.check}</em>` : ''}${o ? '' : `<span class="price">${ART.coin}${q.price}</span>`}</button>`; }).join('')}</div>${act}`;
   }
   // Coins tick up one by one, so even a big sale can be watched.
@@ -75,10 +75,9 @@ export class Shop {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, s = this.save;
     if ('close' in d) { this.audio.tap(); return this.hide(); }
     if (d.tab) { this.tab = d.tab; this.audio.tap(); return this.draw(); }
-    if (d.say) return this.ui.speak(d.say, true);
     if ('sell' in d) { if (!s.sell(d.sell || null)) return; this.keeper.cheer(); this.onSold(); if (s.granted) this.audio.fanfare(3); this.ui.purse(s); return this.draw(); }
     if (d.pick) { this.pick[this.tab] = d.pick; this.audio.tap(); return this.draw(); }
     if (d.use) { s.use(this.tab, d.use); this.audio.mallet(7, .16); this.onGear(this.tab); return this.draw(); }
-    if (d.buy) { if (!s.buy(this.tab, d.buy)) { this.audio.nibble(0); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; } this.audio.fanfare(2); this.keeper.cheer(); this.onGear(this.tab); this.ui.purse(s); this.ui.speak(GEAR[this.tab].find(g => g.id === d.buy).name); return this.draw(); }
+    if (d.buy) { if (!s.buy(this.tab, d.buy)) { this.audio.nibble(0); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; } this.audio.fanfare(2); this.keeper.cheer(); this.onGear(this.tab); this.ui.purse(s); return this.draw(); }
   }
 }

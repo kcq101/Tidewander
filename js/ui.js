@@ -14,17 +14,15 @@ export const ICON = {
   sound: `<svg ${NS}>${L('M10 25h9l14-11v36L19 39h-9z')}<g class="on">${L('M42 25q5 7 0 14M50 18q10 14 0 28')}</g><g class="off">${L('M44 26l12 12M56 26L44 38')}</g></svg>`,
   easy: `<svg ${NS}>${L('M8 32q12-15 27-11 8 2 13 8l9-7v20l-9-7q-5 6-13 8Q20 47 8 32zM30 23q5 9 0 18')}<circle cx="20" cy="30" r="2.6" fill="currentColor"/></svg>`,
   angler: `<svg ${NS}>${L('M10 56Q19 15 52 10')}${L('M52 10v28', 2)}${L('M52 38v8q0 7-6 7t-6-6', 3.4)}<circle cx="18" cy="42" r="5.500" fill="none" stroke="currentColor" stroke-width="4"/></svg>`,
-  say: `<svg ${NS}>${L('M10 12h44v30H32L20 53V42H10zM22 23v8M32 19v16M42 23v8', 3.6)}</svg>`,
 };
 const REEL = `<svg ${NS}>${L('M32 11a21 21 0 1 0 .1 0zM32 32L48 16M32 32v19M32 32L15 24', 3.6)}<circle cx="32" cy="32" r="5" fill="currentColor"/><circle cx="51" cy="13" r="5" fill="currentColor"/></svg>`;
 const ARROW = `<svg ${NS}>${L('M12 32h38M36 17l15 15-15 15', 4.6)}</svg>`;
 export class Ui {
   constructor(audio) {
     this.audio = audio; $('#title').textContent = document.title = GAME.title;
-    $('#sound').innerHTML = ICON.sound; $('#mode').innerHTML = ICON.easy; $('#say').innerHTML = ICON.say; $('#prevLook').innerHTML = $('#nextLook').innerHTML = ARROW; $('#hand').innerHTML = HAND;
+    $('#sound').innerHTML = ICON.sound; $('#mode').innerHTML = ICON.easy; $('#prevLook').innerHTML = $('#nextLook').innerHTML = ARROW; $('#hand').innerHTML = HAND;
     $('#pickEasy i').innerHTML = ICON.easy; $('#pickAngler i').innerHTML = ICON.angler; $('#padReel').innerHTML = REEL; $('#padLean s').innerHTML = ARROW; this.arc = $('#gauge .fill'); this.tire = $('#gauge .tire'); this.tireLen = this.tire.getTotalLength(); this.tire.style.strokeDasharray = this.tireLen; this.len = this.arc.getTotalLength(); this.arc.style.strokeDasharray = this.len;
-    $('#bookBtn').innerHTML = ART.book; $('#shopBtn').innerHTML = ART.pelican + '<em></em>'; $('#keep i').innerHTML = ART.basket; $('#letGo').innerHTML = `<i>${ART.waves}</i>`; $('#erase').innerHTML = ART.eraser; for (const b of document.querySelectorAll('[data-close]')) b.innerHTML = ART.close; for (const b of document.querySelectorAll('#startBack, #bookBack')) b.innerHTML = ART.back; this.sayIcon = ICON.say;
-    $('#say').onclick = () => this.speak(this.name, true);
+    $('#bookBtn').innerHTML = ART.book; $('#shopBtn').innerHTML = ART.pelican + '<em></em>'; $('#keep i').innerHTML = ART.basket; $('#letGo').innerHTML = `<i>${ART.waves}</i>`; $('#erase').innerHTML = ART.eraser; for (const b of document.querySelectorAll('[data-close]')) b.innerHTML = ART.close; for (const b of document.querySelectorAll('#startBack, #bookBack')) b.innerHTML = ART.back;
     for (const b of document.querySelectorAll('button')) b.addEventListener('pointerdown', e => e.stopPropagation());
   }
   // Coins in the purse, and how many fish are in the basket.
@@ -65,11 +63,10 @@ export class Ui {
   hint(kind, at) { const h = $('#hint'); if (kind !== this.kind) { h.className = kind || ''; this.kind = kind; } if (at) h.style.transform = `translate(${at.x}px, ${at.y}px)`; else h.style.transform = ''; }
   card(c) {
     const e = $('#card'); if (!c) { e.classList.remove('show'); return; } const { sp, inches } = c, r = RARITY[sp.rarity], [lo, hi] = sp.size, pct = Math.min(1, inches / hi);
-    e.style.setProperty('--r', r.color); $('#name').textContent = this.name = sp.name; $('#size').innerHTML = `${inches}<small> in</small>`;
+    e.style.setProperty('--r', r.color); $('#name').textContent = sp.name; $('#size').innerHTML = `${inches}<small> in</small>`;
     $('#rare').innerHTML = stars(sp.rarity) + `<span>${r.name}</span>`;
     $('#ruler').innerHTML = `<div class="grow" style="width:${(22 + 78 * pct).toFixed(1)}%"><svg viewBox="0 5 100 50" preserveAspectRatio="xMinYMid meet"><path d="${outline(c.id)}"/></svg></div>`;
     $('#badge').className = c.first ? 'show new' : c.best ? 'show best' : ''; $('#badge').innerHTML = `<svg viewBox="0 0 24 24"><path d="${star}"/></svg>${c.first ? 'New' : 'Biggest'}`;
-    $('#medal').innerHTML = medalArt(c.medal); $('#card').classList.toggle('wished', !!c.wish); $('#keep span').innerHTML = ART.coin + coinsFor(c.id, inches); e.classList.add('show'); if (c.first) setTimeout(() => this.speak(this.name), 1100);
+    $('#medal').innerHTML = medalArt(c.medal); $('#card').classList.toggle('wished', !!c.wish); $('#keep span').innerHTML = ART.coin + coinsFor(c.id, inches); e.classList.add('show');
   }
-  speak(text, force) { try { if (!this.audio.on && !force) return; const s = window.speechSynthesis; if (!s || !text) return; s.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = .88; u.pitch = 1.15; u.lang = 'en-US'; s.speak(u); } catch {} }
 }

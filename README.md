@@ -31,6 +31,7 @@ A naturalist's field journal: dark sea-ink controls with thin lines and brass, p
 | Where fish live, plants, props, colors of the bay | `js/data/biomes.js` |
 | Who you play as: the angler's file is `CHARACTER.model` in `js/config.js`; shapes and colors of the otter, duckling and frog are in | `js/data/characters.js` |
 | The river valley: its course, rapids, boulders, plants, and where its fish live | `js/data/river.js` |
+| The songs for the shore and the river, and how loud they are | `MUSIC` in `js/config.js` |
 | How hard fly fishing is | `fly` in `js/config.js` |
 | Menu colors and type | the `:root` block at the top of `css/style.css` |
 | Color grade over the whole world | `js/grade.js` |

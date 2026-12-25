@@ -13,6 +13,14 @@ export const CHARACTER = {
   turn: 0,                      // radians, if the model faces the wrong way
 };
 
+// The songs, by place. Volume 0 turns them off; the sea, birds and fishing sounds stay.
+export const MUSIC = {
+  songs: { shore: 'assets/music/coastal-field-exploration.mp3', river: 'assets/music/misty-fireside.mp3' },
+  volume: .32,
+  duck: .4,                     // how much of it is left while a catch is celebrated
+  fade: 3,                      // seconds to change from one song to the other
+};
+
 export const MOVE = { speed: 5.4, turn: 12, wade: -0.34, maxStep: 0.72 };
 
 // Two thumbs. In Angler the screen is split: one side walks (and reels), the other looks (and leans the rod).
