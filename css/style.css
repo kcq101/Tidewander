@@ -1,6 +1,6 @@
 :root { --cream: #fff6e2; --ink: #4a3526; --coral: #e8593f; --sea: #1f7f8c; color-scheme: light; }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; background: #7fcfc9; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+html, body { height: 100%; overflow: hidden; overflow: clip; overscroll-behavior: none; touch-action: none; background: #7fcfc9; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 body { position: fixed; inset: 0; color: var(--ink); font: 600 18px/1.15 Grandstander, "Baloo 2", "Comic Sans MS", system-ui, sans-serif; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: 0; }
 #shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 62%, rgba(40, 45, 90, .3)), linear-gradient(200deg, rgba(255, 214, 130, .16), transparent 45%); }

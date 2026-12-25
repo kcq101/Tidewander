@@ -1,7 +1,7 @@
 // The fishing loop: cast, wait, nibble, hook, reel, reveal. Losing a fish costs nothing.
 import * as THREE from 'three';
 import { DIFFICULTY } from './config.js';
-import { FISH } from './data/fish.js';
+import { FISH, medal } from './data/fish.js';
 import { SHORE } from './data/biomes.js';
 import { bobberGeometry, dressRod } from './gearmodels.js';
 import { makeFish, fishLength } from './fishmodel.js';
@@ -50,7 +50,7 @@ export class Fishing {
   guest(dist, called) { // nobody around? someone swims in from the blue. called: one that likes the bait, if any live here
     const b = this.bobber.position, w = SHORE.waters.reduce((m, q) => { const d = Math.hypot(q.at[0] - b.x, q.at[1] - b.z) - q.r; return d < m[0] ? [d, q] : m; }, [1e9])[1], at = this.shoal.spot(w, [b.x, b.z], dist) || [b.x, b.z];
     const B = this.bait, likes = Object.keys(w.fish).filter(id => B.likes.includes(id)); if (called && !likes.length && !B.big) return null;
-    const id = pickWeighted(Object.fromEntries(Object.entries(w.fish).filter(([id]) => !called || !likes.length || likes.includes(id)).map(([id, n]) => [id, n * (likes.includes(id) ? 3 : 1)]))), f = this.shoal.add(w, at, 1, id, B.big); if (f) f.guest = true; return f;
+    const id = pickWeighted(Object.fromEntries(Object.entries(w.fish).filter(([id]) => !called || !likes.length || likes.includes(id)).map(([id, n]) => [id, n * (likes.includes(id) ? 3 : 1) * (this.shoal.keen?.(id) ?? 1)]))), f = this.shoal.add(w, at, 1, id, B.big); if (f) f.guest = true; return f;
   }
   invite(f) { this.visitor = f; f.mode = 'come'; f.show = 1; f.wait = 0; this.visitT = 0; this.nibbles = 1 + Math.floor(rand(3)); this.nibbleT = rand(.5, .9) * this.bait.wait; this.near = false; }
   hook() {
@@ -106,9 +106,10 @@ export class Fishing {
     Object.assign(f, { mode: 'roam', y: undefined, curious: 9, wait: 0 }); const s = this.shoal.spot(f.w, [f.x, f.z], 3.5); if (s) f.goal = s; f.home ??= f.w; f.w = { ...f.w, at: s || f.w.at, r: 3 };
     this.ui.gauge(null); this.ui.lost(); this.player.setPose('shrug'); this.set('sad');
   }
+  big(f) { return Math.min(f.len * 1.55, 2.2 + f.len * .13); } // how large it is held up: whoppers still fit the screen
   model(id) { return this.models[id] ??= makeFish(id); }
   land() {
-    const f = this.visitor, P = this.player.pos; this.ui.gauge(null); this.set('land'); this.fish = this.model(f.id); if (this.toss?.fish === this.fish) this.toss = null; this.fish.userData.puff(0); this.fish.userData.hue(0xffffff); this.fish.userData.blink(1); this.fish.scale.setScalar(f.len * 1.55); this.scene.add(this.fish); this.from = V().set(f.x, 0, f.z);
+    const f = this.visitor, P = this.player.pos; this.ui.gauge(null); this.set('land'); this.fish = this.model(f.id); if (this.toss?.fish === this.fish) this.toss = null; this.fish.userData.puff(0); this.fish.userData.hue(0xffffff); this.fish.userData.blink(1); this.fish.scale.setScalar(this.big(f)); this.scene.add(this.fish); this.from = V().set(f.x, 0, f.z);
     f.hidden = true; this.catch = f; this.fx.splash(f.x, f.z, 1.2); this.audio.splash(1); this.buzz(60); this.player.bend = 0; this.player.want = 0; this.player.setPose('show'); this.line.visible = this.bobber.visible = false; this.back = this.from.clone(); if (Math.hypot(f.x - P.x, f.z - P.z) < .1) this.back.z -= 2;
   }
   // keep: into the basket to sell. Otherwise back to the sea, and word gets around: the next bite comes quickly.
@@ -116,7 +117,7 @@ export class Fishing {
     const P = this.player.pos, f = this.catch; if (this.state !== 'show') return;
     this.toss = { fish: this.fish, t: 0, from: this.fish.position.clone(), to: keep ? V().set(P.x, P.y + 1, P.z - .5) : this.back, s: this.fish.scale.x, keep }; if (keep) this.save.keep(f.id, f.inches); else { this.luck = 1; this.fx.sparkle(this.fish.position.x, this.fish.position.y, this.fish.position.z + .3, 12, [0xff8fb4, 0xffffff], 2.4); } this.onRelease?.(keep);
     this.shoal.remove(f, 14); this.visitor = null; this.rays.visible = false; this.ui.card(null); this.audio.tap(); this.player.setPose('idle'); this.set('idle'); this.fish = null; }
-  hold(out) { const P = this.player.pos; return out.set(P.x, P.y + 2.5 + this.catch.len * .36, P.z + .15); }
+  hold(out) { const P = this.player.pos; return out.set(P.x, P.y + 2.5 + this.big(this.catch) * .232, P.z + .15); }
 
   // hold: the reeling thumb is down. lean: where the other thumb pushes the rod. yaw: which way the camera faces.
   update(dt, hold, lean = null, yaw = 0) {
@@ -127,6 +128,7 @@ export class Fishing {
       if (this.t < .4) { this.end.copy(this.tip); this.end.y -= .35; } else { if (!this.thrown) { this.thrown = true; this.a.copy(this.tip); this.bobber.visible = true; } const e = 1 - (1 - f) ** 1.6; B.set(lerp(this.a.x, T.x, e), lerp(this.a.y, .1, e) + Math.sin(f * Math.PI) * (1.6 + T.d * .12), lerp(this.a.z, T.z, e)); this.end.copy(B); }
       this.sag = -.25;
       if (f >= 1) { this.set('wait'); this.player.setPose('wait'); this.audio.plop(); this.fx.splash(T.x, T.z, .55); this.lure = rand(.5, 1.3); this.wiggle = .8; let near = this.shoal.nearest(T.x, T.z, 7.5, this.bait); this.quick = false; this.lure *= this.bait.wait;
+        if (this.hot?.(T.x, T.z)) { this.lure = .1; this.quick = true; } // they bite at anything in a frenzy
         if (this.luck) { this.luck = 0; this.lure = .15; this.quick = true; this.fx.sparkle(T.x, .4, T.z, 10, [0xff8fb4, 0xffffff], 2); }
         if ((this.bait.likes.length || this.bait.big) && !this.bait.likes.includes(near?.id) && Math.random() < .5) near = this.guest(5, true) || near; // the bait calls
         if (this.aimed && this.aim) { // skill casting: just ahead of a fish is perfect, on its head is not
@@ -170,11 +172,11 @@ export class Fishing {
   }
   reveal() {
     const f = this.catch, { first, best } = this.save.record(f.id, f.inches, this.target.x, this.target.z);
-    this.set('show'); this.audio.fanfare(f.sp.rarity); this.fx.sparkle(this.fish.position.x, this.fish.position.y, this.fish.position.z + .3, 34); this.ui.card({ id: f.id, sp: f.sp, inches: f.inches, first, best }); this.buzz([30, 50, 80]); this.cue = 0;
+    this.set('show'); this.audio.fanfare(f.sp.rarity); this.fx.sparkle(this.fish.position.x, this.fish.position.y, this.fish.position.z + .3, 34); this.ui.card({ medal: medal(f.id, f.inches), wish: this.save.wish === f.id, id: f.id, sp: f.sp, inches: f.inches, first, best }); this.buzz([30, 50, 80]); this.cue = 0;
   }
   show(dt) {
     const F = this.fish, f = this.catch, t = this.t, u = F.userData, k = f.sp.reveal, pop = 1 + .35 * Math.max(0, 1 - t * 2.6) * Math.sin(t * 16); this.hold(this.b2); F.position.copy(this.b2); F.position.y += Math.sin(t * 2.2) * .05; F.rotation.set(0, Math.sin(t * 1.1) * .32, Math.sin(t * 2.6) * .06);
-    let scale = f.len * 1.55 * pop, wag = .1, tempo = 5; const once = (n, at, fn) => { if (this.cue === n && t > at) { this.cue++; fn(); } };
+    let scale = this.big(f) * pop, wag = .1, tempo = 5; const once = (n, at, fn) => { if (this.cue === n && t > at) { this.cue++; fn(); } };
     if (k === 'inflate') { once(0, .55, () => this.audio.inflate()); once(1, 1.05, () => this.fx.sparkle(F.position.x, F.position.y, F.position.z + .4, 14, [0xfff6dd, 0xffd95e], 3)); const q = clamp((t - .55) / .5, 0, 1), e = q < 1 ? q * q * (3 - 2 * q) : 1 + Math.sin((t - 1.05) * 13) * .1 * Math.exp(-(t - 1.05) * 3); u.puff(e); F.position.y += e * .22; scale *= 1 + e * .3; tempo = 14; wag = .05; F.rotation.z += Math.sin(t * 5) * .08 * e; }
     if (k === 'chomp') { once(0, .6, () => this.audio.chomp()); const q = t > .6 && t < 1.1 ? Math.abs(Math.sin((t - .6) * 19)) : 0; F.position.x -= q * .3; F.rotation.z += q * .22; wag = .2; tempo = 16; }
     if (k === 'gleam') { once(0, .5, () => this.fx.sparkle(F.position.x - .5, F.position.y, F.position.z + .3, 10, [0xffffff], 2)); once(1, .85, () => this.fx.sparkle(F.position.x + .4, F.position.y, F.position.z + .3, 12, [0xffffff, 0xfff1b8], 2)); F.rotation.y = lerp(1.3, 0, smooth(0, .9, t)) + Math.sin(t * 1.1) * .25; }
