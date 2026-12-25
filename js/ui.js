@@ -12,17 +12,15 @@ export const ICON = {
   sound: `<svg ${NS}><path d="M10 25h10l14-12v38L20 39H10z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><g class="on" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M43 24q6 8 0 16M51 17q11 15 0 30"/></g><path class="off" d="M44 25l13 14M57 25L44 39" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>`,
   easy: `<svg ${NS}><path d="M8 32q12-15 28-12 8 2 13 8l9-7v22l-9-7q-5 6-13 8Q20 47 8 32z" fill="currentColor"/><circle cx="21" cy="30" r="3" fill="#fff6e2"/><path d="M27 38q5 3 9-1" stroke="#fff6e2" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
   angler: `<svg ${NS}><path d="M10 56Q20 14 52 10" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M52 10v28" stroke="currentColor" stroke-width="2.6"/><path d="M52 38v8q0 7-6 7t-6-6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="19" cy="42" r="7" fill="currentColor"/></svg>`,
-  say: `<svg ${NS}><path d="M10 12h44v30H32L20 54V42H10z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M22 23v8M32 19v16M42 23v8" stroke="#fff6e2" stroke-width="4.5" stroke-linecap="round"/></svg>`,
 };
 const REEL = `<svg ${NS}><circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="32" cy="32" r="6" fill="currentColor"/><path d="M32 32L49 15M32 32v18M32 32L16 24" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="12" r="7" fill="currentColor"/></svg>`;
 const ARROW = `<svg ${NS}><path d="M10 32h38M34 15l18 17-18 17" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export class Ui {
   constructor(audio) {
     this.audio = audio; $('#title').textContent = document.title = GAME.title;
-    $('#sound').innerHTML = ICON.sound; $('#mode').innerHTML = ICON.easy; $('#say').innerHTML = ICON.say; $('#prevLook').innerHTML = $('#nextLook').innerHTML = ARROW; $('#hand').innerHTML = HAND;
+    $('#sound').innerHTML = ICON.sound; $('#mode').innerHTML = ICON.easy; $('#prevLook').innerHTML = $('#nextLook').innerHTML = ARROW; $('#hand').innerHTML = HAND;
     $('#pickEasy i').innerHTML = ICON.easy; $('#pickAngler i').innerHTML = ICON.angler; $('#padReel').innerHTML = REEL; $('#padLean s').innerHTML = ARROW; this.arc = $('#gauge .fill'); this.tire = $('#gauge .tire'); this.tireLen = this.tire.getTotalLength(); this.tire.style.strokeDasharray = this.tireLen; this.len = this.arc.getTotalLength(); this.arc.style.strokeDasharray = this.len;
-    $('#bookBtn').innerHTML = ART.book; $('#shopBtn').innerHTML = ART.pelican + '<em></em>'; $('#keep i').innerHTML = ART.basket; $('#letGo').innerHTML = `<i>${ART.waves}</i>`; $('#erase').innerHTML = ART.eraser; for (const b of document.querySelectorAll('[data-close]')) b.innerHTML = ART.close; for (const b of document.querySelectorAll('#startBack, #bookBack')) b.innerHTML = ART.back; this.sayIcon = ICON.say;
-    $('#say').onclick = () => this.speak(this.name, true);
+    $('#bookBtn').innerHTML = ART.book; $('#shopBtn').innerHTML = ART.pelican + '<em></em>'; $('#keep i').innerHTML = ART.basket; $('#letGo').innerHTML = `<i>${ART.waves}</i>`; $('#erase').innerHTML = ART.eraser; for (const b of document.querySelectorAll('[data-close]')) b.innerHTML = ART.close; for (const b of document.querySelectorAll('#startBack, #bookBack')) b.innerHTML = ART.back;
     for (const b of document.querySelectorAll('button')) b.addEventListener('pointerdown', e => e.stopPropagation());
   }
   // Coins in the purse, and how many fish are in the basket.
@@ -63,11 +61,10 @@ export class Ui {
   hint(kind, at) { const h = $('#hint'); if (kind !== this.kind) { h.className = kind || ''; this.kind = kind; } if (at) h.style.transform = `translate(${at.x}px, ${at.y}px)`; else h.style.transform = ''; }
   card(c) {
     const e = $('#card'); if (!c) { e.classList.remove('show'); return; } const { sp, inches } = c, r = RARITY[sp.rarity], [lo, hi] = sp.size, pct = Math.min(1, inches / hi);
-    e.style.setProperty('--r', r.color); $('#name').textContent = this.name = sp.name; $('#size').innerHTML = `${inches}<small> in</small>`;
+    e.style.setProperty('--r', r.color); $('#name').textContent = sp.name; $('#size').innerHTML = `${inches}<small> in</small>`;
     $('#rare').innerHTML = stars(sp.rarity) + `<span>${r.name}</span>`;
     $('#ruler').innerHTML = `<div class="grow" style="width:${(22 + 78 * pct).toFixed(1)}%"><svg viewBox="0 5 100 50" preserveAspectRatio="xMinYMid meet"><path d="${outline(c.id)}"/></svg></div>`;
     $('#badge').className = c.first ? 'show new' : c.best ? 'show best' : ''; $('#badge').innerHTML = `<svg viewBox="0 0 24 24"><path d="${star}"/></svg>${c.first ? 'New' : 'Biggest'}`;
-    $('#medal').innerHTML = medalArt(c.medal); $('#card').classList.toggle('wished', !!c.wish); $('#keep span').innerHTML = ART.coin + coinsFor(c.id, inches); e.classList.add('show'); if (c.first) setTimeout(() => this.speak(this.name), 1100);
+    $('#medal').innerHTML = medalArt(c.medal); $('#card').classList.toggle('wished', !!c.wish); $('#keep span').innerHTML = ART.coin + coinsFor(c.id, inches); e.classList.add('show');
   }
-  speak(text, force) { try { if (!this.audio.on && !force) return; const s = window.speechSynthesis; if (!s || !text) return; s.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = .88; u.pitch = 1.15; u.lang = 'en-US'; s.speak(u); } catch {} }
 }
