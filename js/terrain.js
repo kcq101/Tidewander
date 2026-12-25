@@ -8,8 +8,10 @@ export const shoreZ = x => -6 + 2.2 * Math.sin(x * .09 + .6) + 1.1 * Math.sin(x 
 const channelX = z => -16.5 + 1.6 * Math.sin(z * .25);
 const islands = [[-31.5, 6.6, 1.7], [-24.5, 12, 1.5], [-34, 11.5, 1.4]];
 
+const isleAt = (x, z) => { let h = -9; for (const [ix, iz, rx, rz, top] of SHORE.isles) h = Math.max(h, top - (top + 2.2) * (((x - ix) / rx) ** 2 + ((z - iz) / rz) ** 2)); return h; };
 export function sample(x, z) {
   const d = z - shoreZ(x), marsh = smooth(-12.5, -19, x);
+  const I = isleAt(x, z); if (I > .02) return { h: height(x, z), d: 8 + I * 6.5, marsh: 0, patch: noise(x * .22 + 40, z * .22 + 9) };
   return { h: height(x, z), d, marsh, patch: noise(x * .22 + 40, z * .22 + 9) };
 }
 export function height(x, z) {
@@ -17,7 +19,7 @@ export function height(x, z) {
   let h;
   if (d < 0) { const a = -d; h = -(a * .13 + 2.4 * smooth(7, 20, a)) + (noise(x * .3, z * .3) - .5) * .25 * smooth(2, 7, a); }
   else {
-    h = Math.min(d, 12) * .07 + 1.5 * smooth(11, 17, d) * (.45 + .9 * noise(x * .16 + 3, z * .16)) + smooth(24, 32, d) * .8;
+    h = Math.min(d, 12) * .07 + 1.5 * smooth(11, 17, d) * (1 - smooth(33, 39, x)) * (.45 + .9 * noise(x * .16 + 3, z * .16)) + smooth(24, 32, d) * .8;
     h = lerp(h, .26 + .2 * noise(x * .35, z * .35), marsh * smooth(5, 9, d));
   }
   // the inlet, then the lagoon behind it
@@ -26,6 +28,7 @@ export function height(x, z) {
   const e2 = ((x + 27.5) / 11) ** 2 + ((z - 9) / 7) ** 2;
   h = Math.min(h, -1.5 + 1.6 * e2 + .3 * (noise(x * .5, z * .5) - .5));
   for (const [ix, iz, r] of islands) h = Math.max(h, .42 - ((x - ix) ** 2 + (z - iz) ** 2) / (r * r) * .8);
+  if (z < -30) h = Math.max(h, isleAt(x, z) + (noise(x * .4, z * .4) - .5) * .2);
   return Math.max(h, -5);
 }
 // 1 in the open surf, 0 in the still back bay
@@ -35,8 +38,12 @@ export function platformAt(x, z, pad = 0) {
   for (const p of platforms) { const r = p.rect; if (x > r[0] - pad && x < r[1] + pad && z > r[2] - pad && z < r[3] + pad) return p; }
   return null;
 }
-export const surface = (x, z) => { const p = platformAt(x, z); return p ? p.y : height(x, z); };
-export const castable = (x, z) => height(x, z) < -.4 && !platformAt(x, z, .45) && !(x > 25.2 && x < 30.8 && z > -26.5 && z < 0);
+// While someone is aboard, the boat is the ground under their feet.
+export const ride = { on: false, x: 0, z: 0, y: .3 };
+export const surface = (x, z) => { if (ride.on && Math.abs(x - ride.x) < .6 && Math.abs(z - ride.z) < .6) return ride.y; const p = platformAt(x, z); return p ? p.y : height(x, z); };
+const clearOf = (x, z, r) => SHORE.wrecks.every(w => (x - w[0]) ** 2 + (z - w[1]) ** 2 > (w[2] + r) ** 2);
+export const canFloat = (x, z) => x > SHORE.sea.x[0] && x < SHORE.sea.x[1] && z > SHORE.sea.z[0] && z < SHORE.sea.z[1] && height(x, z) < -.42 && !platformAt(x, z, .95) && !(x > 24 && x < 32 && z > -28 && z < 2) && clearOf(x, z, 1);
+export const castable = (x, z) => height(x, z) < -.4 && clearOf(x, z, .1) && !platformAt(x, z, .45) && !(x > 25.2 && x < 30.8 && z > -26.5 && z < 0);
 
 export const obstacles = []; // {x, z, r}
 export function canStand(x, z, fromY) {

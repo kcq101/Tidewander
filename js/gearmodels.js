@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ball, cyl, cone, merge, tint } from './util.js';
 import { gear } from './data/gear.js';
+import { geometry } from './props.js';
 
 const flat = { shade: 0 }, S = (at, scale, rot) => ({ at, shade: .1, ...(scale && { scale }), ...(rot && { rot }) });
 const eyes = (x, y, z, r = .035) => [-1, 1].flatMap(s => [ball(r, 0x2b2420, { at: [s * x, y, z], ...flat }, 7), ball(r * .4, 0xffffff, { at: [s * x + r * .3, y + r * .4, z + r * .8], ...flat }, 5)]);
@@ -19,6 +20,7 @@ const BAIT = {
   worm: () => [...along(15, (t, i) => ball(.105 - Math.abs(t - .45) * .05, i % 5 === 3 ? 0xd9707f : 0xf0909a, S([t * 1.1 - .55, Math.sin(t * 9) * .16, 0]), 10)), ball(.115, 0xf0909a, S([-.57, .02, .02]), 12), ...[-1, 1].map(s => ball(.026, 0x2b2420, { at: [-.6 + s * .045, .06, .12], ...flat }, 6)), ball(.02, 0xc9566a, { at: [-.6, 0, .13], scale: [1.8, .7, 1], ...flat }, 6)],
   shrimp: () => [...along(9, (t, i) => ball(.18 - t * .1, i % 2 ? 0xff9a7e : 0xffb59c, S([-.28 + Math.sin(t * 2.7) * .5, .22 - t * .62, 0]), 11)), ...[-1, 1].map(s => cone(.09, .24, 0xff7f66, S([-.12 + s * .02, -.47 + s * .07, 0], [1, 1, .4], [0, 0, 1.6 + s * .4]), 7)), ball(.035, 0x2b2420, { at: [-.36, .28, .15], ...flat }, 7), ...[0, 1].map(i => cyl(.01, .014, .6, 0xff7f66, { at: [-.6, .36 + i * .12, .03], rot: [0, 0, 1.1 - i * .35], ...flat }, 4)), ...[0, 1, 2].map(i => cyl(.014, .014, .18, 0xff7f66, { at: [-.1 + i * .08, -.02 - i * .09, .05], rot: [0, 0, -.7], ...flat }, 4))],
   crab: () => [ball(.3, 0xea6a45, S([0, 0, 0], [1.25, .75, .8]), 16), ...[-1, 1].flatMap(s => [cyl(.035, .035, .26, 0xd8583a, S([s * .42, .12, .08], 0, [0, 0, -s * .8]), 6), ball(.15, 0xf07a52, S([s * .54, .26, .1], [.85, 1.1, .7]), 11), cone(.05, .15, 0xfff0df, S([s * .49, .42, .1], [1, 1, .7], [0, 0, s * .3]), 6), cyl(.02, .02, .16, 0xd8583a, { at: [s * .11, .28, .12], ...flat }, 5), ball(.065, 0xffffff, { at: [s * .11, .38, .12], ...flat }, 9), ball(.034, 0x2b2420, { at: [s * .11, .38, .175], ...flat }, 6), ...[0, 1, 2].map(i => cyl(.022, .016, .26, 0xd8583a, S([s * (.36 - i * .07), -.18 - i * .04, .05], 0, [0, 0, s * (.9 - i * .25)]), 5))]), ball(.05, 0x9d3a26, { at: [0, -.04, .235], scale: [1.8, .5, .5], ...flat }, 8)],
+  squid: () => [cone(.24, .62, 0xf39ac0, S([0, .3, 0]), 12), ball(.24, 0xf7b3d0, S([0, .02, 0], [1, .9, .9]), 14), ...[-1, 1].map(s => cone(.17, .3, 0xe57fae, S([s * .2, .42, 0], [1, 1, .35], [0, 0, -s * .9]), 7)), ...eyes(.11, .03, .2, .055), ...[-2, -1, 0, 1, 2].flatMap(i => along(5, t => ball(.05 - t * .02, i % 2 ? 0xf39ac0 : 0xf7b3d0, S([i * .08 + Math.sin(t * 3 + i) * .06, -.2 - t * .36, 0]), 7)))],
   spoon: () => [ball(.3, 0xd6e6ec, S([.02, .06, 0], [.62, 1.35, .22], [0, 0, -.45]), 18), ball(.22, 0xffffff, S([-.02, .1, .045], [.5, 1.2, .16], [0, 0, -.45]), 14), ball(.09, 0xe8483a, S([.23, .5, .02]), 10), ring(.05, .014, 0x8b99a0, { at: [.29, .61, 0], ...flat }), ...[-1, 1].map(s => ring(.1, .02, 0x7b8990, { at: [-.2 + s * .09, -.42, 0], rot: [0, 0, s > 0 ? 3.3 : 2.9], ...flat }, 3.6)), cyl(.018, .018, .2, 0x7b8990, { at: [-.19, -.36, 0], ...flat }, 5)],
   eel: () => [...along(24, t => ball(.13 * (1 - t * .72), 0x37508f, S([t * 1.15 - .6, Math.sin(t * 7.2) * .24 * (.4 + t), 0]), 10)), ...along(7, t => ball(.034, 0xfff2a0, { at: [t * .9 - .4, Math.sin((t * .9 + .2) / 1.15 * 7.2) * .24 * (.4 + (t * .9 + .2) / 1.15), .11 - t * .05], ...flat }, 7)), ball(.15, 0x3f5ba0, S([-.62, 0, .02]), 12), ball(.045, 0xfff2a0, { at: [-.64, .05, .15], ...flat }, 9), ball(.022, 0x2b2420, { at: [-.645, .05, .188], ...flat }, 6), ring(.13, .03, 0xfff2a0, { at: [.36, .5, -.1], rot: [0, 0, 1.1], ...flat }, 3.9)],
 };
@@ -31,6 +33,6 @@ const ROD = r => {
 };
 const cache = {};
 export const bobberGeometry = id => cache[id] ??= merge((BOBBER[id] || BOBBER.classic)());
-export const gearGeometry = (kind, id) => kind === 'bobber' ? bobberGeometry(id) : merge(kind === 'rod' ? ROD(gear('rod', id)) : BAIT[id]());
+export const gearGeometry = (kind, id) => kind === 'boat' ? geometry(gear('boat', id).prop).clone().rotateY(1.05).rotateX(.3).scale(...Array(3).fill({ rowboat: .5, skiff: .4 }[id] ?? .32)).translate(0, -.14, 0) : kind === 'bobber' ? bobberGeometry(id) : merge(kind === 'rod' ? ROD(gear('rod', id)) : BAIT[id]());
 // Put a rod in the angler's hand.
 export function dressRod(player, rod) { player.joints.forEach((j, i) => { const m = j.children[0]; if (m?.isMesh) { m.geometry.dispose(); m.geometry = rodPart(rod, i); } }); }

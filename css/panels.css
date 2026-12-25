@@ -43,7 +43,7 @@
 .slot.empty { justify-content: center; background: rgba(255, 246, 226, .72); }
 .slot.empty i { padding: 20px; color: var(--sea); background: none; box-shadow: inset 0 0 0 5px rgba(31, 127, 140, .5); }
 .slot svg, #animals svg { display: block; width: 100%; height: 100%; }
-.slot span { display: flex; gap: 4px; } .slot u { width: 11px; height: 11px; border-radius: 50%; background: #dccdae; } .slot u.on { background: var(--b); }
+.slot span { width: 78%; height: 12px; border-radius: 6px; background: #dccdae; overflow: hidden; } .slot u { display: block; height: 100%; border-radius: 6px; background: var(--b); }
 .slot b { display: flex; align-items: center; gap: 5px; font-size: 22px; } .slot b svg { width: 25px; height: 25px; }
 .erasing .slot:not(.empty) { animation: wobble .3s ease-in-out infinite alternate; box-shadow: 0 0 0 5px var(--coral); overflow: hidden; }
 .erasing .slot::after { content: ""; position: absolute; inset: 0; background: var(--coral); opacity: .75; transform: scaleY(0); transform-origin: bottom; }
@@ -100,3 +100,20 @@ article p { display: flex; align-items: center; gap: 10px; margin-top: 10px; fon
 @media (max-height: 700px) { #shop { height: 74%; } .tiles { grid-template-columns: repeat(4, 1fr); } .slot { min-height: 165px; } }
 @media (orientation: landscape) and (max-height: 560px) { #shop { height: calc(100% - 44px); right: 0; left: auto; width: 56%; } #left { width: auto; } .grid { grid-template-columns: repeat(4, 1fr); } #shopBody { gap: 8px; } .look h2 { font-size: 20px; } .look > img { width: 24%; } .pips div { margin-top: 1px; } .look .say { width: 38px; height: 38px; padding: 7px; } .row button { height: 70px; } .row img { width: 36px; height: 36px; } #tabs button { height: 50px; } #tabs img, #tabs svg { width: 40px; height: 40px; } .big { height: 52px; } [data-step=badge] #animals { grid-template-columns: repeat(6, 1fr); width: 100%; } #animals i { width: 64px; height: 64px; } .slot { min-height: 150px; } .slot i { width: 64px; height: 64px; } #choice button { height: 50px; } }
 @media (prefers-reduced-motion: reduce) { .erasing .slot:not(.empty), .spot { animation: none; } }
+
+/* the hour, the pelican's wish, the boat and frenzies */
+#left .pill { width: auto; height: 42px; padding: 3px 9px; border-radius: 18px; box-shadow: none; display: flex; align-items: center; gap: 4px; } #left .pill svg { width: 30px; height: 30px; } #left { gap: 10px 12px; width: 172px; } #purse { order: 1; } #sky { order: 2; } #wish { order: 3; }
+#left #wish svg:first-child { width: 21px; } #left #wish svg + svg { width: 58px; fill: var(--c); stroke: var(--ink); stroke-width: 2.5; } #sky i { display: block; width: 26px; height: 26px; } #left #sky i svg { width: 26px; height: 26px; }
+#hop { position: absolute; left: 50%; bottom: max(30px, env(safe-area-inset-bottom)); width: 92px; height: 92px; margin-left: -46px; padding: 18px; border-radius: 50%; background: var(--cream); color: var(--sea); box-shadow: 0 6px 0 rgba(74, 53, 38, .4), 0 0 0 6px rgba(255, 207, 69, .8); transform: scale(0); visibility: hidden; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), visibility 0s .25s; }
+.playing:not(.panel) #hop.show { transform: none; visibility: visible; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), visibility 0s; } #hop svg { display: block; width: 100%; height: 100%; }
+#point { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .3s; } #point.show { opacity: 1; } #point svg { position: absolute; width: 58px; height: 58px; left: -29px; top: -29px; padding: 9px; border-radius: 50%; background: var(--cream); color: var(--ink); animation: pulse .7s ease-in-out infinite alternate; }
+#point i { position: absolute; left: -9px; top: -11px; border: 11px solid transparent; border-left: 16px solid var(--cream); border-right: 0; } .panel #point { display: none; }
+#view { transition: opacity .4s; } body { background: #17324a; } .fade #view { opacity: 0; }
+#medal svg { display: block; width: 46px; } #medal:empty { display: none; } #size { font-size: 38px; } .wished #keep { box-shadow: 0 5px 0 #1f6343, 0 0 0 5px #f0709a; }
+.wants { flex: none; display: flex; align-items: center; gap: 8px; height: 58px; padding: 4px 14px; border-radius: 20px; background: #fde0e4; font-size: 19px; } .wants > svg { width: 28px; flex: none; } .wants img { width: 72px; } .wants b { flex: 1; } .tile.loved { background: #fde0e4; box-shadow: 0 0 0 4px #f0709a; }
+#bookCount i { display: inline-flex; align-items: center; gap: 2px; margin-left: 14px; font-style: normal; } #bookCount i svg { width: 30px; } .fish em { position: absolute; right: 8px; top: 6px; width: 40px; } .fish em svg { display: block; }
+.facts .medals { flex: 1.5; } .medals i { display: inline-block; width: 31px; } .medals i svg { display: block; } .medals .no { opacity: .22; filter: grayscale(1); } .medals span { display: block; margin-top: 3px; }
+.times i { display: block; width: 36px; } .times .no { opacity: .2; filter: grayscale(1); } .times { gap: 7px !important; } .times span { margin-left: 4px; }
+.mark { position: absolute; width: 30px; margin: -15px 0 0 -15px; opacity: .95; } .mark svg { display: block; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff); }
+@media (max-width: 380px) { #tabs button { height: 58px; } #tabs svg, #tabs img { width: 42px; height: 42px; } }
+body:has(#card.show) #left .pill, body:has(#card.show) #purse { opacity: 0; }

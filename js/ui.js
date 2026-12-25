@@ -2,7 +2,7 @@
 import { GAME } from './config.js';
 import { FISH, RARITY } from './data/fish.js';
 import { outline } from './fishmodel.js';
-import { ART } from './icons.js';
+import { ART, medalArt } from './icons.js';
 import { coinsFor } from './save.js';
 const $ = s => document.querySelector(s), NS = 'viewBox="0 0 64 64" aria-hidden="true"';
 const star = 'M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z';
@@ -26,10 +26,18 @@ export class Ui {
     for (const b of document.querySelectorAll('button')) b.addEventListener('pointerdown', e => e.stopPropagation());
   }
   // Coins in the purse, and how many fish are in the basket.
-  purse(s, bump) { $('#purse').innerHTML = ART.coin + `<b>${s.coins}</b>`; const e = $('#shopBtn em'); e.textContent = s.basket.length || ''; if (bump) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } }
+  purse(s, bump) { $('#purse').innerHTML = ART.coin + `<b>${s.coins}</b>`; const e = $('#shopBtn em'); e.textContent = s.basket.length || ''; $('#wish').innerHTML = ART.heart + `<svg viewBox="0 5 100 50" style="--c:${FISH[s.wish].paint.side}"><path d="${outline(s.wish)}"/></svg>`; if (bump) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } }
+  sky(phase, rain) { const k = phase + (rain ? 1 : 0); if (k === this.skyNow) return; this.skyNow = k; $('#sky').innerHTML = ART[phase] + (rain ? `<i>${ART.rain}</i>` : ''); $('#sky').setAttribute('aria-label', `It is ${phase}. Skip ahead`); }
+  // The big button that hops in or out of the boat.
+  hop(kind) { if (kind === this.hopNow) return; this.hopNow = kind; const e = $('#hop'); e.classList.toggle('show', !!kind); if (kind) { e.innerHTML = kind === 'in' ? ART.boat : ART.feet; e.setAttribute('aria-label', kind === 'in' ? 'Get in the boat' : 'Hop out'); } }
+  // Gulls at the edge of the screen, toward a feeding frenzy.
+  point(at, w, h) {
+    const e = $('#point'); e.classList.toggle('show', !!at); if (!at) return; if (!e.firstChild) e.innerHTML = ART.gulls + '<i></i>';
+    const cx = w / 2, cy = h * .5, dx = at.x - cx, dy = at.y - cy, k = Math.min(1, (w / 2 - 44) / Math.max(1, Math.abs(dx)), (h / 2 - (dy < 0 ? 172 : 90)) / Math.max(1, Math.abs(dy))); e.style.transform = `translate(${cx + dx * k}px, ${cy + dy * k}px)`; e.lastChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad) translateX(40px)`;
+  }
   center(sel) { const r = $(sel).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }
   mode(m) { $('#mode').innerHTML = ICON[m]; $('#mode').setAttribute('aria-label', m === 'easy' ? 'Easy mode. Switch to Angler' : 'Angler mode. Switch to Easy'); document.body.dataset.mode = m; }
-  toast(icon, text) { const t = $('#toast'); t.innerHTML = ICON[icon] + `<b>${text}</b>`; t.classList.remove('go'); void t.offsetWidth; t.classList.add('go'); }
+  toast(icon, text) { const t = $('#toast'); t.innerHTML = (ICON[icon] || ART[icon]) + `<b>${text}</b>`; t.classList.remove('go'); void t.offsetWidth; t.classList.add('go'); }
   bite(on, ask) { $('#bite').classList.toggle('show', !!on); this.ask = on && ask; }
   nice() { this.toast('angler', '&#9733; &#9733; &#9733;'); }
   // A quiet ring round the angler: press here and pull back to cast.
@@ -57,7 +65,7 @@ export class Ui {
     $('#rare').innerHTML = stars(sp.rarity) + `<span>${r.name}</span>`;
     $('#ruler').innerHTML = `<div class="grow" style="width:${(22 + 78 * pct).toFixed(1)}%"><svg viewBox="0 5 100 50" preserveAspectRatio="xMinYMid meet"><path d="${outline(c.id)}"/></svg></div>`;
     $('#badge').className = c.first ? 'show new' : c.best ? 'show best' : ''; $('#badge').innerHTML = `<svg viewBox="0 0 24 24"><path d="${star}"/></svg>${c.first ? 'New' : 'Biggest'}`;
-    $('#keep span').innerHTML = ART.coin + coinsFor(c.id, inches); e.classList.add('show'); if (c.first) setTimeout(() => this.speak(this.name), 1100);
+    $('#medal').innerHTML = medalArt(c.medal); $('#card').classList.toggle('wished', !!c.wish); $('#keep span').innerHTML = ART.coin + coinsFor(c.id, inches); e.classList.add('show'); if (c.first) setTimeout(() => this.speak(this.name), 1100);
   }
   speak(text, force) { try { if (!this.audio.on && !force) return; const s = window.speechSynthesis; if (!s || !text) return; s.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = .88; u.pitch = 1.15; u.lang = 'en-US'; s.speak(u); } catch {} }
 }

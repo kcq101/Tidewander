@@ -5,7 +5,7 @@ import { sample, height, surface, exposure, platformAt, obstacles } from './terr
 import { PROPS, geometry, material, deck } from './props.js';
 import { U, smooth, noise, seeded, hash, noiseTexture, paintTexture, lerp } from './util.js';
 
-const SIZE = 16, STEP = 20, MAP = { x: -64, z: -64, w: 128, d: 112 };
+const SIZE = 16, STEP = 20, MAP = { x: -88, z: -144, w: 192, d: 192 };
 const G = Object.fromEntries(Object.entries(SHORE.ground).map(([k, v]) => [k, new THREE.Color(v)]));
 
 export class World {
@@ -104,18 +104,18 @@ export class World {
     const m = new THREE.InstancedMesh(geometry('rock'), material('rock'), L.length); L.forEach((k, i) => m.setMatrixAt(i, k)); m.castShadow = m.receiveShadow = true; this.scene.add(m);
   }
   makeWater() {
-    const w = 256, d = 224, data = new Uint16Array(w * d * 2), half = THREE.DataUtils.toHalfFloat;
+    const w = 384, d = 384, data = new Uint16Array(w * d * 2), half = THREE.DataUtils.toHalfFloat;
     for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) { const x = MAP.x + (i + .5) * MAP.w / w, z = MAP.z + (j + .5) * MAP.d / d, o = (j * w + i) * 2; data[o] = half(height(x, z)); data[o + 1] = half(exposure(x, z)); }
     const t = new THREE.DataTexture(data, w, d, THREE.RGFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
     const W = SHORE.water, col = c => ({ value: new THREE.Color(c) });
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { uTime: U.time, uNoise: U.noise, uMap: { value: t }, cA: col(W.shallow), cB: col(W.mid), cC: col(W.deep), cF: col(W.foam), cM: col(W.marsh), cH: col(SHORE.light.haze) },
+      uniforms: { uTime: U.time, uNoise: U.noise, uMap: { value: t }, cA: col(W.shallow), cB: col(W.mid), cC: col(W.deep), cF: col(W.foam), cM: col(W.marsh), cH: col(SHORE.light.haze), uTint: { value: new THREE.Vector3(1, 1, 1) }, uNight: { value: 0 }, uFog: { value: new THREE.Vector2(34, 66) } },
       vertexShader: `uniform float uTime; uniform sampler2D uMap; varying vec3 vP; varying vec2 vU; varying float vD;
         void main(){ vec3 p = position; vU = (p.xz - vec2(${MAP.x}., ${MAP.z}.)) / vec2(${MAP.w}., ${MAP.d}.);
           float e = texture2D(uMap, vU).g; p.y = e * (.045 + .075 * sin(uTime * .75 + p.x * .13) + .05 * sin(uTime * 1.1 + p.z * .5 + p.x * .2));
           vP = p; vec4 m = modelViewMatrix * vec4(p, 1.); vD = -m.z; gl_Position = projectionMatrix * m; }`,
-      fragmentShader: `uniform float uTime; uniform sampler2D uNoise, uMap; uniform vec3 cA, cB, cC, cF, cM, cH; varying vec3 vP; varying vec2 vU; varying float vD;
+      fragmentShader: `uniform float uTime; uniform sampler2D uNoise, uMap; uniform vec3 cA, cB, cC, cF, cM, cH, uTint; uniform float uNight; uniform vec2 uFog; varying vec3 vP; varying vec2 vU; varying float vD;
         void main(){ vec2 m = texture2D(uMap, vU).rg; float e = m.g, depth = vP.y - m.r; vec2 p = vP.xz;
           vec4 a = texture2D(uNoise, p * vec2(.045, .075) + uTime * vec2(.006, .011)), b = texture2D(uNoise, p * vec2(.09, .16) + vec2(-uTime * .012, uTime * .016) + a.rg * .12);
           vec4 broad = texture2D(uNoise, p * .013);
@@ -136,17 +136,22 @@ export class World {
           float foam = max(max(roll, lace) * e, edge * mix(.35, 1., e));
           c = mix(c, cF, foam * .92);
           float al = max(smoothstep(0., .1, depth) * mix(.55, .95, smoothstep(.1, 1.7, depth)), foam * smoothstep(-.02, .03, depth));
-          c = mix(c, cH, smoothstep(34., 66., vD));
+          c *= uTint;
+          if (uNight > .01) { // starlight on the water
+            vec2 g = p * 1.15 + a.rg * .5, i = floor(g), f = fract(g) - .5; float h = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5);
+            float tw = step(.86, h) * smoothstep(.16, .02, length(f + (vec2(fract(h * 71.), fract(h * 37.)) - .5) * .6)) * (.5 + .5 * sin(uTime * (1.5 + h * 3.) + h * 90.));
+            c += vec3(.75, .85, 1.) * tw * uNight * smoothstep(.3, 1., depth) * .8; c += vec3(.02, .16, .18) * max(foam, dab * .6) * uNight; }
+          c = mix(c, cH, smoothstep(uFog.x, uFog.y, vD));
           gl_FragColor = vec4(c, al);
           #include <colorspace_fragment>
         }`,
     });
-    const g = new THREE.PlaneGeometry(MAP.w, MAP.d, 80, 70).rotateX(-Math.PI / 2).translate(MAP.x + MAP.w / 2, 0, MAP.z + MAP.d / 2);
+    const g = new THREE.PlaneGeometry(MAP.w, MAP.d, 110, 110).rotateX(-Math.PI / 2).translate(MAP.x + MAP.w / 2, 0, MAP.z + MAP.d / 2);
     const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = 1; mesh.frustumCulled = false; return mesh;
   }
   update(p) {
     this.stream(p);
-    const f = SHORE.light.sunFrom, s = this.sun, q = 30 / 1024 * 4, x = Math.round(p.x / q) * q, z = Math.round((p.z - 4) / q) * q;
+    const f = this.sunFrom || SHORE.light.sunFrom, s = this.sun, q = 30 / 1024 * 4, x = Math.round(p.x / q) * q, z = Math.round((p.z - 4) / q) * q;
     s.target.position.set(x, 0, z); s.position.set(x + f[0] * 1.6, f[1] * 1.6, z + f[2] * 1.6);
     const t = U.time.value; this.floats.forEach((m, i) => { m.position.y = -.08 + .09 * Math.sin(t * 1.2 + i * 2); m.rotation.z = .07 * Math.sin(t + i); m.rotation.x = .05 * Math.sin(t * .8 + i * 3); });
   }
