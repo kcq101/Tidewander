@@ -35,7 +35,7 @@ export class Book {
   one(id) {
     const sp = FISH[id], r = this.save.fish[id], R = RARITY[sp.rarity], at = r?.at, where = (at ? at.x < -46 : river.some(w => w.fish[id])) ? 'river' : 'shore', M = MAPS[where], place = at ? placeAt(at.x, at.z) : null, marks = r ? (at ? `<i class="pin" style="${pct(M, at.x, at.z)}">${ART.pin}</i>` : '') : ALL.filter(w => w.fish[id]).map(w => `<i class="spot" style="${pct(M, ...w.at)};width:${w.r * 2 / M.w * 100}%"></i>`).join('');
     return `<article style="--r:${R.color}"><div class="art ${r ? '' : 'no'}">${r ? `<img src="${this.pics.fish(id)}" alt="">` : `<svg viewBox="0 0 100 60"><path d="${outline(id)}"/></svg>`}</div>
-      ${r ? `<header><h2>${sp.name}</h2><button class="say" data-say="${sp.name}" aria-label="Say the name">${this.ui.sayIcon}</button></header><div class="stars">${stars(sp.rarity)}<span>${R.name}</span></div>
+      ${r ? `<header><h2>${sp.name}</h2></header><div class="stars">${stars(sp.rarity)}<span>${R.name}</span></div>
       <div class="facts"><div><b>${r.best}<small> in</small></b><span>Biggest</span></div><div><b>${r.count}</b><span>Caught</span></div><div class="medals">${[1, 2, 3].map(n => `<i class="${medal(id, r.best) >= n ? '' : 'no'}">${medalArt(n)}</i>`).join('')}<span>Size medals</span></div></div>` : '<header><h2>Not caught yet</h2></header>'}
       <p class="times">${['dawn', 'day', 'dusk', 'night', 'rain'].map(t => `<i class="${sp.active[t] >= 1.2 ? '' : 'no'}">${ART[t]}</i>`).join('')}<span>Bites best</span></p>
       <div class="map ${where}"><img src="${this.map(where)}" alt="Map of the ${where === 'river' ? 'river valley' : 'bay'}">${PLACES.filter(p => p.mark && p.mark[0] < -46 === (where === 'river')).map(p => `<i class="mark" style="${pct(M, ...p.mark)}">${ART[p.id]}</i>`).join('')}${marks}</div>
@@ -46,7 +46,6 @@ export class Book {
     if ('close' in b.dataset) { this.audio.tap(); return this.hide(); }
     if (b.id === 'bookBack') { this.page = null; this.audio.page(); return this.draw(); }
     if (b.id === 'who2') { this.audio.tap(); this.hide(); return this.onSwitch(); }
-    if (b.dataset.say) return this.ui.speak(b.dataset.say, true);
-    if (b.dataset.fish) { this.page = b.dataset.fish; this.audio.page(); this.draw(); if (this.save.fish[this.page]) this.ui.speak(FISH[this.page].name); }
+    if (b.dataset.fish) { this.page = b.dataset.fish; this.audio.page(); this.draw(); }
   }
 }
