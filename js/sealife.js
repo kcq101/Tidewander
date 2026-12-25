@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SHORE } from './data/biomes.js';
 import { FISH } from './data/fish.js';
 import { height } from './terrain.js';
+import { waters as river } from './river.js';
 import { ball, cone, merge, rand, pickWeighted } from './util.js';
 const LAST = 80, KINDS = ['bluefish', 'striped_bass', 'false_albacore', 'mahi', 'bluefin'];
 
@@ -14,6 +15,11 @@ export class SeaLife {
   }
   // Is this spot inside the frenzy?
   hot(x, z) { const n = this.now; return !!n && Math.hypot(x - n.x, z - n.z) < 5; }
+  // Up the river it is a hatch: mayflies dance over a pool, and every fish there looks up.
+  hatch(P) {
+    const spots = river.map(w => ({ w, d: Math.hypot(w.at[0] - P.x, w.at[1] - P.z) })).filter(s => s.w.r > 5 && s.d > 7 && s.d < 48); if (!spots.length) return;
+    const { w } = spots[Math.floor(rand(spots.length))], id = pickWeighted(Object.fromEntries(Object.entries(w.fish).map(([i, n]) => [i, n * this.sky.keen(i)]))); this.now = { x: w.at[0], z: w.at[1], id, t: LAST, w, found: false, pop: 0, hatch: true }; for (let i = 0; i < 4; i++) this.feed(1); this.audio.chirp();
+  }
   start(P, aboard, finder) {
     const spots = SHORE.waters.map(w => ({ w, d: Math.hypot(w.at[0] - P.x, w.at[1] - P.z), ids: KINDS.filter(id => w.fish[id]) })).filter(s => s.ids.length && s.d > (aboard ? 14 : 8) && s.d < finder && (aboard || !s.w.boat)); if (!spots.length) return;
     const s = spots[Math.floor(rand(spots.length))], id = pickWeighted(Object.fromEntries(s.ids.map(i => [i, .2 + this.sky.keen(i)]))), [x, z] = s.w.at, w = { ...s.w, r: 3 }; this.now = { x, z, id, t: LAST, w, found: false, pop: 0 };
@@ -22,10 +28,10 @@ export class SeaLife {
   feed(show) { const n = this.now, f = this.shoal.add(n.w, null, show, n.id, 1.1); if (f) { f.guest = f.frenzy = true; f.age = -n.t; } }
   update(dt, P, aboard, finder, playing) {
     const n = this.now, fx = this.fx; if (!playing) return;
-    if (!n) { if ((this.wait -= dt) < 0) { this.start(P, aboard, finder); this.wait = this.now ? rand(35, 70) : 8; } }
+    if (!n) { if ((this.wait -= dt) < 0) { this.wild ? this.hatch(P) : this.start(P, aboard, finder); this.wait = this.now ? rand(35, 70) : 8; } }
     else {
-      n.t -= dt; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < 34) { if ((n.pop -= dt) < 0) { n.pop = rand(.1, .32); const a = rand(6.28), r = rand(3.4), x = n.x + Math.cos(a) * r, z = n.z + Math.sin(a) * r; Math.random() < .4 ? fx.splash(x, z, rand(.2, .7)) : fx.ripple(x, z, rand(.8, 1.8)); if (d < 16 && Math.random() < .3) this.audio.splash(.25); } if (Math.random() < dt * .7 && this.shoal.list.filter(f => f.frenzy).length < 6) this.feed(1); }
-      if (n.t < 0 || d > finder + 45) { for (const f of this.shoal.list) if (f.frenzy && f.mode === 'roam') f.age = 30; this.now = this.critters.flock = null; }
+      n.t -= dt; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < 34) { if ((n.pop -= dt) < 0) { n.pop = rand(.1, .32); const a = rand(6.28), r = rand(3.4), x = n.x + Math.cos(a) * r, z = n.z + Math.sin(a) * r; Math.random() < .4 && height(x, z) < fx.level(x, z) - .1 ? fx.splash(x, z, rand(.2, .7) * (n.hatch ? .4 : 1)) : fx.ripple(x, z, rand(.8, 1.8)); if (d < 16 && Math.random() < .3) this.audio.splash(.25); } if (Math.random() < dt * .7 && this.shoal.list.filter(f => f.frenzy).length < 6) this.feed(1); }
+      if (n.t < 0 || d > finder + 45 || !!n.hatch !== !!this.wild) { for (const f of this.shoal.list) if (f.frenzy && f.mode === 'roam') f.age = 30; this.now = this.critters.flock = null; }
     }
     // dolphins come alongside, out past the sandbar
     if (!this.pod) { if (aboard && P.z < -34 && (this.podWait -= dt) < 0) { const a = rand(6.28), s = Math.random() < .5 ? 1 : -1; this.pod = { x: P.x + Math.cos(a) * 9 - Math.sin(a) * 17 * s, z: P.z + Math.sin(a) * 9 + Math.cos(a) * 17 * s, a: Math.atan2(Math.sin(a) * s, -Math.cos(a) * s), t: 0, up: [0, 0, 0] }; this.podWait = rand(50, 100); } return; }

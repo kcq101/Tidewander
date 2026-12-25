@@ -14,6 +14,7 @@ function skin(f, id) {
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     for (let i = 0; i < 420; i++) { const y = r() * H, t = y / H, base = t < .36 ? p.back : t < .74 ? p.side : p.belly; c.globalAlpha = .3; c.fillStyle = mix(base, r() < .5 ? '#ffffff' : p.back, .12 + r() * .16); c.beginPath(); c.ellipse(r() * W, y, 8 + r() * 22, 2 + r() * 4, -.12, 0, 7); c.fill(); }
     c.globalAlpha = 1;
+    if (p.band) { const k = c.createLinearGradient(0, 92, 0, 164); k.addColorStop(0, p.band + '00'); k.addColorStop(.5, p.band); k.addColorStop(1, p.band + '00'); c.globalAlpha = .8; c.fillStyle = k; c.fillRect(20, 92, W - 20, 72); c.globalAlpha = 1; }
     if (p.scales) { c.strokeStyle = 'rgba(255,255,255,.17)'; c.lineWidth = 1.4; for (let y = 60; y < 200; y += 9) for (let x = 110; x < W - 12; x += 11) { c.beginPath(); c.arc(x + (y / 9 % 2) * 5.5, y, 6, -1.3, 1.3); c.stroke(); } }
     if (p.stripes) { c.strokeStyle = p.stripes.color; c.lineCap = 'round'; for (let i = 0; i < p.stripes.count; i++) { const y = 58 + i * 17.5; c.lineWidth = 6.2 - i * .35; let x = 118 + i * 3; while (x < 500) { const l = 30 + r() * 95; c.globalAlpha = .78; c.beginPath(); c.moveTo(x, y + r() * 2 - 1); c.quadraticCurveTo(x + l / 2, y + r() * 4 - 2, Math.min(504, x + l), y + r() * 2 - 1); c.stroke(); x += l + (r() < .3 ? 11 : 5); } } }
     if (p.bars) { for (let i = 0; i < p.bars.count; i++) { const x = 150 + i * 58; c.globalAlpha = .55; c.fillStyle = p.bars.color; c.beginPath(); c.ellipse(x, 128, 10 + r() * 6, 38 + r() * 14, .1, 0, 7); c.fill(); } }

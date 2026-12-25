@@ -3,8 +3,8 @@
 export const SHORE = {
   id: 'shore',
   start: [3, 1.2],
-  bounds: { x: [-41, 75], z: [-112, 21] },      // where feet can go
-  sea: { x: [-60, 74], z: [-112, 0] },          // where the boat can go
+  bounds: { x: [-122, 75], z: [-112, 21] },      // where feet can go
+  sea: { x: [-51, 74], z: [-112, 0] },          // where the boat can go
   boat: { at: [10.3, -12.5], turn: Math.PI },   // its mooring
   // Land offshore: [x, z, half-width, half-depth, height of the top]
   isles: [[-18, -60, 13, 9, 1.5], [10, -41, 9, 3.6, .32], [46, -72, 5.5, 4.5, .9]],
@@ -38,7 +38,7 @@ export const SHORE = {
     { prop: 'surfboard', at: [15.8, 7.4], turn: .4, block: .4 },
     { prop: 'traps', at: [10.1, 4], turn: .3, block: .9 },
     { prop: 'traps', at: [9.6, -21.3], turn: 1.4, block: .75, onDock: true },
-    { prop: 'castle', at: [-7.5, -1.5], turn: 0, block: .8 },
+    { prop: 'castle', at: [-9.4, -1.8], turn: 0, block: .8 },
     { prop: 'driftwood', at: [-9.5, 3.6], turn: .6, block: .8 },
     { prop: 'driftwood', at: [23.4, 1], turn: -.8, block: .8 },
     { prop: 'osprey', at: [-34.5, 3.4], turn: 0, block: .4 },

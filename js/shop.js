@@ -1,19 +1,20 @@
-// The pelican by the shack: buys your fish, sells rods, bait and bobbers. Walk up to open, or tap the pelican from anywhere.
+// The pelican by the shack, and the beaver up the river: they buy your fish and sell gear. Walk up to open, or tap the pelican from anywhere.
 import * as THREE from 'three';
 import { SHORE } from './data/biomes.js';
 import { FISH } from './data/fish.js';
-import { GEAR } from './data/gear.js';
+import { RIVER } from './data/river.js';
+import { GEAR, STOCK } from './data/gear.js';
 import { coinsFor } from './save.js';
 import { ART } from './icons.js';
 import { outline } from './fishmodel.js';
 import { surface, obstacles } from './terrain.js';
 import { ball, box, cone, cyl, merge, damp } from './util.js';
 const STATS = { rod: [['reel', 'Reels faster'], ['reach', 'Casts farther'], ['line', 'Stronger line']], boat: [['speed', 'Goes faster'], ['gulls', 'Finds feeding frenzies farther away']] };
-const $ = s => document.querySelector(s), TABS = ['sell', ...Object.keys(GEAR)];
+const $ = s => document.querySelector(s);
 
 export class Keeper {
-  constructor(scene) {
-    const S = SHORE.shop, [x, z] = S.at, mat = new THREE.MeshLambertMaterial({ vertexColors: true }), y = surface(x, z), add = (L, p) => { const m = new THREE.Mesh(merge(L), mat); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
+  constructor(scene, where = 'shore') {
+    this.where = where; const S = (where === 'river' ? RIVER : SHORE).shop, [x, z] = S.at, mat = new THREE.MeshLambertMaterial({ vertexColors: true }), y = surface(x, z), add = (L, p) => { const m = new THREE.Mesh(merge(L), mat); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
     this.at = new THREE.Vector3(x, y, z); this.stand = { x: S.stand[0], z: S.stand[1] }; this.hop = 0; obstacles.push({ x, z, r: .95, fixed: true });
     const g = this.root = new THREE.Group(); g.position.copy(this.at); g.rotation.y = S.turn; scene.add(g);
     // a crate counter with a coin sign and a basket for fish
@@ -21,10 +22,18 @@ export class Keeper {
       cyl(.05, .05, 2.5, 0x9c744c, { at: [.92, 1.2, -.3] }, 6), cyl(.42, .42, .1, 0xdd9a1c, { at: [.92, 2.55, -.28], rot: [1.57, 0, 0], shade: 0 }, 20), cyl(.34, .34, .13, 0xffcf45, { at: [.92, 2.55, -.28], rot: [1.57, 0, 0], shade: 0 }, 20), ball(.14, 0xd08f17, { at: [.89, 2.55, -.21], scale: [1.3, .8, .3], shade: 0 }), cone(.1, .15, 0xd08f17, { at: [1.1, 2.55, -.21], rot: [0, 0, 1.57], scale: [1, 1, .3], shade: 0 }, 6),
       cyl(.27, .21, .24, 0xb98a52, { at: [-.6, 1.02, .22] }, 10), ball(.13, 0x9cc9d2, { at: [-.66, 1.16, .2], scale: [1.5, .7, .7], rot: [0, 0, .4] }), ball(.13, 0xf5a13c, { at: [-.52, 1.15, .27], scale: [1.5, .7, .7], rot: [0, .5, -.4] })], g);
     const b = this.bird = new THREE.Group(); b.position.set(.1, .9, .05); g.add(b);
+    if (where === 'river') return this.beaver(add, b);
     add([ball(.36, 0xfffaf0, { at: [0, .42, -.06], scale: [.95, 1.05, 1.1], shade: .14 }, 16), ...[-1, 1].map(s => ball(.24, 0xe6dccb, { at: [s * .27, .44, -.12], scale: [.4, .8, 1.25], rot: [.45, 0, 0] }, 12)), ...[-1, 1].flatMap(s => [cyl(.03, .03, .16, 0xf0923a, { at: [s * .13, .06, 0] }, 6), ball(.09, 0xf0923a, { at: [s * .13, .01, .07], scale: [1, .3, 1.4], shade: 0 }, 8)]), cone(.16, .3, 0xe6dccb, { at: [0, .34, -.45], rot: [-1.9, 0, 0], scale: [1, 1, .5] }, 8)], b);
     const h = this.head = new THREE.Group(); h.position.set(0, .72, .08); b.add(h);
     add([cyl(.1, .15, .42, 0xfffaf0, { at: [0, .1, 0], shade: .08 }, 10), ball(.19, 0xfffaf0, { at: [0, .36, .03], shade: 0 }, 14), cone(.12, .6, 0xf6a93f, { at: [0, .3, .42], rot: [1.62, 0, 0], scale: [1, 1, .55], shade: 0 }, 9), ball(.17, 0xf28c3c, { at: [0, .2, .34], scale: [.7, .72, 1.45], shade: .1 }, 12), ...[-1, 1].flatMap(s => [ball(.05, 0x2b2420, { at: [s * .13, .42, .14], shade: 0 }, 8), ball(.017, 0xffffff, { at: [s * .15, .445, .175], shade: 0 }, 5)]),
       cyl(.2, .22, .1, 0x35566f, { at: [0, .52, -.01], rot: [-.1, 0, 0], shade: 0 }, 14), ball(.2, 0xfffaf0, { at: [0, .56, -.02], scale: [1.05, .5, 1.05], shade: 0 }, 12), box(.26, .03, .16, 0x24404f, { at: [0, .49, .19], rot: [.15, 0, 0], shade: 0 }), ball(.035, 0xffd34d, { at: [0, .54, .2], shade: 0 }, 6)], h);
+  }
+  beaver(add, b) {
+    const F = 0xa56a3c, F2 = 0x8a5530, C = 0xe3bd8c;
+    add([ball(.4, F, { at: [0, .38, -.05], scale: [1, 1.05, .95], shade: .16 }, 16), ball(.29, C, { at: [0, .36, .13], scale: [.95, 1.05, .8], shade: .1 }, 14), box(.42, .5, .06, 0x3f8a6a, { at: [-.25, .42, .28], rot: [0, -.5, 0] }), box(.42, .5, .06, 0x3f8a6a, { at: [.25, .42, .28], rot: [0, .5, 0] }), ...[-1, 1].flatMap(s => [ball(.12, F2, { at: [s * .4, .42, .12], scale: [.8, 1.5, .9], rot: [-.5, 0, s * .4] }, 10), ball(.12, F2, { at: [s * .19, .05, .2], scale: [1, .5, 1.5] }, 9)]), ball(.27, 0x5c3c2a, { at: [.34, .2, -.45], scale: [.8, 1.4, .22], rot: [-.5, .4, -.5], shade: .1 }, 12)], b);
+    const h = this.head = new THREE.Group(); h.position.set(0, .82, .06); b.add(h);
+    add([ball(.31, F, { at: [0, .16, 0], scale: [1.08, .98, 1], shade: .06 }, 16), ball(.17, C, { at: [0, .06, .24], scale: [1.25, .85, .8], shade: 0 }, 12), ball(.065, 0x33281f, { at: [0, .15, .37], scale: [1.3, .8, .8], shade: 0 }, 9), box(.13, .14, .05, 0xffffff, { at: [0, -.06, .34], shade: 0 }), box(.012, .14, .055, 0xb9a88c, { at: [0, -.06, .342], shade: 0 }), ...[-1, 1].flatMap(s => [ball(.09, F2, { at: [s * .27, .4, -.03], scale: [1, 1, .6] }, 9), ball(.045, 0x2b2420, { at: [s * .14, .22, .27], shade: 0 }, 8), ball(.016, 0xffffff, { at: [s * .125, .24, .31], shade: 0 }, 5)]),
+      cyl(.36, .38, .06, 0x3f8a6a, { at: [0, .37, 0], rot: [-.08, 0, 0], shade: 0 }, 16), cyl(.2, .26, .2, 0x4f9c78, { at: [0, .48, -.01], rot: [-.08, 0, 0], shade: 0 }, 14), cyl(.265, .27, .05, 0xf0c052, { at: [0, .41, 0], rot: [-.08, 0, 0], shade: 0 }, 14), ball(.05, 0xe8593f, { at: [.2, .47, .15], scale: [1, 1.5, .6], shade: 0 }, 7)], h);
   }
   cheer() { this.hop = 1; }
   update(t, dt, player) {
@@ -37,12 +46,12 @@ export class Shop {
   // g: { audio, ui, pics, keeper, onGear(kind), onClose, onSold }
   constructor(g) { Object.assign(this, g); this.root = $('#shop'); this.open = false; this.pick = {}; this.root.addEventListener('click', e => this.click(e)); }
   show(save) {
-    this.save = save; this.open = true; for (const k in GEAR) this.pick[k] = save.using[k]; this.seen = save.coins; this.tab = 'sell'; this.draw(); this.root.classList.add('show'); this.audio.mallet(5, .15); this.audio.mallet(9, .15, .1); this.keeper.cheer();
+    this.save = save; this.open = true; for (const k in GEAR) this.pick[k] = save.using[k]; this.tabs = ['sell', ...STOCK[this.keeper.where]]; this.root.dataset.where = this.keeper.where; this.seen = save.coins; this.tab = 'sell'; this.draw(); this.root.classList.add('show'); this.audio.mallet(5, .15); this.audio.mallet(9, .15, .1); this.keeper.cheer();
   }
   hide() { if (!this.open) return; this.open = false; clearInterval(this.count); this.root.classList.remove('show'); this.onClose(); }
   icon(tab) { return tab === 'sell' ? ART.basket : `<img src="${this.pics.gear(tab, this.save.using[tab])}" alt="">`; }
   draw() {
-    const s = this.save; $('#tabs').innerHTML = TABS.map(t => `<button data-tab="${t}" class="${t === this.tab ? 'on' : ''}" aria-label="${{ sell: 'Sell fish', rod: 'Rods', bait: 'Bait', bobber: 'Bobbers', boat: 'Boats' }[t] || t}">${this.icon(t)}${t !== 'sell' && GEAR[t].some(g => !s.owned[t].includes(g.id) && g.price <= s.coins) ? '<em></em>' : ''}</button>`).join('');
+    const s = this.save; $('#tabs').innerHTML = this.tabs.map(t => `<button data-tab="${t}" class="${t === this.tab ? 'on' : ''}" aria-label="${{ sell: 'Sell fish', rod: 'Rods', bait: 'Bait', fly: 'Flies', bobber: 'Bobbers', boat: 'Boats' }[t] || t}">${this.icon(t)}${t !== 'sell' && GEAR[t].some(g => !s.owned[t].includes(g.id) && g.price <= s.coins) ? '<em></em>' : ''}</button>`).join('');
     $('#shopBody').innerHTML = this.tab === 'sell' ? this.sellTab() : this.gearTab(this.tab); this.money(s.coins);
   }
   sellTab() {
@@ -55,7 +64,7 @@ export class Shop {
   gearTab(kind) {
     const s = this.save, g = GEAR[kind].find(q => q.id === this.pick[kind]), own = s.owned[kind].includes(g.id), on = s.using[kind] === g.id, can = s.coins >= g.price;
     const says = g.shows ? `<div class="pips">${STATS[kind].map(([a, t], i) => `<div title="${t}">${ART[a]}${[1, 2, 3, 4].map(n => `<u class="${n <= g.shows[i] ? 'on' : ''}"></u>`).join('')}</div>`).join('')}</div>`
-      : kind === 'bait' ? `<div class="likes">${g.big ? '<svg viewBox="0 5 100 50" class="huge"><path d="' + outline('striped_bass') + '"/></svg><span>Calls big fish</span>' : g.likes.length ? g.likes.map(id => `<svg viewBox="0 5 100 50" style="--c:${FISH[id].paint.side}"><path d="${outline(id)}"/></svg>`).join('') + '<span>Calls these fish</span>' : '<span>For any fish</span>'}</div>` : '<div class="likes"><span>Just for fun</span></div>';
+      : kind === 'bait' || kind === 'fly' ? `<div class="likes">${g.big ? '<svg viewBox="0 5 100 50" class="huge"><path d="' + outline('striped_bass') + '"/></svg><span>Calls big fish</span>' : g.likes.length ? g.likes.map(id => `<svg viewBox="0 5 100 50" style="--c:${FISH[id].paint.side}"><path d="${outline(id)}"/></svg>`).join('') + '<span>Calls these fish</span>' : '<span>For any fish</span>'}</div>` : '<div class="likes"><span>Just for fun</span></div>';
     const act = on ? `<button class="big done" disabled>${ART.check}<b>Using it</b></button>` : own ? `<button class="big go" data-use="${g.id}">${ART.check}<b>Use it</b></button>` : `<button class="big ${can ? 'go' : 'wait'}" data-buy="${g.id}" aria-label="Buy ${g.name} for ${g.price} coins"><s style="width:${Math.min(100, s.coins / g.price * 100)}%"></s><b>${can ? 'Buy' : `${s.coins} /`}</b><span class="price">${ART.coin}${g.price}</span></button>`;
     return `<div class="look"><img src="${this.pics.gear(kind, g.id)}" alt=""><div><header><h2>${g.name}</h2><button class="say" data-say="${g.name}" aria-label="Say the name">${this.ui.sayIcon}</button></header>${says}</div></div>
       <div class="row">${GEAR[kind].map(q => { const o = s.owned[kind].includes(q.id); return `<button data-pick="${q.id}" class="${q.id === g.id ? 'on' : ''} ${o ? 'own' : ''}" aria-label="${q.name}"><img src="${this.pics.gear(kind, q.id)}" alt="">${s.using[kind] === q.id ? `<em>${ART.check}</em>` : ''}${o ? '' : `<span class="price">${ART.coin}${q.price}</span>`}</button>`; }).join('')}</div>${act}`;

@@ -26,12 +26,16 @@ export const CONTROLS = {
 export const DIFFICULTY = {
   easy: {
     autoHook: true, canLose: false, runReel: 0.6, idleReel: 0.22, speed: 1.15,
+    fly: { lane: 2.6, see: 4.5, takes: 1, helps: true },
     maxTension: 0.8, biteWindow: 99, castRange: 12.5,
   },
   angler: {
     autoHook: false, canLose: true, runReel: 0.12, idleReel: 0, speed: 1.2,
     maxTension: 2, biteWindow: 1.25, grace: 0.65, castRange: 10, aimRange: 13.5,
     split: true, twoThumb: true,
+    // Fly fishing. lane: how close to a fish's nose the fly must drift. see: how far upstream it notices. takes: how often it says yes
+    // to a plain cast; a soft landing and a fly it likes add to that. window: seconds to tap.
+    fly: { lane: 1.05, see: 3, takes: .55, soft: .35, likes: .25, scare: 1.9, window: 1 },
     // How a run strains the line: hold / let go, then what a big fish adds, then what leaning does.
     fight: { slack: 0.46, bigHold: 0.4, bigSlack: 0.62, lean: 0.52, wrong: 0.22, tire: 0.42, swerve: 0.36 },
   },

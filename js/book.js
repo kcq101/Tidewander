@@ -3,11 +3,12 @@ import { SHORE } from './data/biomes.js';
 import { FISH, RARITY, medal } from './data/fish.js';
 import { ART, BADGES, medalArt } from './icons.js';
 import { outline } from './fishmodel.js';
-import { height, platformAt, shoreZ } from './terrain.js';
-import { placeAt } from './save.js';
+import { height, level, sample, platformAt, shoreZ } from './terrain.js';
+import { waters as river } from './river.js';
+import { placeAt, PLACES } from './save.js';
 import { stars } from './ui.js';
-const $ = s => document.querySelector(s), MAP = { x: -58, z: -112, w: 132, d: 133 };
-const pct = (x, z) => `left:${((x - MAP.x) / MAP.w * 100).toFixed(1)}%;top:${((z - MAP.z) / MAP.d * 100).toFixed(1)}%`;
+const $ = s => document.querySelector(s), MAPS = { shore: { x: -46, z: -112, w: 120, d: 133 }, river: { x: -120, z: -114, w: 84, d: 135 } }, ALL = [...SHORE.waters, ...river];
+const pct = (MAP, x, z) => `left:${((x - MAP.x) / MAP.w * 100).toFixed(1)}%;top:${((z - MAP.z) / MAP.d * 100).toFixed(1)}%`;
 const when = t => { const d = new Date(t), h = d.getHours(), now = new Date(); return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() && { year: 'numeric' }) })}, ${h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'night'}`; };
 
 export class Book {
@@ -15,11 +16,11 @@ export class Book {
   constructor(g) { Object.assign(this, g); this.root = $('#book'); this.open = false; this.root.addEventListener('click', e => this.click(e)); }
   show(save) { this.save = save; this.open = true; this.page = null; this.draw(); this.root.classList.add('show'); this.audio.page(); }
   hide() { if (!this.open) return; this.open = false; this.root.classList.remove('show'); this.onClose(); }
-  // The bay seen from above, painted once from the real shape of the land.
-  map() {
-    if (this.mapUrl) return this.mapUrl; const c = document.createElement('canvas'), k = 2.5, W = c.width = MAP.w * k, H = c.height = MAP.d * k, x = c.getContext('2d'), im = x.createImageData(W, H), rgb = h => [h >> 16, h >> 8 & 255, h & 255], P = Object.fromEntries(Object.entries({ deep: 0x4b9fb5, mid: 0x69bfc4, low: 0xa6e0d4, sand: 0xf5dfae, dune: 0xe6cf95, scrub: 0xb9c878, marsh: 0xb4c46a, wood: 0xa9774a, rock: 0x9a948c }).map(([a, b]) => [a, rgb(b)]));
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const X = MAP.x + i / k, Z = MAP.z + j / k, p = platformAt(X, Z), h = height(X, Z), d = Z - shoreZ(X); (p ? (p.wood ? P.wood : P.rock) : h < -2 ? P.deep : h < -.8 ? P.mid : h < 0 ? P.low : X < -17 && d > 5 && Z > -30 ? P.marsh : d > 20 ? P.scrub : d > 12 ? P.dune : P.sand).forEach((v, n) => { im.data[(j * W + i) * 4 + n] = v; }); im.data[(j * W + i) * 4 + 3] = 255; }
-    x.putImageData(im, 0, 0); return this.mapUrl = c.toDataURL();
+  // The land seen from above, painted once from its real shape.
+  map(name) {
+    const MAP = MAPS[name]; this.urls ??= {}; if (this.urls[name]) return this.urls[name]; const c = document.createElement('canvas'), k = 2.5, W = c.width = Math.floor(MAP.w * k), H = c.height = Math.floor(MAP.d * k), x = c.getContext('2d'), im = x.createImageData(W, H), rgb = h => [h >> 16, h >> 8 & 255, h & 255], P = Object.fromEntries(Object.entries({ deep: 0x4b9fb5, mid: 0x69bfc4, low: 0xa6e0d4, sand: 0xf5dfae, dune: 0xe6cf95, scrub: 0xb9c878, marsh: 0xb4c46a, wood: 0xa9774a, meadow: 0xb5cd7c, hill: 0x8fae6c, cliff: 0xaaa9b0, snow: 0xf3f6fa, rock: 0x9a948c }).map(([a, b]) => [a, rgb(b)]));
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const X = MAP.x + i / k, Z = MAP.z + j / k, p = platformAt(X, Z), h = height(X, Z), d = Z - shoreZ(X), l = level(X, Z), s = X < -44 ? sample(X, Z) : null; if (s?.valley && !p) { im.data.set([...(h < l - .8 ? P.mid : h < l ? P.low : s.alt > 10 ? P.snow : s.q > 5 ? P.cliff : s.q > 1.5 ? P.hill : P.meadow), 255], (j * W + i) * 4); continue; } (p ? (p.wood ? P.wood : P.rock) : h < -2 ? P.deep : h < -.8 ? P.mid : h < 0 ? P.low : X < -17 && d > 5 && Z > -30 ? P.marsh : d > 20 ? P.scrub : d > 12 ? P.dune : P.sand).forEach((v, n) => { im.data[(j * W + i) * 4 + n] = v; }); im.data[(j * W + i) * 4 + 3] = 255; }
+    x.putImageData(im, 0, 0); return this.urls[name] = c.toDataURL();
   }
   draw() {
     const s = this.save, b = BADGES[s.badge], ids = Object.keys(FISH); $('#who2').innerHTML = b ? b.art : ART.back; $('#who2').style.setProperty('--b', b?.color || ''); $('#bookBack').hidden = !this.page; $('#who2').hidden = !!this.page;
@@ -30,14 +31,14 @@ export class Book {
     return r ? `<button class="fish" data-fish="${id}" style="--r:${RARITY[sp.rarity].color}" aria-label="${sp.name}"><img src="${this.pics.fish(id)}" alt="">${medal(id, r.best) ? `<em>${medalArt(medal(id, r.best))}</em>` : ''}<b>${sp.name}</b><span>${r.best}<small> in</small></span></button>`
       : `<button class="fish no" data-fish="${id}" aria-label="Not caught yet"><svg viewBox="0 0 100 60"><path d="${outline(id)}"/></svg><b>?</b><span class="where">${this.homes(id).map(p => ART[p.id]).join('')}</span></button>`;
   }
-  homes(id) { return [...new Set(SHORE.waters.filter(w => w.fish[id]).sort((a, b) => b.fish[id] / Object.values(b.fish).reduce((p, q) => p + q) - a.fish[id] / Object.values(a.fish).reduce((p, q) => p + q)).map(w => placeAt(...w.at)))].slice(0, 2); }
+  homes(id) { return [...new Set(ALL.filter(w => w.fish[id]).sort((a, b) => b.fish[id] / Object.values(b.fish).reduce((p, q) => p + q) - a.fish[id] / Object.values(a.fish).reduce((p, q) => p + q)).map(w => placeAt(...w.at)))].slice(0, 2); }
   one(id) {
-    const sp = FISH[id], r = this.save.fish[id], R = RARITY[sp.rarity], at = r?.at, place = at ? placeAt(at.x, at.z) : null, marks = r ? (at ? `<i class="pin" style="${pct(at.x, at.z)}">${ART.pin}</i>` : '') : SHORE.waters.filter(w => w.fish[id]).map(w => `<i class="spot" style="${pct(...w.at)};width:${w.r * 2 / MAP.w * 100}%"></i>`).join('');
+    const sp = FISH[id], r = this.save.fish[id], R = RARITY[sp.rarity], at = r?.at, where = (at ? at.x < -46 : river.some(w => w.fish[id])) ? 'river' : 'shore', M = MAPS[where], place = at ? placeAt(at.x, at.z) : null, marks = r ? (at ? `<i class="pin" style="${pct(M, at.x, at.z)}">${ART.pin}</i>` : '') : ALL.filter(w => w.fish[id]).map(w => `<i class="spot" style="${pct(M, ...w.at)};width:${w.r * 2 / M.w * 100}%"></i>`).join('');
     return `<article style="--r:${R.color}"><div class="art ${r ? '' : 'no'}">${r ? `<img src="${this.pics.fish(id)}" alt="">` : `<svg viewBox="0 0 100 60"><path d="${outline(id)}"/></svg>`}</div>
       ${r ? `<header><h2>${sp.name}</h2><button class="say" data-say="${sp.name}" aria-label="Say the name">${this.ui.sayIcon}</button></header><div class="stars">${stars(sp.rarity)}<span>${R.name}</span></div>
       <div class="facts"><div><b>${r.best}<small> in</small></b><span>Biggest</span></div><div><b>${r.count}</b><span>Caught</span></div><div class="medals">${[1, 2, 3].map(n => `<i class="${medal(id, r.best) >= n ? '' : 'no'}">${medalArt(n)}</i>`).join('')}<span>Size medals</span></div></div>` : '<header><h2>Not caught yet</h2></header>'}
       <p class="times">${['dawn', 'day', 'dusk', 'night', 'rain'].map(t => `<i class="${sp.active[t] >= 1.2 ? '' : 'no'}">${ART[t]}</i>`).join('')}<span>Bites best</span></p>
-      <div class="map"><img src="${this.map()}" alt="Map of the bay">${SHORE.places.filter(p => p.mark).map(p => `<i class="mark" style="${pct(...p.mark)}">${ART[p.id]}</i>`).join('')}${marks}</div>
+      <div class="map ${where}"><img src="${this.map(where)}" alt="Map of the ${where === 'river' ? 'river valley' : 'bay'}">${PLACES.filter(p => p.mark && p.mark[0] < -46 === (where === 'river')).map(p => `<i class="mark" style="${pct(M, ...p.mark)}">${ART[p.id]}</i>`).join('')}${marks}</div>
       ${r ? (place ? `<p>${ART[place.id]}<span>${place.name}</span></p><p>${ART.clock}<span>${when(at.t)}</span></p>` : '') : `<p>${this.homes(id).map(p => ART[p.id]).join('')}<span>Look in the glowing water</span></p>`}</article>`;
   }
   click(e) {

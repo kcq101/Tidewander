@@ -192,6 +192,102 @@ export const FISH = {
     },
     paint: { back: '#15305e', side: '#8fb0cf', belly: '#f7fbff', fin: '#f2c53c', eye: '#ffffff', scales: true },
   },
+  // ---- the mountain river
+  rainbow_trout: {
+    name: 'Rainbow Trout', rarity: 1, size: [8, 26], coins: [3, 10], speed: 1.4,
+    active: { dawn: 1.5, day: 1.2, dusk: 1.5, night: 0.3, rain: 1.2 },
+    shadow: { row: 5, stretch: 1.1 },
+    fight: { style: 'sprinter', pull: 1.2, reel: 1.05, rest: [1.0, 1.7], run: [1.1, 1.8], weave: 0.9, flip: 1.4 },
+    reveal: 'flourish',
+    body: {
+      top: [[0, .02], [.05, .055], [.16, .092], [.34, .118], [.52, .112], [.7, .084], [.88, .05], [1, .046]],
+      bottom: [[0, .025], [.05, .055], [.16, .09], [.34, .112], [.52, .106], [.7, .08], [.88, .047], [1, .044]],
+      thick: .56, tail: { len: .16, spread: .13, fork: .25 },
+      fins: [
+        { on: 'top', from: .4, to: .56, h: .1, kind: 'soft' }, { on: 'top', from: .8, to: .86, h: .045, kind: 'soft' },
+        { on: 'bottom', from: .68, to: .8, h: .08, kind: 'soft' }, { on: 'bottom', from: .46, to: .54, h: .07, kind: 'soft' }, { on: 'side', from: .28, len: .12 }],
+    },
+    paint: { back: '#5f8f62', side: '#cfe0cf', belly: '#fbfaf0', fin: '#8aa77a', eye: '#f0d060', band: '#f0628a', spots: { count: 95, color: '#2f4636' } },
+  },
+  smallmouth: {
+    name: 'Smallmouth Bass', rarity: 1, size: [7, 22], coins: [3, 10], speed: 0.9,
+    active: { dawn: 1.3, day: 1.2, dusk: 1.4, night: 0.5, rain: 1.3 },
+    shadow: { row: 6, stretch: 1 },
+    fight: { style: 'diver', pull: 1.22, reel: 0.95, rest: [1.2, 1.9], run: [1.2, 1.9], weave: 0.6, flip: 1.6 },
+    reveal: 'chomp',
+    body: {
+      top: [[0, .02], [.05, .065], [.16, .115], [.34, .145], [.52, .135], [.7, .1], [.88, .055], [1, .05]],
+      bottom: [[0, .035], [.05, .075], [.16, .112], [.34, .13], [.52, .122], [.7, .09], [.88, .052], [1, .048]],
+      thick: .6, tail: { len: .16, spread: .14, fork: .2 },
+      fins: [
+        { on: 'top', from: .3, to: .54, h: .075, kind: 'spiny' }, { on: 'top', from: .55, to: .76, h: .11, kind: 'soft' },
+        { on: 'bottom', from: .62, to: .78, h: .09, kind: 'soft' }, { on: 'bottom', from: .3, to: .39, h: .08, kind: 'soft' }, { on: 'side', from: .3, len: .14 }],
+    },
+    paint: { back: '#5f5a2c', side: '#b59a48', belly: '#f3e8c4', fin: '#8d7a3c', eye: '#f0523c', bars: { count: 7, color: '#4f4622' } },
+  },
+  shad: {
+    name: 'American Shad', rarity: 2, size: [12, 27], coins: [6, 15], speed: 1.5,
+    active: { dawn: 1.8, day: 0.8, dusk: 1.7, night: 0.6, rain: 1 },
+    shadow: { row: 3, stretch: 1.05 },
+    fight: { style: 'sprinter', pull: 1.26, reel: 1.0, rest: [0.9, 1.5], run: [1.5, 2.2], weave: 1.1, flip: 1.1 },
+    reveal: 'gleam',
+    body: {
+      top: [[0, .02], [.05, .06], [.16, .115], [.34, .15], [.52, .14], [.7, .095], [.88, .045], [1, .036]],
+      bottom: [[0, .03], [.05, .075], [.16, .135], [.34, .175], [.52, .162], [.7, .108], [.88, .048], [1, .036]],
+      thick: .38, tail: { len: .19, spread: .18, fork: .85 },
+      fins: [
+        { on: 'top', from: .38, to: .52, h: .1, kind: 'sweep' }, { on: 'bottom', from: .7, to: .84, h: .045, kind: 'sweep' }, { on: 'bottom', from: .44, to: .5, h: .06, kind: 'soft' }, { on: 'side', from: .27, len: .12 }],
+    },
+    paint: { back: '#2f7f8a', side: '#dbe8ea', belly: '#ffffff', fin: '#7fa9b0', eye: '#fff2b8', scales: true, spots: { count: 5, color: '#33505c' } },
+  },
+  brook_trout: {
+    name: 'Brook Trout', rarity: 2, size: [6, 18], coins: [6, 16], speed: 1.1,
+    active: { dawn: 1.4, day: 1, dusk: 1.3, night: 0.4, rain: 1.6 },
+    shadow: { row: 0, stretch: 1.05 },
+    fight: { style: 'headshake', pull: 1.18, reel: 1.1, rest: [1.2, 1.9], run: [1.1, 1.7], weave: 0.7, flip: 1.3 },
+    reveal: 'chameleon',
+    body: {
+      top: [[0, .02], [.05, .055], [.16, .092], [.34, .118], [.52, .112], [.7, .084], [.88, .05], [1, .046]],
+      bottom: [[0, .025], [.05, .055], [.16, .09], [.34, .112], [.52, .106], [.7, .08], [.88, .047], [1, .044]],
+      thick: .6, tail: { len: .15, spread: .13, fork: .05 },
+      fins: [
+        { on: 'top', from: .4, to: .56, h: .1, kind: 'soft' }, { on: 'top', from: .8, to: .86, h: .045, kind: 'soft' },
+        { on: 'bottom', from: .68, to: .8, h: .08, kind: 'soft' }, { on: 'bottom', from: .46, to: .54, h: .07, kind: 'soft' }, { on: 'side', from: .28, len: .12 }],
+    },
+    paint: { back: '#2f5a4c', side: '#5f8f7a', belly: '#ff9a4a', fin: '#f0703a', eye: '#f7e08a', spots: { count: 44, color: '#e8483a', ring: '#a9cfe8' } },
+  },
+  brown_trout: {
+    name: 'Brown Trout', rarity: 3, size: [10, 34], coins: [10, 32], speed: 0.8,
+    active: { dawn: 1.4, day: 0.35, dusk: 1.9, night: 2.1, rain: 1.6 },
+    shadow: { row: 0, stretch: 1.25 },
+    fight: { style: 'bulldog', pull: 1.28, reel: 0.8, rest: [1.4, 2.2], run: [1.8, 2.7], weave: 0.6, flip: 0 },
+    reveal: 'gleam',
+    body: {
+      top: [[0, .02], [.05, .06], [.16, .102], [.34, .13], [.52, .124], [.7, .094], [.88, .058], [1, .054]],
+      bottom: [[0, .03], [.05, .064], [.16, .1], [.34, .125], [.52, .118], [.7, .09], [.88, .055], [1, .052]],
+      thick: .6, teeth: true, tail: { len: .15, spread: .13, fork: 0 },
+      fins: [
+        { on: 'top', from: .4, to: .56, h: .1, kind: 'soft' }, { on: 'top', from: .8, to: .86, h: .045, kind: 'soft' },
+        { on: 'bottom', from: .68, to: .8, h: .08, kind: 'soft' }, { on: 'bottom', from: .46, to: .54, h: .07, kind: 'soft' }, { on: 'side', from: .28, len: .12 }],
+    },
+    paint: { back: '#6b4a24', side: '#d69a3c', belly: '#ffe9ae', fin: '#b9782e', eye: '#fff0b8', spots: { count: 40, color: '#4a2a1c', ring: '#f3cf86' } },
+  },
+  golden_trout: {
+    name: 'Golden Trout', rarity: 3, size: [7, 22], coins: [14, 36], speed: 1.3,
+    active: { dawn: 1.2, day: 2, dusk: 0.8, night: 0.1, rain: 0.5 },
+    shadow: { row: 2, stretch: 1.1 },
+    fight: { style: 'sprinter', pull: 1.28, reel: 1.0, rest: [0.9, 1.5], run: [1.5, 2.3], weave: 1.1, flip: 1.1 },
+    reveal: 'flourish',
+    body: {
+      top: [[0, .02], [.05, .055], [.16, .092], [.34, .118], [.52, .112], [.7, .084], [.88, .05], [1, .046]],
+      bottom: [[0, .025], [.05, .055], [.16, .09], [.34, .112], [.52, .106], [.7, .08], [.88, .047], [1, .044]],
+      thick: .56, tail: { len: .16, spread: .135, fork: .2 },
+      fins: [
+        { on: 'top', from: .4, to: .56, h: .1, kind: 'soft' }, { on: 'top', from: .8, to: .86, h: .045, kind: 'soft' },
+        { on: 'bottom', from: .68, to: .8, h: .08, kind: 'soft' }, { on: 'bottom', from: .46, to: .54, h: .07, kind: 'soft' }, { on: 'side', from: .28, len: .12 }],
+    },
+    paint: { back: '#d99a1e', side: '#ffd34d', belly: '#fff2b0', fin: '#f28c2e', eye: '#ffffff', band: '#ee5a3a', spots: { count: 16, color: '#5a4320' } },
+  },
 };
 // Medals for size, judged against the biggest of its kind: bronze, silver, gold.
 export const MEDALS = [.35, .65, .9];

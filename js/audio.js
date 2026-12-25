@@ -41,6 +41,10 @@ export class Audio {
   fanfare(rarity) { const m = [[0, 2, 4, 5, 7], [0, 2, 4, 7, 9, 10], [0, 3, 5, 7, 9, 10, 12, 14]][Math.min(2, rarity - 1)]; m.forEach((n, i) => this.mallet(n + 2, .2, i * .095, .7)); [0, 2, 4].forEach(n => this.tone(note(n), { type: 'triangle', at: m.length * .095, dur: 1.8, vol: .07, attack: .05, echo: .5 })); }
   inflate() { this.tone(150, { type: 'sawtooth', dur: .5, to: 520, vol: .07, attack: .1 }); this.hush({ f: 500, to: 1800, dur: .5, vol: .25, attack: .2 }); this.tone(700, { at: .52, dur: .12, to: 1200, vol: .22 }); }
   chomp() { [0, .16, .32].forEach(t => { this.hush({ f: 2400, at: t, dur: .05, vol: .5 }); this.tone(320, { type: 'square', at: t, dur: .05, vol: .07, to: 140 }); }); }
+  whoosh() { for (const t of [0, .7]) this.hush({ f: 240, to: 520, at: t, dur: .6, vol: .4, attack: .08, q: .4 }); this.mallet(4, .1); this.mallet(7, .1, .2); this.mallet(9, .1, .4); }
+  swish() { this.hush({ f: 700, to: 2300, dur: .26, vol: .1, attack: .1, q: .6 }); }
+  chirp() { const f = rand(2300, 3300), n = 2 + Math.random() * 4 | 0, up = Math.random() < .5; for (let i = 0; i < n; i++) this.tone(f * (1 + (i % 2) * .12), { at: i * .11, dur: .08, to: f * (up ? 1.25 : .82), vol: .016, attack: .012, echo: .9 }); }
+  owl() { [[0, .22], [.34, .12], [.52, .5]].forEach(([at, dur]) => this.tone(392, { at, dur, to: 360, vol: .035, attack: .05, echo: .9 })); }
   perfect() { [9, 11, 14].forEach((n, i) => this.mallet(n, .17, i * .06, .7)); }
   motor(k, pitch) { if (!this.c || (k === 0 && !this.k)) return; this.k = k; const t = this.c.currentTime; this.engine.gain.setTargetAtTime(k ? .05 + k * .05 : 0, t, .15); this.hum.setTargetAtTime((34 + k * 42) * pitch, t, .2); }
   cricket() { const f = 3900 + Math.random() * 500; for (let i = 0; i < 4; i++) this.tone(f, { at: i * .055, dur: .04, vol: .012, attack: .01 }); }
@@ -49,10 +53,12 @@ export class Audio {
   page() { this.hush({ f: 2600, to: 1300, dur: .2, vol: .16, q: .5 }); this.mallet(4, .07); }
   stow() { this.tone(300, { type: 'triangle', dur: .1, to: 190, vol: .2 }); this.mallet(6, .12, .05); }
   // Swell of the sea by distance, and a slow scatter of soft notes.
-  update(t, shore, inland) {
+  // river: null at the bay; in the valley, how loud the water is (0..1) and how fast it runs (0..1).
+  update(t, shore, inland, river) {
     if (!this.c || !this.on) return; const k = clamp(1 - shore / 26, .12, 1), s = .5 + .5 * Math.sin(t * .75), now = this.c.currentTime;
     this.sea.g.setTargetAtTime((.1 + .16 * s) * k, now, .2); this.sea.f.setTargetAtTime(380 + 420 * s, now, .3); this.hiss.g.setTargetAtTime(.045 * s * s * k, now, .2); this.wind.g.setTargetAtTime(.05 + .04 * Math.sin(t * .31) + inland * .04, now, .4);
     this.wet.g.setTargetAtTime(this.rain * .1, now, .5); if (this.night > .5 && shore > 5 && Math.random() < .02) this.cricket();
-    if (now > this.next) { const b = this.beat++; const root = [0, -2, 1, -1][(b >> 3) % 4]; this.next = now + .62; if (b % 8 === 0) { this.tone(note(root - 5), { dur: 4.6, vol: .06, attack: .7, type: 'triangle' }); this.tone(note(root - 2), { dur: 4.6, vol: .028, attack: 1 }); } if (Math.random() < (b % 2 ? .22 : .5)) this.mallet(root + pick([0, 2, 4, 5, 7]), rand(.022, .05), 0, .8); if (Math.random() < .012) this.gull(.4); }
+    if (river) { this.sea.g.setTargetAtTime(.05 + .12 * river.near, now, .3); this.sea.f.setTargetAtTime(420 + 500 * river.fast, now, .3); this.hiss.g.setTargetAtTime((.02 + .1 * river.fast) * river.near, now, .3); this.hiss.f.setTargetAtTime(2200 + 300 * Math.sin(t * 2.3), now, .3); if (this.night > .5) { if (Math.random() < .0012) this.owl(); } else if (this.rain < .4 && Math.random() < .005) this.chirp(); } else this.hiss.f.setTargetAtTime(3200, now, .3);
+    if (now > this.next) { const b = this.beat++; const root = (river ? [-1, 1, -3, -2] : [0, -2, 1, -1])[(b >> 3) % 4]; this.next = now + (river ? .72 : .62); if (b % 8 === 0) { this.tone(note(root - 5), { dur: 4.6, vol: .06, attack: .7, type: 'triangle' }); this.tone(note(root - 2), { dur: 4.6, vol: .028, attack: 1 }); } if (Math.random() < (b % 2 ? .22 : .5)) this.mallet(root + pick([0, 2, 4, 5, 7]), rand(.022, .05), 0, .8); if (!river && Math.random() < .012) this.gull(.4); }
   }
 }

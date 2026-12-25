@@ -5,7 +5,7 @@ import { CHARACTER, MOVE } from './config.js';
 import { RODS } from './data/gear.js';
 import { LOOKS, face } from './data/characters.js';
 import { cyl, box, merge, damp, angleTo, clamp, rand, smooth } from './util.js';
-import { canStand, surface } from './terrain.js';
+import { canStand, surface, level } from './terrain.js';
 
 const NECK = .94, HIP = .3, SHOULDER = [.335, .86];
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -71,7 +71,7 @@ export class Character {
   move(dir, dt) {
     if (!dir || dir.power < .05) { this.speed = damp(this.speed, 0, 14, dt); return true; }
     this.want = Math.atan2(dir.x, dir.z); this.speed = damp(this.speed, MOVE.speed * dir.power, 10, dt);
-    const y = surface(this.pos.x, this.pos.z), wade = y < -.02 ? .72 : 1, step = this.speed * dt * wade;
+    const y = surface(this.pos.x, this.pos.z), wade = y - level(this.pos.x, this.pos.z) < -.02 ? .72 : 1, step = this.speed * dt * wade;
     for (const off of [0, .45, -.45, .9, -.9, 1.3, -1.3]) {
       const a = this.want + off, k = step * Math.cos(off * .85), nx = this.pos.x + Math.sin(a) * k, nz = this.pos.z + Math.cos(a) * k;
       // look a little ahead so feet stay off the very edge
