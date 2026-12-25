@@ -14,9 +14,13 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Out there:** a boardwalk with a Ferris wheel, a sandbar, Gull Island, a shipwreck and deep water. A day lasts about nine minutes; tap the sun or moon to skip ahead. Hour and rain change what bites. Circling gulls mean a feeding frenzy. The heart shows the fish the pelican will pay extra for.
 
-**Players:** three save slots, each with an animal badge, kept on the device in the browser's storage. To erase one, tap the eraser on the title screen, then press and hold the slot.
+**Players:** three save slots, each with an animal emblem, kept on the device in the browser's storage. To erase one, tap the eraser on the title screen, then press and hold the slot.
 
 **Shop:** tap the pelican button to walk there. Sell fish for coins; rods, bait and bobbers are bought once and kept. Letting a fish go brings the next bite sooner.
+
+## The look
+
+A naturalist's field journal: dark sea-ink controls with thin lines and brass, paper pages for the journal, flat emblems for the players. The world is painted in natural colors and passes through one color grade.
 
 ## Change things
 
@@ -28,6 +32,8 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 | Who you play as: shapes and colors of the otter, duckling and frog | `js/data/characters.js` |
 | The river valley: its course, rapids, boulders, plants, and where its fish live | `js/data/river.js` |
 | How hard fly fishing is | `fly` in `js/config.js` |
+| Menu colors and type | the `:root` block at the top of `css/style.css` |
+| Color grade over the whole world | `js/grade.js` |
 | Length of a day, light and weather | `js/data/sky.js` |
 | Rods, bait, flies, bobbers and boats: prices and what they do | `js/data/gear.js` |
 | What a fish sells for | `coins` in `js/data/fish.js` |
@@ -39,4 +45,4 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 `python3 -m http.server`, then open http://localhost:8000. Arrow keys walk and lean the rod, space hooks and reels.
 
-Three.js r187 is included in `vendor/` (MIT license), minified.
+Fonts are Marcellus and Alegreya Sans, included in `fonts/` (SIL Open Font License). Three.js r187 is included in `vendor/` (MIT license), minified.

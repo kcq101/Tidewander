@@ -10,11 +10,11 @@ export const SHORE = {
   isles: [[-18, -60, 13, 9, 1.5], [10, -41, 9, 3.6, .32], [46, -72, 5.5, 4.5, .9]],
   // Round things in the water that boats and casts go around: [x, z, radius]
   wrecks: [[26, -56, 3.4], [-7, -23, .9], [18, -25, .9], [-2, -86, .9], [40, -88, .9]],
-  light: { sun: 0xffdca6, sunPower: 2.9, sunFrom: [-9, 15, 5], sky: 0xb4d8fa, bounce: 0xe9bd8d, fill: 1.9, haze: 0xbfe0e2 },
-  water: { shallow: 0x8fe0cb, mid: 0x35aaaf, deep: 0x1b6488, foam: 0xfffaf0, marsh: 0x5f9c86 },
+  light: { sun: 0xffe4c0, sunPower: 3, sunFrom: [-9, 15, 5], sky: 0xb4d3ec, bounce: 0xd8bd9c, fill: 1.8, haze: 0xb9d2d5 },
+  water: { shallow: 0x9ad6c6, mid: 0x36979f, deep: 0x17536f, foam: 0xf8f5ec, marsh: 0x5c8f7e },
   ground: {
-    wet: 0xb58d62, sand: 0xf3d9a4, sandWarm: 0xe9c184, dune: 0xe8cb8d, scrub: 0xa3b95c,
-    mud: 0x7a6448, marsh: 0xa6ba58, marshGold: 0xd8c263, seabed: 0xcdb584,
+    wet: 0xa48a6c, sand: 0xe9d8b6, sandWarm: 0xdcc39a, dune: 0xdccaa0, scrub: 0x97a765,
+    mud: 0x7a6448, marsh: 0x98a65c, marshGold: 0xc9b56c, seabed: 0xc4b48e,
   },
   // Raised places to walk: [x0, x1, z0, z1, height]
   platforms: [

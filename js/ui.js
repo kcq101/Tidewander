@@ -7,15 +7,17 @@ import { coinsFor } from './save.js';
 const $ = s => document.querySelector(s), NS = 'viewBox="0 0 64 64" aria-hidden="true"';
 const star = 'M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z';
 export const stars = n => [1, 2, 3, 4].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><path d="${star}"/></svg>`).join('');
-const HAND = `<svg ${NS}><path d="M25 58c-6-3-11-11-14-17-2-4 2-7 5-4l6 6V14c0-6 8-6 8 0v15c0-4 8-4 8 1v2c1-4 8-3 8 1v3c1-3 7-3 7 2v8c0 7-3 12-7 16z" fill="#fff6e2" stroke="#4a3526" stroke-width="3" stroke-linejoin="round"/></svg>`;
+// Shows where a finger goes: a soft fingertip, no cartoon hand.
+const HAND = `<svg ${NS}><circle cx="32" cy="32" r="22" fill="#f3ecdc" fill-opacity=".28" stroke="#f3ecdc" stroke-width="2.5"/><circle cx="32" cy="32" r="12" fill="#f3ecdc"/></svg>`;
+const L = (d, w = 4) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 export const ICON = {
-  sound: `<svg ${NS}><path d="M10 25h10l14-12v38L20 39H10z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><g class="on" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M43 24q6 8 0 16M51 17q11 15 0 30"/></g><path class="off" d="M44 25l13 14M57 25L44 39" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>`,
-  easy: `<svg ${NS}><path d="M8 32q12-15 28-12 8 2 13 8l9-7v22l-9-7q-5 6-13 8Q20 47 8 32z" fill="currentColor"/><circle cx="21" cy="30" r="3" fill="#fff6e2"/><path d="M27 38q5 3 9-1" stroke="#fff6e2" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
-  angler: `<svg ${NS}><path d="M10 56Q20 14 52 10" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M52 10v28" stroke="currentColor" stroke-width="2.6"/><path d="M52 38v8q0 7-6 7t-6-6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="19" cy="42" r="7" fill="currentColor"/></svg>`,
-  say: `<svg ${NS}><path d="M10 12h44v30H32L20 54V42H10z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M22 23v8M32 19v16M42 23v8" stroke="#fff6e2" stroke-width="4.5" stroke-linecap="round"/></svg>`,
+  sound: `<svg ${NS}>${L('M10 25h9l14-11v36L19 39h-9z')}<g class="on">${L('M42 25q5 7 0 14M50 18q10 14 0 28')}</g><g class="off">${L('M44 26l12 12M56 26L44 38')}</g></svg>`,
+  easy: `<svg ${NS}>${L('M8 32q12-15 27-11 8 2 13 8l9-7v20l-9-7q-5 6-13 8Q20 47 8 32zM30 23q5 9 0 18')}<circle cx="20" cy="30" r="2.6" fill="currentColor"/></svg>`,
+  angler: `<svg ${NS}>${L('M10 56Q19 15 52 10')}${L('M52 10v28', 2)}${L('M52 38v8q0 7-6 7t-6-6', 3.4)}<circle cx="18" cy="42" r="5.500" fill="none" stroke="currentColor" stroke-width="4"/></svg>`,
+  say: `<svg ${NS}>${L('M10 12h44v30H32L20 53V42H10zM22 23v8M32 19v16M42 23v8', 3.6)}</svg>`,
 };
-const REEL = `<svg ${NS}><circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="32" cy="32" r="6" fill="currentColor"/><path d="M32 32L49 15M32 32v18M32 32L16 24" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="12" r="7" fill="currentColor"/></svg>`;
-const ARROW = `<svg ${NS}><path d="M10 32h38M34 15l18 17-18 17" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const REEL = `<svg ${NS}>${L('M32 11a21 21 0 1 0 .1 0zM32 32L48 16M32 32v19M32 32L15 24', 3.6)}<circle cx="32" cy="32" r="5" fill="currentColor"/><circle cx="51" cy="13" r="5" fill="currentColor"/></svg>`;
+const ARROW = `<svg ${NS}>${L('M12 32h38M36 17l15 15-15 15', 4.6)}</svg>`;
 export class Ui {
   constructor(audio) {
     this.audio = audio; $('#title').textContent = document.title = GAME.title;
@@ -54,7 +56,7 @@ export class Ui {
   lost() { this.toast('easy', '~ ~ ~'); }
   gauge(g) {
     const e = $('#gauge'); this.reeling = g; e.classList.toggle('show', !!g?.canLose); if (!g) return;
-    const t = Math.min(1, g.tension); this.arc.style.strokeDashoffset = this.len * (1 - t); this.arc.style.stroke = t > .93 ? '#e8442f' : t > .68 ? '#f6b02f' : '#53c08f'; e.classList.toggle('hot', g.over > .05); this.tire.style.strokeDashoffset = this.tireLen * (1 - (g.strength ?? 1));
+    const t = Math.min(1, g.tension); this.arc.style.strokeDashoffset = this.len * (1 - t); this.arc.style.stroke = t > .93 ? '#d8543c' : t > .68 ? '#e0ac4e' : '#8cc4a4'; e.classList.toggle('hot', g.over > .05); this.tire.style.strokeDashoffset = this.tireLen * (1 - (g.strength ?? 1));
   }
   // Where things sit on screen: the arc hugs the player, the "!" sits over the bobber.
   place(player, bobber) { $('#gauge').style.transform = `translate(${player.x}px, ${player.y}px)`; $('#bite').style.transform = `translate(${bobber.x}px, ${bobber.y}px)`; }

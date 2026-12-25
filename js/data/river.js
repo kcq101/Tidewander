@@ -20,8 +20,8 @@ export const RIVER = {
   // Flat, open places where the valley floor is wider: [x, z, radius]
   clearings: [[-49, 0, 9], [-88, 8, 12], [-72, -6, 5], [-104, -20, 5], [-71, -52, 5], [-104, -71, 5], [-83, -100, 4], [-101, -101, 4]],
   light: { haze: 0xc3d9ea, sky: 0xbcd6ff, bounce: 0xb9c48c },
-  water: { shallow: 0x9ad9c4, mid: 0x2f9a9c, deep: 0x14506e, foam: 0xf7fcff },
-  ground: { grass: 0x8db455, grassWarm: 0xc6bf57, moss: 0x5f8f4a, gravel: 0xb9ab95, wet: 0x7d7467, bed: 0x8f8a72, rock: 0x8f8d96, rockWarm: 0xb09c8c, snow: 0xf6f9ff },
+  water: { shallow: 0x9dcfc0, mid: 0x35898d, deep: 0x14506e, foam: 0xf7fcff },
+  ground: { grass: 0x86a25c, grassWarm: 0xb7ad63, moss: 0x5f8f4a, gravel: 0xb9ab95, wet: 0x7d7467, bed: 0x8f8a72, rock: 0x8f8d96, rockWarm: 0xb09c8c, snow: 0xf6f9ff },
   platforms: [
     { id: 'bridgeLow', rect: [-70.6, -67.2, -1.9, 10.6], y: .98, wood: true },
     { id: 'bridgeHigh', rect: [-87.6, -76.4, -39.6, -36.8], y: 3.3, wood: true },

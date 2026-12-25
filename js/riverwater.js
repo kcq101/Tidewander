@@ -15,7 +15,7 @@ export function valleyColor(s, x, z, c) {
   return c;
 }
 
-const NIGHT = `if (uNight > .01) { c += vec3(.02, .13, .16) * foam * uNight; } c = mix(c, cH, smoothstep(uFog.x, uFog.y, vD));`;
+const NIGHT = `if (uNight > .01) { c += vec3(.02, .13, .16) * foam * uNight; } c = mix(toneMapping(c), cH, smoothstep(uFog.x, uFog.y, vD));`;
 export function riverWater(sea) { // sea: the bay's uniforms, so both waters share the hour, the weather and the fog
   const W = RIVER.water, col = c => ({ value: new THREE.Color(c) }), shared = { uTime: U.time, uNoise: U.noise, cF: col(W.foam), cH: sea.cH, uTint: sea.uTint, uNight: sea.uNight, uFog: sea.uFog };
   const COLS = 14, at = [], flow = [], idx = [], out = [], rows = []; // finer rows where it falls
