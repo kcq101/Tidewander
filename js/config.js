@@ -3,15 +3,14 @@ export const GAME = {
   title: 'Tidewander',          // working title: change it here (and in index.html's <title>)
 };
 
-// Who you play as: 'otter', 'duckling' or 'frog' (see js/data/characters.js).
-// To use a Meshy model instead: put the .glb in assets/ and set `model`.
-// Everything else has a sensible default. If the file is missing, the built-in look stays.
+// Who you play as first: 'angler', 'otter', 'duckling' or 'frog' (see js/data/characters.js).
+// 'angler' is the 3D file below. To use another Meshy model, export it rigged with idle, walk and run
+// animations, put the .glb in assets/ and change `model`. If the file can't be read, the otter steps in.
 export const CHARACTER = {
-  look: 'otter',                // first-time choice; the arrows on the start screen change it
-  model: null,                  // e.g. 'assets/angler.glb'
-  height: 2.0,                  // world units; the built-in ones are about 2 tall
+  look: 'angler',
+  model: 'assets/angler.glb',
+  height: 2.35,                 // world units
   turn: 0,                      // radians, if the model faces the wrong way
-  clips: { idle: 'idle', walk: 'walk' }, // matched loosely against animation names
 };
 
 export const MOVE = { speed: 5.4, turn: 12, wade: -0.34, maxStep: 0.72 };

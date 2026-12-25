@@ -25,7 +25,7 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 | Title, walking speed, difficulty, which thumb does what | `js/config.js` |
 | Fish: size, rarity, fight, colors, shape | `js/data/fish.js` |
 | Where fish live, plants, props, colors of the bay | `js/data/biomes.js` |
-| Who you play as: shapes and colors of the otter, duckling and frog | `js/data/characters.js` |
+| Who you play as: the angler's file is `CHARACTER.model` in `js/config.js`; shapes and colors of the otter, duckling and frog are in | `js/data/characters.js` |
 | The river valley: its course, rapids, boulders, plants, and where its fish live | `js/data/river.js` |
 | How hard fly fishing is | `fly` in `js/config.js` |
 | Length of a day, light and weather | `js/data/sky.js` |
@@ -33,7 +33,7 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 | What a fish sells for | `coins` in `js/data/fish.js` |
 | Where the shop stands, and place names in the journal | `shop` and `places` in `js/data/biomes.js` |
 
-**Use a Meshy character:** export a `.glb` (ideally rigged, with idle and walk animations), put it in `assets/`, and set `CHARACTER.model` in `js/config.js`. It is scaled and placed for you. If it faces the wrong way, change `turn`.
+**Use a Meshy character:** export a rigged `.glb` with idle, walk and run animations, put it in `assets/`, and set `CHARACTER.model` in `js/config.js`. The rig needs Mixamo bone names so the hands can hold the rod. Shrink the textures first: a phone doesn't need more than one 1024-pixel JPEG. It is scaled and placed for you. If it faces the wrong way, change `turn`.
 
 ## Run it on a computer
 

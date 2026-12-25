@@ -13,6 +13,7 @@ const mix = (c, to, k) => new THREE.Color(c).lerp(new THREE.Color(to), k).getHex
 const cheeks = (x, y, z, r = .085) => both(s => [ball(r, BLUSH, flat({ at: [s * x, y, z], rot: [0, s * .6, 0], scale: [1.1, .72, .35] }), 10)]);
 
 export const LOOKS = {
+  angler: { name: 'Angler' }, // the 3D file named by CHARACTER.model in config.js
   otter: {
     name: 'Otter', coat: YELLOW, build: coat => ({
     head: [
