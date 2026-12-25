@@ -42,6 +42,9 @@ export class Audio {
   chomp() { [0, .16, .32].forEach(t => { this.hush({ f: 2400, at: t, dur: .05, vol: .5 }); this.tone(320, { type: 'square', at: t, dur: .05, vol: .07, to: 140 }); }); }
   perfect() { [9, 11, 14].forEach((n, i) => this.mallet(n, .17, i * .06, .7)); }
   tap() { this.mallet(7, .1); }
+  coin(i) { this.tone(1180 + i * 45, { type: 'triangle', dur: .12, vol: .1 }); this.tone(1770 + i * 60, { dur: .2, vol: .07, at: .03 }); }
+  page() { this.hush({ f: 2600, to: 1300, dur: .2, vol: .16, q: .5 }); this.mallet(4, .07); }
+  stow() { this.tone(300, { type: 'triangle', dur: .1, to: 190, vol: .2 }); this.mallet(6, .12, .05); }
   // Swell of the sea by distance, and a slow scatter of soft notes.
   update(t, shore, inland) {
     if (!this.c || !this.on) return; const k = clamp(1 - shore / 26, .12, 1), s = .5 + .5 * Math.sin(t * .75), now = this.c.currentTime;

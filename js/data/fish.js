@@ -1,5 +1,6 @@
 // One entry per species. Add a fish here, then list its id in a biome's `waters`.
-// size: inches [smallest, biggest]. rarity: 1 common .. 4 legendary.
+// size: inches [smallest, biggest]. coins: what the shop pays for the smallest and the biggest.
+// rarity: 1 common .. 4 legendary.
 // fight: rest/run are seconds [min, max]; pull is how fast a run strains the line;
 //        reel is how willingly it comes in (1 = about 4 seconds of holding);
 //        weave is sideways swimming; flip is how many seconds before it changes
@@ -14,7 +15,7 @@ export const RARITY = {
 
 export const FISH = {
   striped_bass: {
-    name: 'Striped Bass', rarity: 3, size: [18, 46], speed: 1.0,
+    name: 'Striped Bass', rarity: 3, size: [18, 46], coins: [6, 20], speed: 1.0,
     shadow: { row: 0, stretch: 1.25 },
     fight: { style: 'bulldog', pull: 1.24, reel: 0.8, rest: [1.6, 2.6], run: [1.9, 2.8], weave: 0.5, flip: 0 },
     reveal: 'gleam',
@@ -31,7 +32,7 @@ export const FISH = {
       stripes: { count: 7, color: '#2d3f45' }, scales: true },
   },
   fluke: {
-    name: 'Fluke', rarity: 1, size: [12, 30], speed: 0.6,
+    name: 'Fluke', rarity: 1, size: [12, 30], coins: [2, 6], speed: 0.6,
     shadow: { row: 1, stretch: 1 },
     fight: { style: 'headshake', pull: 1.14, reel: 0.95, rest: [1.8, 2.8], run: [1.1, 1.6], weave: 0.25, flip: 0 },
     reveal: 'chameleon',
@@ -47,7 +48,7 @@ export const FISH = {
       spots: { count: 46, color: '#6a4d30', ring: '#e8d3a2' } },
   },
   bluefish: {
-    name: 'Bluefish', rarity: 1, size: [10, 32], speed: 1.7,
+    name: 'Bluefish', rarity: 1, size: [10, 32], coins: [2, 7], speed: 1.7,
     shadow: { row: 2, stretch: 1.1 },
     fight: { style: 'sprinter', pull: 1.27, reel: 1.15, rest: [0.9, 1.5], run: [1.3, 2.0], weave: 1.0, flip: 1.3 },
     reveal: 'chomp',
@@ -62,7 +63,7 @@ export const FISH = {
     paint: { back: '#2f6f8f', side: '#9cc9d2', belly: '#f4f8f1', fin: '#3f7f96', eye: '#f3d05c', scales: true },
   },
   black_sea_bass: {
-    name: 'Black Sea Bass', rarity: 2, size: [8, 24], speed: 0.8,
+    name: 'Black Sea Bass', rarity: 2, size: [8, 24], coins: [4, 9], speed: 0.8,
     shadow: { row: 3, stretch: .95 },
     fight: { style: 'diver', pull: 1.2, reel: 0.95, rest: [1.2, 2.0], run: [1.2, 1.8], weave: 0.35, flip: 0 },
     reveal: 'flourish',
@@ -79,7 +80,7 @@ export const FISH = {
       flecks: { color: '#a9d2e6' }, crown: '#3f8fc4' },
   },
   puffer: {
-    name: 'Northern Puffer', rarity: 2, size: [5, 11], speed: 0.5,
+    name: 'Northern Puffer', rarity: 2, size: [5, 11], coins: [4, 9], speed: 0.5,
     shadow: { row: 4, stretch: .8 },
     fight: { style: 'spinner', pull: 1.06, reel: 1.2, rest: [1.6, 2.4], run: [1.0, 1.5], weave: 0.8, flip: 1.0 },
     reveal: 'inflate',

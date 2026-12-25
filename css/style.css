@@ -72,7 +72,6 @@ h1 { font-size: clamp(50px, 15.5vw, 104px); font-weight: 800; line-height: 1; le
 .measure { display: flex; align-items: center; gap: 14px; } #ruler { flex: 1; padding: 6px 8px 12px; border-radius: 12px; background: repeating-linear-gradient(90deg, #b28b58 0 2px, transparent 2px 10%) 8px bottom / calc(100% - 16px) 10px no-repeat, #f1ddb4; }
 .grow { animation: grow .8s .4s backwards ease-out; } .grow svg { display: block; width: 100%; max-height: 74px; fill: var(--r); } @keyframes grow { from { width: 0; } }
 #size { font-size: 44px; font-weight: 800; white-space: nowrap; } #size small { font-size: 21px; }
-#five { display: flex; gap: 8px; margin-top: 13px; padding-top: 12px; border-top: 3px dotted #dcc79c; } #five svg { flex: 1; min-width: 0; fill: #dccdae; } #five .got { fill: var(--c); stroke: var(--ink); stroke-width: 2.5; } #five .now { animation: pop .5s .9s backwards; }
 @keyframes pop { from { transform: scale(0) rotate(-30deg); } 70% { transform: scale(1.35); } }
 #badge { position: absolute; right: 18px; top: -27px; display: none; align-items: center; gap: 6px; padding: 7px 17px 6px 11px; border-radius: 30px; background: #ffcf45; font-size: 23px; font-weight: 800; transform: rotate(4deg); } #badge.show { display: flex; } #badge svg { width: 25px; fill: var(--coral); }
 

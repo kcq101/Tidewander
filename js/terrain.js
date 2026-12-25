@@ -66,3 +66,23 @@ export function findCast(px, pz, x, z, range, near = 4.5) {
   }
   return null;
 }
+// A walkable way from one place to another, around water and over bridges: a list of points, or null.
+export function route(from, to) {
+  const [x0, x1] = bounds.x, [z0, z1] = bounds.z, W = x1 - x0 + 1, D = z1 - z0 + 1, cell = new Map(), key = (i, j) => j * W + i;
+  const high = k => { if (!cell.has(k)) { const x = x0 + k % W, z = z0 + Math.floor(k / W), y = surface(x, z); cell.set(k, canStand(x, z, y) ? y : null); } return cell.get(k); };
+  const clear = (a, b) => { const l = Math.hypot(b.x - a.x, b.z - a.z) || 1, n = Math.ceil(l / .25), sx = (b.z - a.z) / l * .35, sz = -(b.x - a.x) / l * .35; let y = surface(a.x, a.z); for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (!canStand(x, z, y) || !canStand(x + sx, z + sz, y) || !canStand(x - sx, z - sz, y)) return false; y = surface(x, z); } return true; }; // with room to spare on both sides
+  if (clear(from, to)) return [to];
+  const near = p => { let b = null, bd = 3; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const I = Math.round(p.x - x0) + i, J = Math.round(p.z - z0) + j; if (I < 0 || J < 0 || I >= W || J >= D) continue; const k = key(I, J), d = Math.hypot(x0 + I - p.x, z0 + J - p.z); if (d < bd && high(k) !== null) { bd = d; b = k; } } return b; };
+  const s = near(from), e = near(to); if (s === null || e === null) return null;
+  const cost = new Map([[s, 0]]), prev = new Map(), open = [[0, s]], ex = e % W, ez = Math.floor(e / W);
+  while (open.length) {
+    let b = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[b][0]) b = i; const [, k] = open.splice(b, 1)[0];
+    if (k === e) { const P = [to]; for (let q = e; q !== undefined; q = prev.get(q)) P.unshift({ x: x0 + q % W, z: z0 + Math.floor(q / W) }); const out = []; let a = from; for (let i = 0; i < P.length;) { let j = P.length - 1; while (j > i && !clear(a, P[j])) j--; out.push(a = P[j]); i = j + 1; } return out; }
+    const i = k % W, j = Math.floor(k / W), y = high(k);
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const I = i + di, J = j + dj; if (I < 0 || J < 0 || I >= W || J >= D) continue; const n = key(I, J), h = high(n); if (h === null || Math.abs(h - y) > MOVE.maxStep) continue;
+      if (di && dj && (high(key(I, j)) === null || high(key(i, J)) === null)) continue; const c = cost.get(k) + Math.hypot(di, dj); if (c >= (cost.get(n) ?? Infinity)) continue; cost.set(n, c); prev.set(n, k); open.push([c + Math.hypot(I - ex, J - ez), n]);
+    }
+  }
+  return null;
+}
