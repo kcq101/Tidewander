@@ -14,7 +14,7 @@ export class Critters {
   constructor(scene, fx, audio) {
     this.fx = fx; this.audio = audio; this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.E = new THREE.Euler(0, 0, 0, 'YXZ'); this.P = new THREE.Vector3(); this.S = new THREE.Vector3();
     const school = SHORE.waters.find(w => w.birds); this.school = school;
-    this.gulls = [...SHORE.gullSpots.map(([x, z]) => ({ mode: 'sit', x, z, y: surface(x, z), a: rand(6.28), flap: 0, open: 0, wait: rand(2, 8) })), ...Array.from({ length: 4 }, (_, i) => ({ mode: 'circle', k: i * 1.57 + rand(.4), r: rand(1.6, 3.6), x: 0, y: 5, z: 0, a: 0, flap: 0, open: 1, dive: rand(4, 14) }))];
+    this.gulls = [...SHORE.gullSpots.map(([x, z]) => ({ mode: 'sit', x, z, y: surface(x, z), a: rand(6.28), flap: 0, open: 0, wait: rand(2, 8) })), ...Array.from({ length: 6 }, (_, i) => ({ mode: 'circle', k: i * 1.57 + rand(.4), r: rand(1.6, 3.6), x: 0, y: 5, z: 0, a: 0, flap: 0, open: 1, dive: rand(4, 14) }))];
     const g = gullGeometry(); this.flap = new THREE.InstancedBufferAttribute(new Float32Array(this.gulls.length * 2), 2); g.setAttribute('aFlap', this.flap);
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     m.onBeforeCompile = s => { s.vertexShader = 'attribute float wing; attribute vec2 aFlap;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n if (wing != 0.) { transformed.x *= mix(.16, 1., aFlap.y); transformed.y += abs(wing) * aFlap.x * aFlap.y + (1. - aFlap.y) * .09; transformed.z += (1. - aFlap.y) * abs(wing) * .3; }'); };
@@ -34,7 +34,7 @@ export class Critters {
         g.t += dt / g.len; const k = Math.min(1, g.t), e = k * k * (3 - 2 * k), y1 = surface(...g.to); g.open = damp(g.open, 1, 12, dt); g.flap = Math.sin(t * (k < .4 || k > .85 ? 19 : 9)) * .75;
         g.x = g.from[0] + (g.to[0] - g.from[0]) * e; g.z = g.from[2] + (g.to[1] - g.from[2]) * e; g.y = g.from[1] + (y1 - g.from[1]) * e + Math.sin(k * 3.1416) ** .8 * 4.5; if (k >= 1) { g.mode = 'sit'; g.wait = 2; g.to = null; }
       } else {
-        g.k += dt * .62; const w = this.school.at; let y = 4.3 + Math.sin(t * .7 + i) * .6; g.dive -= dt;
+        g.k += dt * .62; const to = this.flock ? [this.flock.x, this.flock.z] : this.school.at, w = this.mid ??= [...this.school.at]; if (i === this.gulls.length - 1) for (const q of [0, 1]) w[q] = damp(w[q], to[q], .55, dt); if (this.flock) g.dive = Math.min(g.dive, 3); let y = 4.3 + Math.sin(t * .7 + i) * .6; g.dive -= dt;
         if (g.dive < 0) { const d = -g.dive; y = d < .7 ? y - (y - .15) * (d / .7) : .15 + (y - .15) * Math.min(1, (d - .7) / 1.2); if (d >= .7 && !g.hit) { g.hit = 1; this.fx.splash(g.x, g.z, .5); } if (d > 1.9) { g.dive = rand(7, 16); g.hit = 0; } }
         const nx = w[0] + Math.cos(g.k) * g.r, nz = w[1] + Math.sin(g.k) * g.r; g.a = Math.atan2(-(nx - g.x), -(nz - g.z)); g.x = nx; g.z = nz; g.y = y; bank = .3; g.flap = Math.sin(t * 7 + i * 2) * .5 * (Math.sin(t * .8 + i) > -.2 ? 1 : .15) + .12;
       }

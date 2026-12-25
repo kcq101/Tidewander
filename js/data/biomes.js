@@ -3,7 +3,13 @@
 export const SHORE = {
   id: 'shore',
   start: [3, 1.2],
-  bounds: { x: [-41, 35], z: [-40, 21] },
+  bounds: { x: [-41, 75], z: [-112, 21] },      // where feet can go
+  sea: { x: [-60, 74], z: [-112, 0] },          // where the boat can go
+  boat: { at: [10.3, -12.5], turn: Math.PI },   // its mooring
+  // Land offshore: [x, z, half-width, half-depth, height of the top]
+  isles: [[-18, -60, 13, 9, 1.5], [10, -41, 9, 3.6, .32], [46, -72, 5.5, 4.5, .9]],
+  // Round things in the water that boats and casts go around: [x, z, radius]
+  wrecks: [[26, -56, 3.4], [-7, -23, .9], [18, -25, .9], [-2, -86, .9], [40, -88, .9]],
   light: { sun: 0xffdca6, sunPower: 2.9, sunFrom: [-9, 15, 5], sky: 0xb4d8fa, bounce: 0xe9bd8d, fill: 1.9, haze: 0xbfe0e2 },
   water: { shallow: 0x8fe0cb, mid: 0x35aaaf, deep: 0x1b6488, foam: 0xfffaf0, marsh: 0x5f9c86 },
   ground: {
@@ -17,6 +23,9 @@ export const SHORE = {
     { id: 'bridge', rect: [-20.4, -12.2, 1.4, 3.4], y: .8, wood: true },
     { id: 'pier', rect: [-28.9, -27, -.6, 6.4], y: .75, wood: true },
     { id: 'jetty', rect: [26.8, 29.2, -17, .4], y: 1.0, wood: false },
+    { id: 'boardwalk', rect: [40, 72, 8, 11.6], y: 1.35, wood: true },
+    { id: 'funPierEnd', rect: [48, 64, -26, -16.6], y: 1.35, wood: true },
+    { id: 'funPier', rect: [53.6, 58.4, -17, 8.2], y: 1.35, wood: true },
   ],
   props: [
     { prop: 'shack', at: [13, 10], turn: -.12, block: 2.2 },
@@ -34,11 +43,21 @@ export const SHORE = {
     { prop: 'driftwood', at: [23.4, 1], turn: -.8, block: .8 },
     { prop: 'osprey', at: [-34.5, 3.4], turn: 0, block: .4 },
     { prop: 'lighthouse', at: [28, -23.5], y: .4, turn: 0 },
+    // the boardwalk
+    ...[42, 48, 64, 70].map(x => ({ prop: 'lamp', at: [x, 8.4], block: .2 })), ...[5, -3, -11].flatMap(z => [{ prop: 'lamp', at: [53.9, z], block: .2 }, { prop: 'lamp', at: [58.1, z], block: .2 }]),
+    { prop: 'lamp', at: [48.5, -25.4], block: .2 }, { prop: 'lamp', at: [63.5, -25.4], block: .2 },
+    { prop: 'booth', at: [50.3, -18.4], turn: .3, block: 1.3 }, { prop: 'booth2', at: [61.7, -18.4], turn: -.3, block: 1.3 },
+    { prop: 'booth2', at: [44.5, 14.6], turn: 0, block: 1.4 }, { prop: 'booth', at: [67.5, 14.6], turn: 0, block: 1.4 },
+    { prop: 'umbrella', at: [44, 1], turn: 1, block: .35 }, { prop: 'umbrella2', at: [66, 2], turn: 3, block: .35 }, { prop: 'lifeguard', at: [48, -1.5], turn: Math.PI, block: .9 }, { prop: 'castle', at: [63.5, -.6], turn: .4, block: .8 },
+    { prop: 'cottage2', at: [50, 24], turn: .15, block: 3.6 }, { prop: 'cottage', at: [66, 25], turn: -.1, block: 3.6 },
+    // offshore
+    { prop: 'wreck', at: [26, -56], y: -.2, turn: .7 }, { prop: 'driftwood', at: [-22, -58], turn: 1, block: .8 }, { prop: 'umbrella2', at: [-15, -60], turn: 1, block: .35 }, { prop: 'osprey', at: [-24, -62], turn: 2, block: .4 }, { prop: 'traps', at: [-12.5, -58], turn: .6, block: .9 },
     { prop: 'fence', at: [-10, 11.5], turn: .1 }, { prop: 'fence', at: [2, 12.4], turn: -.12 }, { prop: 'fence', at: [25, 11], turn: .15 },
   ],
   floats: [
     { prop: 'canoe', at: [-25.6, 5], turn: .25 },
-    { prop: 'rowboat', at: [10, -12.5], turn: .12 }, { prop: 'buoyRed', at: [-7, -23], turn: 0 }, { prop: 'buoyGreen', at: [18, -25], turn: 0 },
+    { prop: 'buoyRed', at: [-2, -86], turn: 0 }, { prop: 'buoyGreen', at: [40, -88], turn: 0 }, { prop: 'seal', at: [42.2, -68.6], turn: .4 }, { prop: 'seal', at: [50.6, -69], turn: -.6 }, { prop: 'seal', at: [46.5, -66.6], turn: 0 },
+    { prop: 'buoyRed', at: [-7, -23], turn: 0 }, { prop: 'buoyGreen', at: [18, -25], turn: 0 },
   ],
   // where: h = height, d = distance inland from the tide line, marsh 0..1, patch = clumpiness 0..1
   scatter: [
@@ -56,26 +75,51 @@ export const SHORE = {
   ],
   waters: [
     { at: [3, -13], r: 6, fish: { striped_bass: 1, fluke: 2, bluefish: 1 }, count: 4 },
-    { at: [7, -22], r: 6, fish: { black_sea_bass: 3, striped_bass: 1 }, count: 3 },
-    { at: [16, -12.5], r: 5, fish: { fluke: 2, striped_bass: 1 }, count: 2 },
+    { at: [7, -22], r: 6, fish: { black_sea_bass: 3, striped_bass: 1, toadfish: 1, weakfish: 1 }, count: 3 },
+    { at: [16, -12.5], r: 5, fish: { fluke: 2, striped_bass: 1, weakfish: 1 }, count: 2 },
     { at: [15, -18], r: 7, fish: { bluefish: 1 }, count: 4, birds: true },
     { at: [24, -13], r: 4.5, fish: { black_sea_bass: 3, striped_bass: 1 }, count: 3 },
-    { at: [33, -12], r: 4, fish: { black_sea_bass: 1, fluke: 1 }, count: 2 },
+    { at: [33, -12], r: 4, fish: { black_sea_bass: 1, fluke: 1, tautog: 1 }, count: 2 },
     { at: [-8, -14], r: 5, fish: { striped_bass: 2, fluke: 1 }, count: 3 },
     { at: [-16, -8], r: 4, fish: { fluke: 3, puffer: 1 }, count: 2 },
     { at: [-15.5, 6], r: 2.5, fish: { puffer: 2, fluke: 1 }, count: 2 },
-    { at: [-27, 9], r: 7, fish: { puffer: 4, fluke: 1, striped_bass: 1 }, count: 5 },
+    { at: [-27, 9], r: 7, fish: { puffer: 4, fluke: 1, striped_bass: 1, toadfish: 2 }, count: 5 },
+    { at: [46, -13], r: 5, fish: { weakfish: 2, fluke: 1, striped_bass: 1 }, count: 3 },
+    { at: [66, -13], r: 5, fish: { weakfish: 2, bluefish: 2 }, count: 3 },
+    { at: [56, -31], r: 5, fish: { black_sea_bass: 1, weakfish: 2, tautog: 1 }, count: 4 },
+    // boat: true means you need the boat to reach it
+    { at: [10, -48], r: 6, fish: { fluke: 3, striped_bass: 2 }, count: 4, boat: true },
+    { at: [-18, -48], r: 5, fish: { striped_bass: 2, weakfish: 1 }, count: 3, boat: true },
+    { at: [-36, -60], r: 6, fish: { bluefish: 2, weakfish: 1, toadfish: 1 }, count: 3, boat: true },
+    { at: [26, -49], r: 4, fish: { tautog: 3, black_sea_bass: 2 }, count: 4, boat: true },
+    { at: [33, -57], r: 4, fish: { tautog: 3, black_sea_bass: 1 }, count: 3, boat: true },
+    { at: [0, -74], r: 8, fish: { false_albacore: 3, bluefish: 1 }, count: 5, boat: true },
+    { at: [58, -58], r: 8, fish: { false_albacore: 2, mahi: 1 }, count: 4, boat: true },
+    { at: [-22, -98], r: 9, fish: { bluefin: 2, mahi: 2 }, count: 4, boat: true },
+    { at: [12, -100], r: 10, fish: { bluefin: 2, mahi: 1, false_albacore: 1 }, count: 5, boat: true },
+    { at: [46, -98], r: 9, fish: { mahi: 3, bluefin: 1 }, count: 4, boat: true },
   ],
   // The pelican who buys fish and sells gear. `stand` is where customers stop.
   shop: { at: [9.4, 11.2], turn: .25, stand: [7.7, 12] },
   // Names for the journal, by where the bobber landed: [x0, x1, z0, z1]. The first match wins.
+  // mark: where its picture goes on the journal map.
   places: [
-    { id: 'dock', name: 'Old Dock', rect: [1.5, 12.5, -28, -7] },
+    { id: 'deep', name: 'The Deep Blue', rect: [-99, 99, -140, -84], mark: [12, -100] },
+    { id: 'wreck', name: 'Old Shipwreck', rect: [17, 38, -66, -45], mark: [26, -56] },
+    { id: 'isle', name: 'Gull Island', rect: [-45, -4, -74, -46], mark: [-18, -60] },
+    { id: 'sandbar', name: 'The Sandbar', rect: [-3, 17, -55, -35], mark: [10, -42] },
+    { id: 'open', name: 'Open Water', rect: [-99, 99, -84, -35] },
+    { id: 'fun', name: 'Boardwalk Pier', rect: [40, 80, -35, 25], mark: [56, -20] },
+    { id: 'dock', name: 'Old Dock', rect: [1.5, 12.5, -35, -7] },
     { id: 'jetty', name: 'Lighthouse Jetty', rect: [21.5, 40, -40, 2] },
     { id: 'inlet', name: 'Bridge Inlet', rect: [-20.4, -12, -9, 21] },
     { id: 'marsh', name: 'Back Bay', rect: [-45, -20.4, 0, 25] },
     { id: 'surf', name: 'Open Surf', rect: [-99, 99, -99, 99] },
   ],
-  gullSpots: [[4.2, -22.4], [7, -8], [1.5, -.5], [17, 3], [-10, 0], [28, -14], [-28, 5.6], [-24, -4], [13, 1], [23, 6]],
+  gullSpots: [[4.2, -22.4], [7, -8], [1.5, -.5], [17, 3], [-10, 0], [28, -14], [-28, 5.6], [-24, -4], [13, 1], [23, 6], [-16, -58], [-20, -62], [62, -24], [44, 9.4], [46, -72], [10, -41]],
+  // Lights that come on at dusk, besides the lamps: [x, y, z, size, color]. Lamps glow by themselves.
+  glows: [[28, 9.9, -23.5, 5, 0xffe9a8], [10.4, 2.6, 10.9, 2.6, 0xffd27a], [-7, 1.6, -23, 1.8, 0xff7a5c], [18, 1.6, -25, 1.8, 0x7dffb0], [-2, 1.6, -86, 2.4, 0xff7a5c], [40, 1.6, -88, 2.4, 0x7dffb0], [-15.4, 1.8, -59.4, 2.2, 0xffd27a], [50.3, 2.6, -17, 2.8, 0xffa04d], [61.7, 2.6, -17, 2.8, 0x8fd8ff]],
+  lighthouse: [28, 9.9, -23.5],
+  wheel: { at: [56, -22.6], r: 4.4 },
   crabs: [[-1, -1], [14, 0], [-10, -3], [-22, -4], [-24, 1], [-31, 0], [24, -2], [-21, 6], [11, -.6]],
 };

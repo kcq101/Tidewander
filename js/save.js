@@ -1,6 +1,6 @@
 // Three players, each with their own save on this device. Everything is written the moment it changes.
 import { SHORE } from './data/biomes.js';
-import { FISH } from './data/fish.js';
+import { FISH, medal } from './data/fish.js';
 import { GEAR, gear } from './data/gear.js';
 import { DIFFICULTY } from './config.js';
 import { clamp, lerp } from './util.js';
@@ -23,7 +23,7 @@ export class Save {
   // Read a slot. Anything missing or damaged falls back to a sensible start, piece by piece.
   constructor(slot, data = {}) {
     data = obj(data); this.slot = slot; this.badge = typeof data.badge === 'string' ? data.badge : null; this.mode = DIFFICULTY[data.mode] ? data.mode : null; this.look = typeof data.look === 'string' ? data.look : null;
-    this.coins = Math.floor(num(data.coins)); this.sold = num(data.sold);
+    this.coins = Math.floor(num(data.coins)); this.sold = num(data.sold); this.time = num(data.time, .1) % 1; this.wish = FISH[data.wish] ? data.wish : 'fluke'; this.wishes = num(data.wishes); this.sailed = !!data.sailed;
     this.basket = (Array.isArray(data.basket) ? data.basket : []).filter(f => FISH[f?.id] && num(f.inches));
     this.fish = {}; for (const [id, r] of Object.entries(obj(data.fish))) if (r && num(r.count)) this.fish[id] = { count: r.count, best: num(r.best), first: num(r.first), at: r.at && Number.isFinite(r.at.x) && Number.isFinite(r.at.z) ? r.at : null };
     this.owned = {}; this.using = {};
@@ -34,7 +34,7 @@ export class Save {
     try { return new Save(slot, JSON.parse(s)); } catch { raw.set('damaged.' + slot, s); return null; } // keep the damaged text, in case it can be rescued
   }
   static erase(slot) { raw.del('save.' + slot); }
-  write() { const { badge, mode, look, coins, sold, basket, fish, owned, using } = this; return raw.set('save.' + this.slot, JSON.stringify({ v: VERSION, badge, mode, look, coins, sold, basket, fish, owned, using })); }
+  write() { const { badge, mode, look, time, wish, wishes, sailed, coins, sold, basket, fish, owned, using } = this; return raw.set('save.' + this.slot, JSON.stringify({ v: VERSION, badge, mode, look, time, wish, wishes, sailed, coins, sold, basket, fish, owned, using })); }
 
   gear(kind) { return gear(kind, this.using[kind]); }
   get species() { return Object.keys(this.fish).filter(id => FISH[id]).length; }
@@ -45,9 +45,13 @@ export class Save {
     this.write(); return { first, best: best && !first };
   }
   keep(id, inches) { this.basket.push({ id, inches }); this.write(); }
+  get golds() { return Object.keys(this.fish).filter(id => FISH[id] && medal(id, this.fish[id].best) === 3).length; }
+  // What the pelican is hoping for, and the coins it adds. Fish near home come first; the open sea joins once they have sailed.
+  get bonus() { return [0, 10, 18, 35][FISH[this.wish].rarity]; }
+  newWish() { const far = ['false_albacore', 'mahi', 'bluefin'], ids = Object.keys(FISH).filter(id => id !== this.wish && (this.sailed || !far.includes(id))); this.wish = ids[Math.floor(Math.random() * ids.length)]; }
   // Sell one kind of fish, or everything. Returns the coins earned.
   sell(id) {
-    const out = this.basket.filter(f => !id || f.id === id), sum = out.reduce((a, f) => a + coinsFor(f.id, f.inches), 0);
+    const out = this.basket.filter(f => !id || f.id === id), granted = out.some(f => f.id === this.wish), sum = out.reduce((a, f) => a + coinsFor(f.id, f.inches), granted ? this.bonus : 0); if (granted) { this.wishes++; this.newWish(); } this.granted = granted;
     this.basket = this.basket.filter(f => !out.includes(f)); this.coins += sum; this.sold += out.length; this.write(); return sum;
   }
   buy(kind, id) {

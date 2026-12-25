@@ -5,6 +5,7 @@
 //        reel is how willingly it comes in (1 = about 4 seconds of holding);
 //        weave is sideways swimming; flip is how many seconds before it changes
 //        direction mid-run (0 = never); style picks the way it moves on the line.
+// active: how likely it is at dawn, day, dusk and night, and in rain (1 = normal).
 // body:  outline as [position from nose 0..1, half-height]; thick is width / height.
 export const RARITY = {
   1: { name: 'Common', color: '#5fae8b' },
@@ -16,6 +17,7 @@ export const RARITY = {
 export const FISH = {
   striped_bass: {
     name: 'Striped Bass', rarity: 3, size: [18, 46], coins: [6, 20], speed: 1.0,
+    active: { dawn: 2, day: 0.6, dusk: 2, night: 1.6, rain: 1.6 },
     shadow: { row: 0, stretch: 1.25 },
     fight: { style: 'bulldog', pull: 1.24, reel: 0.8, rest: [1.6, 2.6], run: [1.9, 2.8], weave: 0.5, flip: 0 },
     reveal: 'gleam',
@@ -33,6 +35,7 @@ export const FISH = {
   },
   fluke: {
     name: 'Fluke', rarity: 1, size: [12, 30], coins: [2, 6], speed: 0.6,
+    active: { dawn: 1, day: 1.4, dusk: 0.8, night: 0.2, rain: 0.8 },
     shadow: { row: 1, stretch: 1 },
     fight: { style: 'headshake', pull: 1.14, reel: 0.95, rest: [1.8, 2.8], run: [1.1, 1.6], weave: 0.25, flip: 0 },
     reveal: 'chameleon',
@@ -49,6 +52,7 @@ export const FISH = {
   },
   bluefish: {
     name: 'Bluefish', rarity: 1, size: [10, 32], coins: [2, 7], speed: 1.7,
+    active: { dawn: 1.5, day: 1, dusk: 1.5, night: 0.5, rain: 1 },
     shadow: { row: 2, stretch: 1.1 },
     fight: { style: 'sprinter', pull: 1.27, reel: 1.15, rest: [0.9, 1.5], run: [1.3, 2.0], weave: 1.0, flip: 1.3 },
     reveal: 'chomp',
@@ -64,6 +68,7 @@ export const FISH = {
   },
   black_sea_bass: {
     name: 'Black Sea Bass', rarity: 2, size: [8, 24], coins: [4, 9], speed: 0.8,
+    active: { dawn: 1, day: 1.3, dusk: 0.8, night: 0.3, rain: 1 },
     shadow: { row: 3, stretch: .95 },
     fight: { style: 'diver', pull: 1.2, reel: 0.95, rest: [1.2, 2.0], run: [1.2, 1.8], weave: 0.35, flip: 0 },
     reveal: 'flourish',
@@ -81,6 +86,7 @@ export const FISH = {
   },
   puffer: {
     name: 'Northern Puffer', rarity: 2, size: [5, 11], coins: [4, 9], speed: 0.5,
+    active: { dawn: 1, day: 1.5, dusk: 0.7, night: 0.1, rain: 0.7 },
     shadow: { row: 4, stretch: .8 },
     fight: { style: 'spinner', pull: 1.06, reel: 1.2, rest: [1.6, 2.4], run: [1.0, 1.5], weave: 0.8, flip: 1.0 },
     reveal: 'inflate',
@@ -95,4 +101,98 @@ export const FISH = {
     paint: { back: '#7d7a45', side: '#e3bf56', belly: '#fffaf0', fin: '#e6b84e', eye: '#7fc7b0',
       bars: { count: 6, color: '#5b5a34' }, spots: { count: 30, color: '#5e5c35' } },
   },
+  weakfish: {
+    name: 'Weakfish', rarity: 2, size: [12, 34], coins: [7, 18], speed: 1.0,
+    active: { dawn: 1, day: 0.15, dusk: 1.6, night: 2.2, rain: 1.4 },
+    shadow: { row: 5, stretch: 1.15 },
+    fight: { style: 'headshake', pull: 1.18, reel: 0.95, rest: [1.4, 2.2], run: [1.2, 1.9], weave: 0.6, flip: 0 },
+    reveal: 'gleam',
+    body: {
+      top: [[0, .015], [.05, .05], [.16, .095], [.34, .125], [.52, .115], [.7, .085], [.88, .042], [1, .038]],
+      bottom: [[0, .02], [.05, .05], [.16, .085], [.34, .1], [.52, .096], [.7, .072], [.88, .04], [1, .036]],
+      thick: .56, tail: { len: .16, spread: .12, fork: .1 }, teeth: true,
+      fins: [
+        { on: 'top', from: .28, to: .46, h: .1, kind: 'spiny' }, { on: 'top', from: .48, to: .84, h: .06, kind: 'soft' },
+        { on: 'bottom', from: .62, to: .74, h: .07, kind: 'soft' }, { on: 'side', from: .29, len: .13 }],
+    },
+    paint: { back: '#6c5f9c', side: '#c6c3e6', belly: '#fdf4ea', fin: '#f0b24a', eye: '#f2d36a', spots: { count: 60, color: '#4c4577' }, scales: true },
+  },
+  tautog: {
+    name: 'Tautog', rarity: 2, size: [12, 30], coins: [8, 22], speed: 0.5,
+    active: { dawn: 1, day: 1.4, dusk: 0.8, night: 0.3, rain: 1 },
+    shadow: { row: 6, stretch: .95 },
+    fight: { style: 'diver', pull: 1.3, reel: 0.75, rest: [1.1, 1.8], run: [1.4, 2.1], weave: 0.25, flip: 0 },
+    reveal: 'chomp',
+    body: {
+      top: [[0, .05], [.05, .1], [.16, .155], [.34, .18], [.52, .17], [.7, .13], [.88, .082], [1, .078]],
+      bottom: [[0, .05], [.05, .085], [.16, .125], [.34, .145], [.52, .14], [.7, .115], [.88, .078], [1, .074]],
+      thick: .66, tail: { len: .13, spread: .1, fork: -.2 }, teeth: true,
+      fins: [
+        { on: 'top', from: .26, to: .84, h: .075, kind: 'spiny' }, { on: 'bottom', from: .58, to: .82, h: .08, kind: 'soft' }, { on: 'side', from: .3, len: .15 }],
+    },
+    paint: { back: '#3b3f3a', side: '#6b6d5d', belly: '#c9c4ad', fin: '#4a4d45', eye: '#8fd07a', bars: { count: 6, color: '#2c2f2b' } },
+  },
+  toadfish: {
+    name: 'Oyster Toadfish', rarity: 1, size: [6, 15], coins: [3, 9], speed: 0.35,
+    active: { dawn: 0.6, day: 0.1, dusk: 1, night: 2.4, rain: 1.5 },
+    shadow: { row: 7, stretch: .85 },
+    fight: { style: 'spinner', pull: 1.05, reel: 1.2, rest: [1.5, 2.3], run: [.9, 1.3], weave: 0.5, flip: 0 },
+    reveal: 'chameleon',
+    body: {
+      top: [[0, .07], [.05, .12], [.16, .165], [.34, .15], [.52, .115], [.7, .08], [.88, .05], [1, .042]],
+      bottom: [[0, .07], [.05, .12], [.16, .16], [.34, .15], [.52, .11], [.7, .075], [.88, .048], [1, .04]],
+      thick: 1.05, tail: { len: .13, spread: .085, fork: -.4 }, teeth: true,
+      fins: [
+        { on: 'top', from: .3, to: .92, h: .07, kind: 'fringe' }, { on: 'bottom', from: .5, to: .92, h: .06, kind: 'fringe' }, { on: 'side', from: .3, len: .18 }],
+    },
+    paint: { back: '#6f5a35', side: '#b08d4e', belly: '#e8d29a', fin: '#c29a55', eye: '#6fd0c0', spots: { count: 38, color: '#4c3b20', ring: '#d8b56c' } },
+  },
+  false_albacore: {
+    name: 'False Albacore', rarity: 3, size: [18, 36], coins: [12, 28], speed: 2.3,
+    active: { dawn: 2, day: 1, dusk: 1.4, night: 0.1, rain: 0.6 },
+    shadow: { row: 8, stretch: 1.1 },
+    fight: { style: 'sprinter', pull: 1.32, reel: 1.05, rest: [0.8, 1.3], run: [1.8, 2.6], weave: 1.0, flip: 1.1 },
+    reveal: 'gleam',
+    body: {
+      top: [[0, .01], [.05, .05], [.16, .1], [.34, .135], [.52, .125], [.7, .08], [.88, .026], [1, .018]],
+      bottom: [[0, .01], [.05, .05], [.16, .1], [.34, .13], [.52, .12], [.7, .076], [.88, .024], [1, .018]],
+      thick: .78, tail: { len: .15, spread: .19, fork: .9 },
+      fins: [
+        { on: 'top', from: .3, to: .46, h: .1, kind: 'sweep' }, { on: 'top', from: .56, to: .66, h: .07, kind: 'sweep' }, { on: 'bottom', from: .6, to: .7, h: .07, kind: 'sweep' }, { on: 'side', from: .28, len: .14 }],
+    },
+    paint: { back: '#1f7f9c', side: '#b9e0e6', belly: '#ffffff', fin: '#2c6d86', eye: '#f7e27a', stripes: { count: 2, color: '#14485c' } },
+  },
+  mahi: {
+    name: 'Mahi-Mahi', rarity: 3, size: [20, 55], coins: [15, 42], speed: 1.8,
+    active: { dawn: 0.8, day: 2, dusk: 0.9, night: 0.2, rain: 0.5 },
+    shadow: { row: 9, stretch: 1.15 },
+    fight: { style: 'sprinter', pull: 1.26, reel: 0.95, rest: [1.0, 1.6], run: [1.4, 2.2], weave: 1.2, flip: 1.5 },
+    reveal: 'flourish',
+    body: {
+      top: [[0, .06], [.04, .15], [.12, .18], [.3, .165], [.52, .13], [.7, .09], [.88, .042], [1, .032]],
+      bottom: [[0, .04], [.05, .07], [.16, .095], [.34, .105], [.52, .095], [.7, .07], [.88, .038], [1, .03]],
+      thick: .42, tail: { len: .19, spread: .18, fork: .85 },
+      fins: [
+        { on: 'top', from: .08, to: .92, h: .095, kind: 'sweep' }, { on: 'bottom', from: .5, to: .9, h: .05, kind: 'sweep' }, { on: 'side', from: .26, len: .13 }],
+    },
+    paint: { back: '#1597b8', side: '#8fdc5a', belly: '#ffe25c', fin: '#1d7fd0', eye: '#fff0a8', spots: { count: 34, color: '#1580b8' } },
+  },
+  bluefin: {
+    name: 'Bluefin Tuna', rarity: 3, size: [40, 100], coins: [30, 90], speed: 2.0,
+    active: { dawn: 1.8, day: 0.7, dusk: 1.8, night: 1, rain: 1.2 },
+    shadow: { row: 8, stretch: 1.05 },
+    fight: { style: 'bulldog', pull: 1.34, reel: 0.55, rest: [1.3, 2.1], run: [2.2, 3.2], weave: 0.7, flip: 1.8 },
+    reveal: 'gleam',
+    body: {
+      top: [[0, .012], [.05, .06], [.16, .12], [.34, .16], [.52, .145], [.7, .09], [.88, .028], [1, .02]],
+      bottom: [[0, .012], [.05, .06], [.16, .115], [.34, .155], [.52, .14], [.7, .086], [.88, .027], [1, .02]],
+      thick: .82, tail: { len: .15, spread: .21, fork: .95 },
+      fins: [
+        { on: 'top', from: .3, to: .48, h: .09, kind: 'sweep' }, { on: 'top', from: .54, to: .64, h: .13, kind: 'sweep' }, { on: 'bottom', from: .58, to: .68, h: .12, kind: 'sweep' }, { on: 'side', from: .28, len: .15 }],
+    },
+    paint: { back: '#15305e', side: '#8fb0cf', belly: '#f7fbff', fin: '#f2c53c', eye: '#ffffff', scales: true },
+  },
 };
+// Medals for size, judged against the biggest of its kind: bronze, silver, gold.
+export const MEDALS = [.35, .65, .9];
+export const medal = (id, inches) => { const [a, b] = FISH[id].size, p = (inches - a) / (b - a); return MEDALS.filter(m => p >= m).length; };

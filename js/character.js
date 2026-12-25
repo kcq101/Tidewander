@@ -18,7 +18,7 @@ export class Character {
     this.root = new THREE.Group(); scene.add(this.root);
     this.pos = this.root.position; this.heading = 0; this.want = 0; this.speed = 0; this.phase = 0; this.pose = 'idle'; this.poseT = 0; this.t = 0;
     this.bend = 0; this.rodPitch = -.5; this.onStep = () => {};
-    this.still = 2; this.antic = null; this.anticT = 0; this.nextAntic = 2.6; this.blinkT = 1.5; this.startleT = 9; this.camYaw = 0; this.glance = null; this.joy = 1;
+    this.still = 2; this.antic = null; this.anticT = 0; this.nextAntic = 2.6; this.blinkT = 1.5; this.startleT = 9; this.camYaw = 0; this.glance = null; this.joy = 1; this.sail = 0;
     this.sway = { x: 0, v: 0 }; this.lift = { x: 0, v: 0 }; this.squash = { x: 0, v: 0 };
     this.body = new THREE.Group(); this.root.add(this.body);
     this.wear(CHARACTER.look); this.buildRod();
@@ -85,7 +85,8 @@ export class Character {
     const p = this.pose, pt = this.poseT, t = this.t, w = clamp(this.speed / MOVE.speed, 0, 1);
 
     // Left alone it looks for something to do: first a wave, then other antics, and after a while it sits down.
-    if (p !== 'idle' || w > .05) { if (this.still) this.rest(); }
+    const sailing = p === 'idle' && this.sail > .6; // under way in the boat: sit down and watch the bow
+    if (p !== 'idle' || w > .05 || sailing) { if (this.still) this.rest(); }
     else {
       this.still += dt; this.anticT += dt; const sitting = this.antic === 'sit';
       if (this.antic && !sitting && this.anticT > ANTICS[this.antic]) { this.antic = null; this.nextAntic = this.still + rand(2.5, 5); }
@@ -112,6 +113,7 @@ export class Character {
       if (a === 'dance') { const b = Math.sin(at * 8.5); rz = b * .17 * k; hop = Math.abs(b) * .12 * k; armL = -1.4 * k + b * .7 * k; out = .3 + .5 * k; hz = -b * .2 * k; legL = Math.max(0, b) * -.7 * k; legR = Math.max(0, -b) * -.7 * k; glad = true; }
       if (a === 'sit') { sink = -.27 * k; legL = (-1.42 + Math.sin(t * 3) * .16) * k; legR = (-1.42 - Math.sin(t * 3) * .16) * k; armL = -.25; out = .5; hz = Math.sin(t * 1.5) * .09; hy = Math.sin(t * .4) * .3; glad = Math.sin(t * .45) > .55; }
     }
+    if (sailing) { if (!this.helm) { sink = -.27; legL = legR = -1.42; } /* the cruiser is steered standing, to see over the cabin */ hop = 0; hy = Math.sin(t * .6) * .3; hx = -.08; rz = Math.sin(t * 1.7) * .05; glad = this.sail > 7; wow = glad; if (glad) { armL = 0; out = 2.1 + Math.sin(t * 9) * .15; } }
     if (p === 'cast') { const k = clamp(pt / .28, 0, 1), f = clamp((pt - .28) / .16, 0, 1), e = smooth(1, .5, pt); rod = -.4 - k * .75 + f * 2.5; armR = -1 - k * 1.3 + f * 1.25; armL = -.8 - f * .5; out = .5 + f * .5; lean = -.2 * k + .46 * f * e; hop = Math.sin(f * Math.PI) * .16; sq = -.1 * k * (1 - f); spin = (k - f) * .5; wow = pt > .28 && pt < .9; }
     if (p === 'wait') { rod = 1.02 + Math.sin(t * 1.3) * .02; armR = -1.05; armL = -.6; lean = .04; hx = .1 + Math.sin(t * 1.1) * .03; hz = Math.sin(t * .8) * .1; rz = Math.sin(t * 1.6) * .025; legL = -Math.max(0, Math.sin(t * 5)) * .16 * smooth(1.5, 2.5, pt); }
     if (p === 'reel') { rod = .62 - this.bend * .3; armR = -1.15 - this.bend * .2; armL = -1.2 + Math.sin(t * 16) * .3 * (this.reeling ? 1 : .1); lean = -.1 - this.bend * .2; rz = Math.sin(t * 5) * .035 * this.bend; legL = -.35; legR = .3; hop = this.fighting ? Math.abs(Math.sin(t * 11)) * .05 : 0; hz = this.fighting ? Math.sin(t * 13) * .08 : 0; wow = this.fighting; wide = this.fighting ? 1.18 : 1; }

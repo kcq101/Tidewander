@@ -2,6 +2,7 @@
 import { Save, SLOTS, settings, canSave } from './save.js';
 import { BADGES, ART } from './icons.js';
 import { FISH } from './data/fish.js';
+const KINDS = Object.keys(FISH).length;
 const $ = s => document.querySelector(s), HOLD = 1500;
 
 export class Start {
@@ -15,7 +16,7 @@ export class Start {
   step(s) { this.root.dataset.step = s; }
   show() {
     const saves = Array.from({ length: SLOTS }, (_, i) => Save.load(i + 1)), any = saves.some(s => s?.badge); this.root.classList.toggle('erasing', !!this.erasing); this.step('who');
-    $('#who').innerHTML = saves.map((s, i) => { const b = s && BADGES[s.badge]; return `<button class="slot ${b ? '' : 'empty'}" data-slot="${i + 1}" ${b ? `style="--b:${b.color}"` : ''} aria-label="${b ? `${b.name}, ${s.species} kinds of fish, ${s.coins} coins` : 'New player'}"><i>${b ? b.art : ART.plus}</i>${b ? `<span>${Object.keys(FISH).map(id => `<u class="${s.fish[id] ? 'on' : ''}"></u>`).join('')}</span><b>${ART.coin}${s.coins}</b>` : ''}</button>`; }).join('');
+    $('#who').innerHTML = saves.map((s, i) => { const b = s && BADGES[s.badge]; return `<button class="slot ${b ? '' : 'empty'}" data-slot="${i + 1}" ${b ? `style="--b:${b.color}"` : ''} aria-label="${b ? `${b.name}, ${s.species} kinds of fish, ${s.coins} coins` : 'New player'}"><i>${b ? b.art : ART.plus}</i>${b ? `<span><u style="width:${s.species / KINDS * 100}%"></u></span><b>${ART.coin}${s.coins}</b>` : ''}</button>`; }).join('');
     $('#erase').hidden = !any;
   }
   click(e) {

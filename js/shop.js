@@ -8,6 +8,7 @@ import { ART } from './icons.js';
 import { outline } from './fishmodel.js';
 import { surface, obstacles } from './terrain.js';
 import { ball, box, cone, cyl, merge, damp } from './util.js';
+const STATS = { rod: [['reel', 'Reels faster'], ['reach', 'Casts farther'], ['line', 'Stronger line']], boat: [['speed', 'Goes faster'], ['gulls', 'Finds feeding frenzies farther away']] };
 const $ = s => document.querySelector(s), TABS = ['sell', ...Object.keys(GEAR)];
 
 export class Keeper {
@@ -41,17 +42,19 @@ export class Shop {
   hide() { if (!this.open) return; this.open = false; clearInterval(this.count); this.root.classList.remove('show'); this.onClose(); }
   icon(tab) { return tab === 'sell' ? ART.basket : `<img src="${this.pics.gear(tab, this.save.using[tab])}" alt="">`; }
   draw() {
-    const s = this.save; $('#tabs').innerHTML = TABS.map(t => `<button data-tab="${t}" class="${t === this.tab ? 'on' : ''}" aria-label="${{ sell: 'Sell fish', rod: 'Rods', bait: 'Bait', bobber: 'Bobbers' }[t] || t}">${this.icon(t)}${t !== 'sell' && GEAR[t].some(g => !s.owned[t].includes(g.id) && g.price <= s.coins) ? '<em></em>' : ''}</button>`).join('');
+    const s = this.save; $('#tabs').innerHTML = TABS.map(t => `<button data-tab="${t}" class="${t === this.tab ? 'on' : ''}" aria-label="${{ sell: 'Sell fish', rod: 'Rods', bait: 'Bait', bobber: 'Bobbers', boat: 'Boats' }[t] || t}">${this.icon(t)}${t !== 'sell' && GEAR[t].some(g => !s.owned[t].includes(g.id) && g.price <= s.coins) ? '<em></em>' : ''}</button>`).join('');
     $('#shopBody').innerHTML = this.tab === 'sell' ? this.sellTab() : this.gearTab(this.tab); this.money(s.coins);
   }
   sellTab() {
     const groups = {}; for (const f of this.save.basket) (groups[f.id] ??= []).push(f); const ids = Object.keys(groups), worth = l => l.reduce((a, f) => a + coinsFor(f.id, f.inches), 0);
-    if (!ids.length) return `<div class="none">${ART.basket}<p>Your basket is empty</p></div><button class="big go" data-close>${ART.waves}<b>Go fishing</b></button>`;
-    return `<div class="tiles">${ids.map(id => `<button class="tile" data-sell="${id}" aria-label="Sell ${groups[id].length} ${FISH[id].name}"><img src="${this.pics.fish(id)}" alt="">${groups[id].length > 1 ? `<em>${groups[id].length}</em>` : ''}<span class="price">${ART.coin}${worth(groups[id])}</span></button>`).join('')}</div><button class="big go" data-sell="">${ART.basket}<b>Sell all</b><span class="price">${ART.coin}${worth(this.save.basket)}</span></button>`;
+    const wish = `<div class="wants">${ART.heart}<img src="${this.pics.fish(this.save.wish)}" alt=""><b>${FISH[this.save.wish].name}</b><span class="price">+${ART.coin}${this.save.bonus}</span></div>`;
+    if (!ids.length) return `${wish}<div class="none">${ART.basket}<p>Your basket is empty</p></div><button class="big go" data-close>${ART.waves}<b>Go fishing</b></button>`;
+    const more = id => groups[this.save.wish] && (!id || id === this.save.wish) ? this.save.bonus : 0;
+    return `${wish}<div class="tiles">${ids.map(id => `<button class="tile ${more(id) ? 'loved' : ''}" data-sell="${id}" aria-label="Sell ${groups[id].length} ${FISH[id].name}"><img src="${this.pics.fish(id)}" alt="">${groups[id].length > 1 ? `<em>${groups[id].length}</em>` : ''}<span class="price">${ART.coin}${worth(groups[id]) + more(id)}</span></button>`).join('')}</div><button class="big go" data-sell="">${ART.basket}<b>Sell all</b><span class="price">${ART.coin}${worth(this.save.basket) + more()}</span></button>`;
   }
   gearTab(kind) {
     const s = this.save, g = GEAR[kind].find(q => q.id === this.pick[kind]), own = s.owned[kind].includes(g.id), on = s.using[kind] === g.id, can = s.coins >= g.price;
-    const says = kind === 'rod' ? `<div class="pips">${[['reel', 'Reels faster'], ['reach', 'Casts farther'], ['line', 'Stronger line']].map(([a, t], i) => `<div title="${t}">${ART[a]}${[1, 2, 3, 4].map(n => `<u class="${n <= g.shows[i] ? 'on' : ''}"></u>`).join('')}</div>`).join('')}</div>`
+    const says = g.shows ? `<div class="pips">${STATS[kind].map(([a, t], i) => `<div title="${t}">${ART[a]}${[1, 2, 3, 4].map(n => `<u class="${n <= g.shows[i] ? 'on' : ''}"></u>`).join('')}</div>`).join('')}</div>`
       : kind === 'bait' ? `<div class="likes">${g.big ? '<svg viewBox="0 5 100 50" class="huge"><path d="' + outline('striped_bass') + '"/></svg><span>Calls big fish</span>' : g.likes.length ? g.likes.map(id => `<svg viewBox="0 5 100 50" style="--c:${FISH[id].paint.side}"><path d="${outline(id)}"/></svg>`).join('') + '<span>Calls these fish</span>' : '<span>For any fish</span>'}</div>` : '<div class="likes"><span>Just for fun</span></div>';
     const act = on ? `<button class="big done" disabled>${ART.check}<b>Using it</b></button>` : own ? `<button class="big go" data-use="${g.id}">${ART.check}<b>Use it</b></button>` : `<button class="big ${can ? 'go' : 'wait'}" data-buy="${g.id}" aria-label="Buy ${g.name} for ${g.price} coins"><s style="width:${Math.min(100, s.coins / g.price * 100)}%"></s><b>${can ? 'Buy' : `${s.coins} /`}</b><span class="price">${ART.coin}${g.price}</span></button>`;
     return `<div class="look"><img src="${this.pics.gear(kind, g.id)}" alt=""><div><header><h2>${g.name}</h2><button class="say" data-say="${g.name}" aria-label="Say the name">${this.ui.sayIcon}</button></header>${says}</div></div>
@@ -64,7 +67,7 @@ export class Shop {
     if ('close' in d) { this.audio.tap(); return this.hide(); }
     if (d.tab) { this.tab = d.tab; this.audio.tap(); return this.draw(); }
     if (d.say) return this.ui.speak(d.say, true);
-    if ('sell' in d) { if (!s.sell(d.sell || null)) return; this.keeper.cheer(); this.onSold(); this.ui.purse(s); return this.draw(); }
+    if ('sell' in d) { if (!s.sell(d.sell || null)) return; this.keeper.cheer(); this.onSold(); if (s.granted) this.audio.fanfare(3); this.ui.purse(s); return this.draw(); }
     if (d.pick) { this.pick[this.tab] = d.pick; this.audio.tap(); return this.draw(); }
     if (d.use) { s.use(this.tab, d.use); this.audio.mallet(7, .16); this.onGear(this.tab); return this.draw(); }
     if (d.buy) { if (!s.buy(this.tab, d.buy)) { this.audio.nibble(0); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; } this.audio.fanfare(2); this.keeper.cheer(); this.onGear(this.tab); this.ui.purse(s); this.ui.speak(GEAR[this.tab].find(g => g.id === d.buy).name); return this.draw(); }

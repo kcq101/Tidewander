@@ -12,7 +12,8 @@ export class Audio {
     this.echo = c.createDelay(1); this.echo.delayTime.value = .34; const fb = c.createGain(); fb.gain.value = .34; const lp = c.createBiquadFilter(); lp.frequency.value = 1700; this.echo.connect(lp).connect(fb).connect(this.echo); const wet = c.createGain(); wet.gain.value = .5; lp.connect(wet).connect(this.out);
     const n = c.sampleRate * 3, b = this.buf = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l = l * .82 + w * .18; d[i] = l * 1.9; }
     const bed = (type, f, q) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; const F = c.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(F).connect(g).connect(this.out); s.start(0, rand(2)); return { g: g.gain, f: F.frequency }; };
-    this.sea = bed('lowpass', 520, .3); this.hiss = bed('bandpass', 3200, .4); this.wind = bed('bandpass', 380, .8); this.next = c.currentTime + 1;
+    this.sea = bed('lowpass', 520, .3); this.hiss = bed('bandpass', 3200, .4); this.wind = bed('bandpass', 380, .8); this.wet = bed('highpass', 2600, .3); this.night = 0; this.rain = 0;
+    const o = c.createOscillator(), F = c.createBiquadFilter(), m = this.engine = c.createGain(); o.type = 'sawtooth'; o.frequency.value = 40; F.type = 'lowpass'; F.frequency.value = 210; m.gain.value = 0; o.connect(F).connect(m).connect(this.out); o.start(); this.hum = o.frequency; this.next = c.currentTime + 1;
   }
   toggle() { this.on = !this.on; if (this.on) this.unlock(); if (this.c) this.out.gain.setTargetAtTime(this.on ? .9 : 0, this.c.currentTime, .05); return this.on; }
   pause(p) { if (this.c) p ? this.c.suspend() : this.c.resume(); }
@@ -41,6 +42,8 @@ export class Audio {
   inflate() { this.tone(150, { type: 'sawtooth', dur: .5, to: 520, vol: .07, attack: .1 }); this.hush({ f: 500, to: 1800, dur: .5, vol: .25, attack: .2 }); this.tone(700, { at: .52, dur: .12, to: 1200, vol: .22 }); }
   chomp() { [0, .16, .32].forEach(t => { this.hush({ f: 2400, at: t, dur: .05, vol: .5 }); this.tone(320, { type: 'square', at: t, dur: .05, vol: .07, to: 140 }); }); }
   perfect() { [9, 11, 14].forEach((n, i) => this.mallet(n, .17, i * .06, .7)); }
+  motor(k, pitch) { if (!this.c || (k === 0 && !this.k)) return; this.k = k; const t = this.c.currentTime; this.engine.gain.setTargetAtTime(k ? .05 + k * .05 : 0, t, .15); this.hum.setTargetAtTime((34 + k * 42) * pitch, t, .2); }
+  cricket() { const f = 3900 + Math.random() * 500; for (let i = 0; i < 4; i++) this.tone(f, { at: i * .055, dur: .04, vol: .012, attack: .01 }); }
   tap() { this.mallet(7, .1); }
   coin(i) { this.tone(1180 + i * 45, { type: 'triangle', dur: .12, vol: .1 }); this.tone(1770 + i * 60, { dur: .2, vol: .07, at: .03 }); }
   page() { this.hush({ f: 2600, to: 1300, dur: .2, vol: .16, q: .5 }); this.mallet(4, .07); }
@@ -49,6 +52,7 @@ export class Audio {
   update(t, shore, inland) {
     if (!this.c || !this.on) return; const k = clamp(1 - shore / 26, .12, 1), s = .5 + .5 * Math.sin(t * .75), now = this.c.currentTime;
     this.sea.g.setTargetAtTime((.1 + .16 * s) * k, now, .2); this.sea.f.setTargetAtTime(380 + 420 * s, now, .3); this.hiss.g.setTargetAtTime(.045 * s * s * k, now, .2); this.wind.g.setTargetAtTime(.05 + .04 * Math.sin(t * .31) + inland * .04, now, .4);
+    this.wet.g.setTargetAtTime(this.rain * .1, now, .5); if (this.night > .5 && shore > 5 && Math.random() < .02) this.cricket();
     if (now > this.next) { const b = this.beat++; const root = [0, -2, 1, -1][(b >> 3) % 4]; this.next = now + .62; if (b % 8 === 0) { this.tone(note(root - 5), { dur: 4.6, vol: .06, attack: .7, type: 'triangle' }); this.tone(note(root - 2), { dur: 4.6, vol: .028, attack: 1 }); } if (Math.random() < (b % 2 ? .22 : .5)) this.mallet(root + pick([0, 2, 4, 5, 7]), rand(.022, .05), 0, .8); if (Math.random() < .012) this.gull(.4); }
   }
 }
