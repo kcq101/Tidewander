@@ -1,0 +1,58 @@
+// Three players, each with their own save on this device. Everything is written the moment it changes.
+import { SHORE } from './data/biomes.js';
+import { FISH } from './data/fish.js';
+import { GEAR, gear } from './data/gear.js';
+import { DIFFICULTY } from './config.js';
+import { clamp, lerp } from './util.js';
+
+export const SLOTS = 3;
+const KEY = 'tidewander.', VERSION = 1;
+const raw = {
+  get: k => { try { return localStorage.getItem(KEY + k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(KEY + k, v); return true; } catch { return false; } },
+  del: k => { try { localStorage.removeItem(KEY + k); } catch {} },
+};
+export const settings = raw;
+export const canSave = () => { const ok = raw.set('test', '1') && raw.get('test') === '1'; raw.del('test'); return ok; };
+
+export const coinsFor = (id, inches) => { const { size: [a, b], coins: [lo, hi] } = FISH[id]; return Math.round(lerp(lo, hi, clamp((inches - a) / (b - a), 0, 1))); };
+export const placeAt = (x, z) => SHORE.places.find(({ rect: r }) => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]);
+
+const num = (v, d = 0) => Number.isFinite(v) && v >= 0 ? v : d, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+export class Save {
+  // Read a slot. Anything missing or damaged falls back to a sensible start, piece by piece.
+  constructor(slot, data = {}) {
+    data = obj(data); this.slot = slot; this.badge = typeof data.badge === 'string' ? data.badge : null; this.mode = DIFFICULTY[data.mode] ? data.mode : null; this.look = typeof data.look === 'string' ? data.look : null;
+    this.coins = Math.floor(num(data.coins)); this.sold = num(data.sold);
+    this.basket = (Array.isArray(data.basket) ? data.basket : []).filter(f => FISH[f?.id] && num(f.inches));
+    this.fish = {}; for (const [id, r] of Object.entries(obj(data.fish))) if (r && num(r.count)) this.fish[id] = { count: r.count, best: num(r.best), first: num(r.first), at: r.at && Number.isFinite(r.at.x) && Number.isFinite(r.at.z) ? r.at : null };
+    this.owned = {}; this.using = {};
+    for (const kind in GEAR) { const own = obj(data.owned)[kind], ids = GEAR[kind].map(g => g.id); this.owned[kind] = [...new Set([ids[0], ...(Array.isArray(own) ? own : [])])].filter(id => ids.includes(id)); const on = obj(data.using)[kind]; this.using[kind] = this.owned[kind].includes(on) ? on : ids[0]; }
+  }
+  static load(slot) {
+    const s = raw.get('save.' + slot); if (!s) return null;
+    try { return new Save(slot, JSON.parse(s)); } catch { raw.set('damaged.' + slot, s); return null; } // keep the damaged text, in case it can be rescued
+  }
+  static erase(slot) { raw.del('save.' + slot); }
+  write() { const { badge, mode, look, coins, sold, basket, fish, owned, using } = this; return raw.set('save.' + this.slot, JSON.stringify({ v: VERSION, badge, mode, look, coins, sold, basket, fish, owned, using })); }
+
+  gear(kind) { return gear(kind, this.using[kind]); }
+  get species() { return Object.keys(this.fish).filter(id => FISH[id]).length; }
+  // A fish was caught. Returns whether it is the first or the biggest of its kind.
+  record(id, inches, x, z) {
+    const now = Date.now(), first = !this.fish[id], r = this.fish[id] ??= { count: 0, best: 0, first: now, at: null }, best = inches > r.best;
+    r.count++; if (best) { r.best = inches; r.at = { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, t: now }; }
+    this.write(); return { first, best: best && !first };
+  }
+  keep(id, inches) { this.basket.push({ id, inches }); this.write(); }
+  // Sell one kind of fish, or everything. Returns the coins earned.
+  sell(id) {
+    const out = this.basket.filter(f => !id || f.id === id), sum = out.reduce((a, f) => a + coinsFor(f.id, f.inches), 0);
+    this.basket = this.basket.filter(f => !out.includes(f)); this.coins += sum; this.sold += out.length; this.write(); return sum;
+  }
+  buy(kind, id) {
+    const g = GEAR[kind].find(g => g.id === id); if (!g || this.owned[kind].includes(id) || this.coins < g.price) return false;
+    this.coins -= g.price; this.owned[kind].push(id); this.using[kind] = id; this.write(); return true;
+  }
+  use(kind, id) { if (!this.owned[kind].includes(id)) return false; this.using[kind] = id; this.write(); return true; }
+}

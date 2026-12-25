@@ -26,7 +26,7 @@ export const SHORE = {
     { prop: 'umbrella', at: [-3.5, 3.4], turn: .5, block: .35 },
     { prop: 'umbrella2', at: [21.5, 4.6], turn: 2, block: .35 },
     { prop: 'towels', at: [-3.4, 4.6], turn: .15 },
-    { prop: 'surfboard', at: [9.6, 7], turn: .4, block: .4 },
+    { prop: 'surfboard', at: [15.8, 7.4], turn: .4, block: .4 },
     { prop: 'traps', at: [10.1, 4], turn: .3, block: .9 },
     { prop: 'traps', at: [9.6, -21.3], turn: 1.4, block: .75, onDock: true },
     { prop: 'castle', at: [-7.5, -1.5], turn: 0, block: .8 },
@@ -65,6 +65,16 @@ export const SHORE = {
     { at: [-16, -8], r: 4, fish: { fluke: 3, puffer: 1 }, count: 2 },
     { at: [-15.5, 6], r: 2.5, fish: { puffer: 2, fluke: 1 }, count: 2 },
     { at: [-27, 9], r: 7, fish: { puffer: 4, fluke: 1, striped_bass: 1 }, count: 5 },
+  ],
+  // The pelican who buys fish and sells gear. `stand` is where customers stop.
+  shop: { at: [9.4, 11.2], turn: .25, stand: [7.7, 12] },
+  // Names for the journal, by where the bobber landed: [x0, x1, z0, z1]. The first match wins.
+  places: [
+    { id: 'dock', name: 'Old Dock', rect: [1.5, 12.5, -28, -7] },
+    { id: 'jetty', name: 'Lighthouse Jetty', rect: [21.5, 40, -40, 2] },
+    { id: 'inlet', name: 'Bridge Inlet', rect: [-20.4, -12, -9, 21] },
+    { id: 'marsh', name: 'Back Bay', rect: [-45, -20.4, 0, 25] },
+    { id: 'surf', name: 'Open Surf', rect: [-99, 99, -99, 99] },
   ],
   gullSpots: [[4.2, -22.4], [7, -8], [1.5, -.5], [17, 3], [-10, 0], [28, -14], [-28, 5.6], [-24, -4], [13, 1], [23, 6]],
   crabs: [[-1, -1], [14, 0], [-10, -3], [-22, -4], [-24, 1], [-31, 0], [24, -2], [-21, 6], [11, -.6]],

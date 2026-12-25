@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Tidewander</title>
-<meta name="claude:search" content="Tidewander, a cozy 3D fishing game for phones. You walk around a small sunny shore with a beach, dock, jetty and marsh, cast at fish shadows, and reel in one of five fish. Easy needs one thumb; Angler uses both, one to reel and one to lean the rod. It looks like a painted toy diorama seen from above. Also known as a casual fishing game or open world fishing game.">
+<meta name="claude:search" content="Tidewander, a cozy 3D fishing game for phones. You walk around a small sunny shore with a beach, dock, jetty and marsh, cast at fish shadows, and reel in one of five fish. A journal keeps your best catches, a pelican buys fish and sells rods, bait and bobbers, and three players can each have a save. Easy needs one thumb; Angler uses both, one to reel and one to lean the rod. It looks like a painted toy diorama seen from above. Also known as a casual fishing game or open world fishing game.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#2f9aa3">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23fff6e2'/%3E%3Cpath d='M1 16a15 15 0 0 1 30 0z' fill='%23e8483a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/panels.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -22,18 +23,25 @@
 <div id="bite"><b>!</b></div>
 <div id="hint"><i></i><div id="hand"></div></div>
 <div id="toast"></div>
+<div id="left"><button id="bookBtn" aria-label="Fish journal"></button><button id="shopBtn" aria-label="Walk to the shop"></button><div id="purse"></div></div>
 <nav><button id="mode" aria-label="Difficulty"></button><button id="sound" aria-label="Sound"></button></nav>
 <section id="card" aria-live="polite">
   <div id="badge"></div>
   <header><h2 id="name"></h2><button id="say" aria-label="Say the name"></button></header>
   <div id="rare"></div>
   <div class="measure"><div id="ruler"></div><div id="size"></div></div>
-  <div id="five"></div>
+  <div id="choice"><button id="keep" aria-label="Put it in the basket"><i></i><span></span></button><button id="letGo" aria-label="Let it go"></button></div>
 </section>
 <main id="start">
   <h1 id="title">Tidewander</h1>
-  <div class="picks"><button id="pickEasy"><i></i>Easy</button><button id="pickAngler"><i></i>Angler</button></div>
+  <p id="noSave" hidden>This browser can't save, so progress won't be kept.</p>
+  <div id="who"></div>
+  <div id="animals"></div>
+  <div class="picks"><button id="pickEasy" data-mode="easy"><i></i>Easy</button><button id="pickAngler" data-mode="angler"><i></i>Angler</button></div>
+  <button id="erase" class="round" aria-label="Erase a player" hidden></button><button id="startBack" class="round" aria-label="Back"></button>
 </main>
+<section id="shop" aria-label="Shop"><header><div id="shopCoins" class="coins"></div><button class="round" data-close aria-label="Close"></button></header><div id="tabs"></div><div id="shopBody"></div></section>
+<section id="book" aria-label="Fish journal"><header><button id="who2" class="round" aria-label="Change player"></button><button id="bookBack" class="round" aria-label="Back"></button><div id="bookCount"></div><button class="round" data-close aria-label="Close"></button></header><div id="pages"></div></section>
 <div id="load"><i></i><p id="oops"></p></div>
 <script>
 // If the game can't start, say so instead of showing a blank page.

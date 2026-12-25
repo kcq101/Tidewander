@@ -2,8 +2,11 @@
 import { GAME } from './config.js';
 import { FISH, RARITY } from './data/fish.js';
 import { outline } from './fishmodel.js';
+import { ART } from './icons.js';
+import { coinsFor } from './save.js';
 const $ = s => document.querySelector(s), NS = 'viewBox="0 0 64 64" aria-hidden="true"';
 const star = 'M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z';
+export const stars = n => [1, 2, 3, 4].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><path d="${star}"/></svg>`).join('');
 const HAND = `<svg ${NS}><path d="M25 58c-6-3-11-11-14-17-2-4 2-7 5-4l6 6V14c0-6 8-6 8 0v15c0-4 8-4 8 1v2c1-4 8-3 8 1v3c1-3 7-3 7 2v8c0 7-3 12-7 16z" fill="#fff6e2" stroke="#4a3526" stroke-width="3" stroke-linejoin="round"/></svg>`;
 export const ICON = {
   sound: `<svg ${NS}><path d="M10 25h10l14-12v38L20 39H10z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><g class="on" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M43 24q6 8 0 16M51 17q11 15 0 30"/></g><path class="off" d="M44 25l13 14M57 25L44 39" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>`,
@@ -18,9 +21,13 @@ export class Ui {
     this.audio = audio; $('#title').textContent = document.title = GAME.title;
     $('#sound').innerHTML = ICON.sound; $('#mode').innerHTML = ICON.easy; $('#say').innerHTML = ICON.say; $('#hand').innerHTML = HAND;
     $('#pickEasy i').innerHTML = ICON.easy; $('#pickAngler i').innerHTML = ICON.angler; $('#padReel').innerHTML = REEL; $('#padLean s').innerHTML = ARROW; this.arc = $('#gauge .fill'); this.tire = $('#gauge .tire'); this.tireLen = this.tire.getTotalLength(); this.tire.style.strokeDasharray = this.tireLen; this.len = this.arc.getTotalLength(); this.arc.style.strokeDasharray = this.len;
-    $('#say').onclick = () => this.speak(true);
+    $('#bookBtn').innerHTML = ART.book; $('#shopBtn').innerHTML = ART.pelican + '<em></em>'; $('#keep i').innerHTML = ART.basket; $('#letGo').innerHTML = `<i>${ART.waves}</i>`; $('#erase').innerHTML = ART.eraser; for (const b of document.querySelectorAll('[data-close]')) b.innerHTML = ART.close; for (const b of document.querySelectorAll('#startBack, #bookBack')) b.innerHTML = ART.back; this.sayIcon = ICON.say;
+    $('#say').onclick = () => this.speak(this.name, true);
     for (const b of document.querySelectorAll('button')) b.addEventListener('pointerdown', e => e.stopPropagation());
   }
+  // Coins in the purse, and how many fish are in the basket.
+  purse(s, bump) { $('#purse').innerHTML = ART.coin + `<b>${s.coins}</b>`; const e = $('#shopBtn em'); e.textContent = s.basket.length || ''; if (bump) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } }
+  center(sel) { const r = $(sel).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }
   mode(m) { $('#mode').innerHTML = ICON[m]; $('#mode').setAttribute('aria-label', m === 'easy' ? 'Easy mode. Switch to Angler' : 'Angler mode. Switch to Easy'); document.body.dataset.mode = m; }
   toast(icon, text) { const t = $('#toast'); t.innerHTML = ICON[icon] + `<b>${text}</b>`; t.classList.remove('go'); void t.offsetWidth; t.classList.add('go'); }
   bite(on, ask) { $('#bite').classList.toggle('show', !!on); this.ask = on && ask; }
@@ -47,11 +54,10 @@ export class Ui {
   card(c) {
     const e = $('#card'); if (!c) { e.classList.remove('show'); return; } const { sp, inches } = c, r = RARITY[sp.rarity], [lo, hi] = sp.size, pct = Math.min(1, inches / hi);
     e.style.setProperty('--r', r.color); $('#name').textContent = this.name = sp.name; $('#size').innerHTML = `${inches}<small> in</small>`;
-    $('#rare').innerHTML = [1, 2, 3, 4].map(i => `<svg viewBox="0 0 24 24" class="${i <= sp.rarity ? 'on' : ''}"><path d="${star}"/></svg>`).join('') + `<span>${r.name}</span>`;
+    $('#rare').innerHTML = stars(sp.rarity) + `<span>${r.name}</span>`;
     $('#ruler').innerHTML = `<div class="grow" style="width:${(22 + 78 * pct).toFixed(1)}%"><svg viewBox="0 5 100 50" preserveAspectRatio="xMinYMid meet"><path d="${outline(c.id)}"/></svg></div>`;
     $('#badge').className = c.first ? 'show new' : c.best ? 'show best' : ''; $('#badge').innerHTML = `<svg viewBox="0 0 24 24"><path d="${star}"/></svg>${c.first ? 'New' : 'Biggest'}`;
-    $('#five').innerHTML = Object.keys(FISH).map(id => `<svg viewBox="0 5 100 50" class="${c.caught[id] ? 'got' : ''} ${id === c.id ? 'now' : ''}" style="--c:${FISH[id].paint.side}"><path d="${outline(id)}"/></svg>`).join('');
-    e.classList.add('show'); if (c.first) setTimeout(() => this.speak(), 1100);
+    $('#keep span').innerHTML = ART.coin + coinsFor(c.id, inches); e.classList.add('show'); if (c.first) setTimeout(() => this.speak(this.name), 1100);
   }
-  speak(force) { try { if (!this.audio.on && !force) return; const s = window.speechSynthesis; if (!s || !this.name) return; s.cancel(); const u = new SpeechSynthesisUtterance(this.name); u.rate = .88; u.pitch = 1.15; u.lang = 'en-US'; s.speak(u); } catch {} }
+  speak(text, force) { try { if (!this.audio.on && !force) return; const s = window.speechSynthesis; if (!s || !text) return; s.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = .88; u.pitch = 1.15; u.lang = 'en-US'; s.speak(u); } catch {} }
 }
