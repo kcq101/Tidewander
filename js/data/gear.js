@@ -12,33 +12,33 @@ export const RODS = [
 // Baits. likes: which fish come from farther away for it. wait: 1 is a normal wait for a bite, smaller is sooner.
 //        big: how strongly the largest fish are drawn (0 = no difference).
 export const BAITS = [
-  { id: 'worm', name: 'Wiggly Worm', price: 0, likes: [], wait: 1, big: 0 },
-  { id: 'shrimp', name: 'Pink Shrimp', price: 10, likes: ['black_sea_bass', 'fluke', 'weakfish'], wait: .85, big: 0 },
-  { id: 'crab', name: 'Little Crab', price: 20, likes: ['puffer', 'tautog', 'toadfish'], wait: .8, big: 0 },
-  { id: 'spoon', name: 'Shiny Spoon', price: 35, likes: ['bluefish', 'striped_bass', 'false_albacore'], wait: .75, big: 0 },
-  { id: 'squid', name: 'Silly Squid', price: 55, likes: ['mahi', 'bluefin', 'weakfish'], wait: .75, big: 0 },
+  { id: 'worm', name: 'Nightcrawler', price: 0, likes: [], wait: 1, big: 0 },
+  { id: 'shrimp', name: 'Grass Shrimp', price: 10, likes: ['black_sea_bass', 'fluke', 'weakfish'], wait: .85, big: 0 },
+  { id: 'crab', name: 'Green Crab', price: 20, likes: ['puffer', 'tautog', 'toadfish'], wait: .8, big: 0 },
+  { id: 'spoon', name: 'Silver Spoon', price: 35, likes: ['bluefish', 'striped_bass', 'false_albacore'], wait: .75, big: 0 },
+  { id: 'squid', name: 'Fresh Squid', price: 55, likes: ['mahi', 'bluefin', 'weakfish'], wait: .75, big: 0 },
   { id: 'eel', name: 'Moon Eel', price: 90, likes: [], wait: .7, big: 1 },
 ];
 // Flies, for the river. The same fields as baits: a fly that a fish likes is taken more often.
 export const FLIES = [
-  { id: 'fuzzy', name: 'Fuzzy Fly', price: 0, likes: [], wait: 1, big: 0 },
-  { id: 'ant', name: 'Jumbo Ant', price: 15, likes: ['smallmouth', 'shad'], wait: .85, big: 0 },
-  { id: 'mayfly', name: 'Lacy Mayfly', price: 30, likes: ['rainbow_trout', 'brook_trout'], wait: .8, big: 0 },
+  { id: 'fuzzy', name: 'Royal Wulff', price: 0, likes: [], wait: 1, big: 0 },
+  { id: 'ant', name: 'Carpenter Ant', price: 15, likes: ['smallmouth', 'shad'], wait: .85, big: 0 },
+  { id: 'mayfly', name: 'Pale Mayfly', price: 30, likes: ['rainbow_trout', 'brook_trout'], wait: .8, big: 0 },
   { id: 'dragonfly', name: 'Blue Dragonfly', price: 55, likes: ['golden_trout', 'brown_trout'], wait: .8, big: 0 },
-  { id: 'mouse', name: 'Tiny Mouse', price: 90, likes: [], wait: .7, big: 1 },
+  { id: 'mouse', name: 'Deer-Hair Mouse', price: 90, likes: [], wait: .7, big: 1 },
 ];
 // Bobbers are just for fun.
 export const BOBBERS = [
   { id: 'classic', name: 'Red Bobber', price: 0 },
-  { id: 'duck', name: 'Rubber Duck', price: 12 },
+  { id: 'duck', name: 'Mallard Decoy', price: 12 },
   { id: 'ladybug', name: 'Ladybug', price: 18 },
-  { id: 'whale', name: 'Baby Whale', price: 25 },
+  { id: 'whale', name: 'Carved Whale', price: 25 },
 ];
 // Boats. prop: the model in js/props.js. finder: how far away it notices a feeding frenzy.
 export const BOATS = [
-  { id: 'rowboat', name: 'Little Rowboat', price: 0, prop: 'rowboat', speed: 5.6, finder: 50, shows: [1, 1] },
-  { id: 'skiff', name: 'Speedy Skiff', price: 90, prop: 'skiff', speed: 9, finder: 70, shows: [3, 2], motor: 1 },
-  { id: 'cruiser', name: 'Sunny Cruiser', price: 260, prop: 'cruiser', speed: 12.5, finder: 130, shows: [4, 4], motor: .7 },
+  { id: 'rowboat', name: 'Rowboat', price: 0, prop: 'rowboat', speed: 5.6, finder: 50, shows: [1, 1] },
+  { id: 'skiff', name: 'Bay Skiff', price: 90, prop: 'skiff', speed: 9, finder: 70, shows: [3, 2], motor: 1 },
+  { id: 'cruiser', name: 'Offshore Cruiser', price: 260, prop: 'cruiser', speed: 12.5, finder: 130, shows: [4, 4], motor: .7 },
 ];
 export const GEAR = { rod: RODS, bait: BAITS, fly: FLIES, bobber: BOBBERS, boat: BOATS };
 // What each shop sells.

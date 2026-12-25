@@ -30,7 +30,7 @@ export class Fx {
     const y = this.level(x, z) + .1; this.ripple(x, z, 1.6 + k * 1.5, 1); this.ripple(x, z, .9 + k, .8);
     for (let i = 0; i < 6 + k * 13; i++) { const a = rand(6.28), v = rand(.6, 2.2) * (.6 + k * .4); this.drop(x, y, z, Math.cos(a) * v, rand(2.5, 5) * (.55 + k * .4), Math.sin(a) * v, rand(.05, .11) * (.75 + k * .3), Math.random() < .6 ? 0xffffff : 0xbdeee6, rand(.6, 1)); }
   }
-  sparkle(x, y, z, n = 26, colors = [0xffe28a, 0xffffff, 0xff9d7a, 0x8fe3d2], v = 4) { for (let i = 0; i < n; i++) { const a = rand(6.28), s = rand(.5, 1) * v; this.drop(x, y, z, Math.cos(a) * s, rand(-.2, 1) * v, Math.sin(a) * s * .5, rand(.05, .1), colors[i % colors.length], rand(.8, 1.5), 4.5); } }
+  sparkle(x, y, z, n = 26, colors = [0xf0d79a, 0xfffaf0, 0xe3c078], v = 4) { for (let i = 0; i < n; i++) { const a = rand(6.28), s = rand(.3, .8) * v; this.drop(x, y, z, Math.cos(a) * s, rand(0, .7) * v, Math.sin(a) * s * .5, rand(.018, .042), colors[i % colors.length], rand(1, 1.9), 2.2); } }
   puff(x, y, z) { for (let i = 0; i < 3; i++) this.drop(x + rand(-.1, .1), y + .05, z, rand(-.6, .6), rand(.5, 1.2), rand(-.6, .6), rand(.03, .06), 0xf6e2b6, .45, 5); }
   update(dt) {
     for (let i = 0; i < N; i++) { const t = this.b.getX(i); if (t < 1) this.b.setX(i, Math.min(1, t + dt / this.life[i])); } this.b.needsUpdate = true;

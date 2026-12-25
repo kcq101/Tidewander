@@ -151,7 +151,7 @@ export class World {
             vec2 g = p * 1.15 + a.rg * .5, i = floor(g), f = fract(g) - .5; float h = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5);
             float tw = step(.86, h) * smoothstep(.16, .02, length(f + (vec2(fract(h * 71.), fract(h * 37.)) - .5) * .6)) * (.5 + .5 * sin(uTime * (1.5 + h * 3.) + h * 90.));
             c += vec3(.75, .85, 1.) * tw * uNight * smoothstep(.3, 1., depth) * .8; c += vec3(.02, .16, .18) * max(foam, dab * .6) * uNight; }
-          c = mix(c, cH, smoothstep(uFog.x, uFog.y, vD));
+          c = mix(toneMapping(c), cH, smoothstep(uFog.x, uFog.y, vD));
           gl_FragColor = vec4(c, al);
           #include <colorspace_fragment>
         }`,

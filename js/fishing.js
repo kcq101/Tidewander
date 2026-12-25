@@ -19,7 +19,7 @@ export class Fishing {
     this.line = new THREE.Mesh(this.lineGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: .9 })); this.line.frustumCulled = false; this.line.renderOrder = 5; this.line.visible = false; this.scene.add(this.line);
     this.tip = V(); this.end = V(); this.a = V(); this.side3 = V(); this.b2 = V(); this.c = V(); this.models = {}; this.toss = null; this.sag = 1;
     this.rays = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, uniforms: { t: { value: 0 }, k: { value: 0 }, c: { value: new THREE.Color() } }, vertexShader: 'varying vec2 u; void main(){ u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'uniform float t, k; uniform vec3 c; varying vec2 u; void main(){ float r = length(u), a = atan(u.y, u.x); float s = smoothstep(-.15, .15, sin(a * 9. + t * .7)); float g = smoothstep(1., .15, r); gl_FragColor = vec4(mix(c, vec3(1., .97, .8), smoothstep(.75, 0., r)), k * g * (.42 + .5 * s)); }' })); this.rays.visible = false; this.rays.renderOrder = 6; this.scene.add(this.rays);
+      fragmentShader: 'uniform float t, k; uniform vec3 c; varying vec2 u; void main(){ float r = length(u), a = atan(u.y, u.x); float s = .5 + .25 * sin(a * 7. + t * .3) + .25 * sin(a * 11. - t * .22); float g = pow(max(0., 1. - r), 1.6); gl_FragColor = vec4(mix(c, vec3(1., .97, .88), smoothstep(.6, 0., r)), k * g * (.62 + .3 * s)); }' })); this.rays.visible = false; this.rays.renderOrder = 6; this.scene.add(this.rays);
   }
   // Who is fishing, and with what.
   use(save) { this.save = save; this.luck = 0; this.equip(); }
@@ -123,7 +123,7 @@ export class Fishing {
   // keep: into the basket to sell. Otherwise back to the sea, and word gets around: the next bite comes quickly.
   release(keep) {
     const P = this.player.pos, f = this.catch; if (this.state !== 'show') return;
-    this.toss = { fish: this.fish, t: 0, from: this.fish.position.clone(), to: keep ? V().set(P.x, P.y + 1, P.z - .5) : this.back, s: this.fish.scale.x, keep }; if (keep) this.save.keep(f.id, f.inches); else { this.luck = 1; this.fx.sparkle(this.fish.position.x, this.fish.position.y, this.fish.position.z + .3, 12, [0xff8fb4, 0xffffff], 2.4); } this.onRelease?.(keep);
+    this.toss = { fish: this.fish, t: 0, from: this.fish.position.clone(), to: keep ? V().set(P.x, P.y + 1, P.z - .5) : this.back, s: this.fish.scale.x, keep }; if (keep) this.save.keep(f.id, f.inches); else { this.luck = 1; this.fx.sparkle(this.fish.position.x, this.fish.position.y, this.fish.position.z + .3, 12, [0xe6cd92, 0xffffff], 2.4); } this.onRelease?.(keep);
     this.shoal.remove(f, 14); this.visitor = null; this.rays.visible = false; this.ui.card(null); this.audio.tap(); this.player.setPose('idle'); this.set('idle'); this.fish = null; }
   hold(out) { const P = this.player.pos; return out.set(P.x, P.y + (this.player.heroic ? 2.02 * this.player.body.scale.y : 2.5) + this.big(this.catch) * .232, P.z + .15); }
 
@@ -135,13 +135,13 @@ export class Fishing {
       const f = clamp((this.t - .4) / .75, 0, 1), T = this.target;
       if (this.t < .4) { this.end.copy(this.tip); this.end.y -= .35; } else { if (!this.thrown) { this.thrown = true; this.a.copy(this.tip); this.bobber.visible = true; } const e = 1 - (1 - f) ** 1.6; B.set(lerp(this.a.x, T.x, e), lerp(this.a.y, T.y + .1, e) + Math.sin(f * Math.PI) * (1.6 + T.d * .12), lerp(this.a.z, T.z, e)); this.end.copy(B); }
       this.sag = -.25;
-      if (f >= 1 && this.wild) { this.set('wait'); this.player.setPose('wait'); this.lure = 99; this.wiggle = this.soft ? .2 : .8; this.quick = !!this.luck; if (this.luck) { this.luck = 0; this.fx.sparkle(T.x, T.y + .4, T.z, 10, [0xff8fb4, 0xffffff], 2); } this.soft ? this.fx.ripple(T.x, T.z, 1) : this.fx.splash(T.x, T.z, .35); this.audio.plop(this.soft ? .25 : .6); this.fly.land(T, this.soft); }
+      if (f >= 1 && this.wild) { this.set('wait'); this.player.setPose('wait'); this.lure = 99; this.wiggle = this.soft ? .2 : .8; this.quick = !!this.luck; if (this.luck) { this.luck = 0; this.fx.sparkle(T.x, T.y + .4, T.z, 10, [0xe6cd92, 0xffffff], 2); } this.soft ? this.fx.ripple(T.x, T.z, 1) : this.fx.splash(T.x, T.z, .35); this.audio.plop(this.soft ? .25 : .6); this.fly.land(T, this.soft); }
       else if (f >= 1) { this.set('wait'); this.player.setPose('wait'); this.audio.plop(); this.fx.splash(T.x, T.z, .55); this.lure = rand(.5, 1.3); this.wiggle = .8; let near = this.shoal.nearest(T.x, T.z, 7.5, this.bait); this.quick = false; this.lure *= this.bait.wait;
         if (this.hot?.(T.x, T.z)) { this.lure = .1; this.quick = true; } // they bite at anything in a frenzy
-        if (this.luck) { this.luck = 0; this.lure = .15; this.quick = true; this.fx.sparkle(T.x, .4, T.z, 10, [0xff8fb4, 0xffffff], 2); }
+        if (this.luck) { this.luck = 0; this.lure = .15; this.quick = true; this.fx.sparkle(T.x, .4, T.z, 10, [0xe6cd92, 0xffffff], 2); }
         if ((this.bait.likes.length || this.bait.big) && !this.bait.likes.includes(near?.id) && Math.random() < .5) near = this.guest(5, true) || near; // the bait calls
         if (this.aimed && this.aim) { // skill casting: just ahead of a fish is perfect, on its head is not
-          const lead = this.aim.lead(T.x, T.z), hit = this.aim.bonk(T.x, T.z); if (lead) { near = lead; this.lure = .12; this.quick = true; this.fx.sparkle(T.x, .5, T.z, 16, [0xffd23f, 0xffffff], 2.6); this.audio.perfect(); this.ui.nice(); this.perfects = (this.perfects || 0) + 1; }
+          const lead = this.aim.lead(T.x, T.z), hit = this.aim.bonk(T.x, T.z); if (lead) { near = lead; this.lure = .12; this.quick = true; this.fx.sparkle(T.x, .5, T.z, 16, [0xe9c878, 0xffffff], 2.6); this.audio.perfect(); this.ui.nice(); this.perfects = (this.perfects || 0) + 1; }
           else if (hit) { near = null; const s = this.shoal.spot(hit.w, [hit.x, hit.z], 5); if (s) hit.goal = s; hit.wait = 0; hit.fright = 1.2; this.audio.splash(.3); }
         }
         this.next = near; if (!near) this.lure = rand(1, 2) * this.bait.wait; }
@@ -190,12 +190,12 @@ export class Fishing {
   show(dt) {
     const F = this.fish, f = this.catch, t = this.t, u = F.userData, k = f.sp.reveal, pop = 1 + .35 * Math.max(0, 1 - t * 2.6) * Math.sin(t * 16); this.hold(this.b2); F.position.copy(this.b2); F.position.y += Math.sin(t * 2.2) * .05; F.rotation.set(0, Math.sin(t * 1.1) * .32, Math.sin(t * 2.6) * .06);
     let scale = this.big(f) * pop, wag = .1, tempo = 5; const once = (n, at, fn) => { if (this.cue === n && t > at) { this.cue++; fn(); } };
-    if (k === 'inflate') { once(0, .55, () => this.audio.inflate()); once(1, 1.05, () => this.fx.sparkle(F.position.x, F.position.y, F.position.z + .4, 14, [0xfff6dd, 0xffd95e], 3)); const q = clamp((t - .55) / .5, 0, 1), e = q < 1 ? q * q * (3 - 2 * q) : 1 + Math.sin((t - 1.05) * 13) * .1 * Math.exp(-(t - 1.05) * 3); u.puff(e); F.position.y += e * .22; scale *= 1 + e * .3; tempo = 14; wag = .05; F.rotation.z += Math.sin(t * 5) * .08 * e; }
+    if (k === 'inflate') { once(0, .55, () => this.audio.inflate()); once(1, 1.05, () => this.fx.sparkle(F.position.x, F.position.y, F.position.z + .4, 14, [0xfff6dd, 0xe9cf8e], 3)); const q = clamp((t - .55) / .5, 0, 1), e = q < 1 ? q * q * (3 - 2 * q) : 1 + Math.sin((t - 1.05) * 13) * .1 * Math.exp(-(t - 1.05) * 3); u.puff(e); F.position.y += e * .22; scale *= 1 + e * .3; tempo = 14; wag = .05; F.rotation.z += Math.sin(t * 5) * .08 * e; }
     if (k === 'chomp') { once(0, .6, () => this.audio.chomp()); const q = t > .6 && t < 1.1 ? Math.abs(Math.sin((t - .6) * 19)) : 0; F.position.x -= q * .3; F.rotation.z += q * .22; wag = .2; tempo = 16; }
     if (k === 'gleam') { once(0, .5, () => this.fx.sparkle(F.position.x - .5, F.position.y, F.position.z + .3, 10, [0xffffff], 2)); once(1, .85, () => this.fx.sparkle(F.position.x + .4, F.position.y, F.position.z + .3, 12, [0xffffff, 0xfff1b8], 2)); F.rotation.y = lerp(1.3, 0, smooth(0, .9, t)) + Math.sin(t * 1.1) * .25; }
     if (k === 'chameleon') { u.hue(new THREE.Color().setHSL(.07 + .5 * (.5 + .5 * Math.sin(t * 1.7)), .55 * smooth(.4, 1, t), .82)); u.blink(t % 1.7 < .14 ? .1 : 1); wag = .16; F.rotation.x = Math.sin(t * 5) * .12; }
     if (k === 'flourish') { F.rotation.y = smooth(.4, 1.3, t) * Math.PI * 2 + Math.sin(t * 1.1) * .25; once(0, .5, () => this.fx.sparkle(F.position.x, F.position.y, F.position.z, 14, [0x6fc3ee, 0xffffff], 3)); }
-    F.scale.setScalar(scale); u.swim(t * tempo, wag); const r = this.rays; r.visible = true; r.position.copy(F.position); r.position.addScaledVector(this.side3.subVectors(F.position, this.camera.position).normalize(), .9); r.quaternion.copy(this.camera.quaternion); r.scale.setScalar(7.5 * smooth(0, .35, t)); r.material.uniforms.t.value = t; r.material.uniforms.k.value = .85; r.material.uniforms.c.value.set([0, 0xbdf0d2, 0xa9dcff, 0xffcf7d, 0xffb3dc][f.sp.rarity]);
+    F.scale.setScalar(scale); u.swim(t * tempo, wag); const r = this.rays; r.visible = true; r.position.copy(F.position); r.position.addScaledVector(this.side3.subVectors(F.position, this.camera.position).normalize(), .9); r.quaternion.copy(this.camera.quaternion); r.scale.setScalar(7.5 * smooth(0, .35, t)); r.material.uniforms.t.value = t; r.material.uniforms.k.value = .85; r.material.uniforms.c.value.set([0, 0xc9dccb, 0xb4d0e0, 0xe9c98c, 0xd9b3cf][f.sp.rarity]);
   }
   drawLine() {
     const p = this.lineGeo.attributes.position, A = this.tip, B = this.end, cam = this.camera.position, d = A.distanceTo(B), q = this.c, u = this.b2, tn = this.state === 'reel' ? this.tension : 0, floor = (this.state === 'idle' ? -9 : level(B.x, B.z)) + .06;

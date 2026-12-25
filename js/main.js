@@ -3,6 +3,7 @@ import { DIFFICULTY, CONTROLS } from './config.js';
 import { LOOKS } from './data/characters.js';
 import { SHORE } from './data/biomes.js';
 import { World } from './world.js';
+import { grade } from './grade.js';
 import { Character } from './character.js';
 import { Shoal } from './shoal.js';
 import { Fishing } from './fishing.js';
@@ -29,7 +30,7 @@ import { hitGround, findCast, route, surface, height, level, platformAt, shoreZ,
 
 const $ = s => document.querySelector(s), canvas = $('#view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+grade(renderer); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 1, 90);
 const world = new World(scene), player = new Character(scene), fx = new Fx(scene), audio = new Audio(), ui = new Ui(audio), input = new Input(canvas);
 const shoal = new Shoal(scene, fx), critters = new Critters(scene, fx, audio), sky = new Sky(scene, world, fx, shoal), boat = new Boat(scene, fx, audio), sea = new SeaLife(scene, { shoal, fx, audio, critters, sky });
@@ -73,7 +74,7 @@ function leave() { fishing.cancel(); balloons.trip = null; save.time = sky.t; if
 const keepers = { shore: new Keeper(scene), river: new Keeper(scene, 'river') }; let keeper = keepers.shore; // whoever is nearer
 const pics = new Pictures(renderer, id => fishing.model(id), () => draw());
 const closed = () => { input.enabled = playing; ui.purse(save); document.body.classList.remove('panel'); still = 0; };
-const book = new Book({ audio, ui, pics, onClose: closed, onSwitch: leave }), shop = new Shop({ audio, ui, pics, keeper, onClose: closed, onGear: () => { fishing.equip(); boat.equip(save.gear('boat')); }, onSold: () => fx.sparkle(keeper.at.x, keeper.at.y + 1.6, keeper.at.z + .6, 26, [0xffcf45, 0xfff2b0], 3.4) });
+const book = new Book({ audio, ui, pics, onClose: closed, onSwitch: leave }), shop = new Shop({ audio, ui, pics, keeper, onClose: closed, onGear: () => { fishing.equip(); boat.equip(save.gear('boat')); }, onSold: () => fx.sparkle(keeper.at.x, keeper.at.y + 1.6, keeper.at.z + .6, 26, [0xdcb56a, 0xf6e6bd], 3.4) });
 const start = new Start({ audio, onPlay: play }), free = () => playing && !balloons.trip && !book.open && !shop.open && !['reel', 'bite', 'land', 'show'].includes(fishing.state);
 function panel(p) { fishing.cancel(); input.reset(); input.enabled = false; goTo = null; document.body.classList.add('panel'); p.show(save); }
 const toShop = () => Math.hypot(player.pos.x - keeper.stand.x, player.pos.z - keeper.stand.z), begin = mode => { const s = new Save(1); s.mode = mode; play(s); };

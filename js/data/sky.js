@@ -4,15 +4,15 @@ export const DAY = {
   phases: [['dawn', 0], ['day', .12], ['dusk', .5], ['night', .65]],
   //  t, sun color, sun power, sky, bounce, fill, haze, tint on the water, lights on (0..1)
   keys: [
-    [0, 0xffb48a, 1.9, 0xc9b6e8, 0xe6ab96, 1.55, 0xf3c9c2, [1.02, .84, .92], .35],
-    [.07, 0xffcf98, 2.6, 0xc4d2f4, 0xe9b98d, 1.8, 0xd9dbdd, [1.03, .95, .96], 0],
-    [.14, 0xffdca6, 2.9, 0xb4d8fa, 0xe9bd8d, 1.9, 0xbfe0e2, [1, 1, 1], 0],
-    [.44, 0xffdca6, 2.9, 0xb4d8fa, 0xe9bd8d, 1.9, 0xbfe0e2, [1, 1, 1], 0],
-    [.54, 0xffae5e, 2.9, 0xd9b4cf, 0xeb9f70, 1.55, 0xf6c08e, [1.14, .86, .78], .25],
-    [.61, 0xff7f6b, 1.7, 0xa88fd0, 0xb9768c, 1.35, 0xc78da8, [.86, .62, .85], .8],
-    [.68, 0x9db8ff, 1.05, 0x5f78c4, 0x4a4f86, 1.25, 0x34487e, [.36, .47, .74], 1],
-    [.93, 0x9db8ff, 1.05, 0x5f78c4, 0x4a4f86, 1.25, 0x34487e, [.36, .47, .74], 1],
-    [1, 0xffb48a, 1.9, 0xc9b6e8, 0xe6ab96, 1.55, 0xf3c9c2, [1.02, .84, .92], .35],
+    [0, 0xffc3a2, 1.9, 0xbcb6dc, 0xd6a89a, 1.5, 0xe3c4bd, [1, .86, .92], .35],
+    [.07, 0xffd9b0, 2.7, 0xbfcfe8, 0xdcb99a, 1.7, 0xd0d6d6, [1.02, .95, .96], 0],
+    [.14, 0xffe4c0, 3, 0xb4d3ec, 0xd8bd9c, 1.8, 0xb9d2d5, [1, 1, 1], 0],
+    [.44, 0xffe4c0, 3, 0xb4d3ec, 0xd8bd9c, 1.8, 0xb9d2d5, [1, 1, 1], 0],
+    [.54, 0xffc489, 2.9, 0xb9aecb, 0xd4a07f, 1.5, 0xe6bd97, [1.08, .88, .82], .25],
+    [.61, 0xff9d82, 1.7, 0x8f8cc0, 0xa07a88, 1.3, 0xb08a9f, [.82, .65, .82], .8],
+    [.68, 0x9fb9f2, 1.25, 0x647cbc, 0x505a86, 1.5, 0x2c4066, [.36, .47, .68], 1],
+    [.93, 0x9fb9f2, 1.25, 0x647cbc, 0x505a86, 1.5, 0x2c4066, [.36, .47, .68], 1],
+    [1, 0xffc3a2, 1.9, 0xbcb6dc, 0xd6a89a, 1.5, 0xe3c4bd, [1, .86, .92], .35],
   ],
 };
 // How long each kind of weather lasts, in seconds, and how often it is picked.

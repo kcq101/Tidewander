@@ -8,10 +8,10 @@
 // active: how likely it is at dawn, day, dusk and night, and in rain (1 = normal).
 // body:  outline as [position from nose 0..1, half-height]; thick is width / height.
 export const RARITY = {
-  1: { name: 'Common', color: '#5fae8b' },
-  2: { name: 'Uncommon', color: '#3f93c9' },
-  3: { name: 'Rare', color: '#e58a2e' },
-  4: { name: 'Legendary', color: '#c9569b' },
+  1: { name: 'Common', color: '#6f9a84' },
+  2: { name: 'Uncommon', color: '#5489a8' },
+  3: { name: 'Rare', color: '#c28a3a' },
+  4: { name: 'Legendary', color: '#a0668c' },
 };
 
 export const FISH = {

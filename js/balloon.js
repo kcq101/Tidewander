@@ -6,9 +6,9 @@ import { U, box, cyl, ball, merge, tint, smooth, lerp, thin } from './util.js';
 const UP = 1.5, DOWN = 1.7, HIGH = 9, FLOOR = .3;
 
 function shapes() {
-  const colors = [0xe8593f, 0xffd34d, 0xfff6e2, 0x3fa7a0], L = [], n = 12;
+  const colors = [0xa84836, 0xd6b05c, 0xf1eadc, 0x3fa7a0], L = [], n = 12;
   for (let i = 0; i < n; i++) L.push(tint(new THREE.SphereGeometry(1.75, 2, 12, i / n * 6.2832, 6.2832 / n, 0, 2.35), colors[i % 4], { at: [0, 4.7, 0], scale: [1, 1.12, 1], shade: .1 }));
-  L.push(cyl(1.27, .5, .85, 0xe8593f, { at: [0, 2.92, 0], shade: .2 }, 12), cyl(.5, .5, .1, 0x7a4a2a, { at: [0, 2.48, 0] }, 12));
+  L.push(cyl(1.27, .5, .85, 0xa84836, { at: [0, 2.92, 0], shade: .2 }, 12), cyl(.5, .5, .1, 0x7a4a2a, { at: [0, 2.48, 0] }, 12));
   for (const x of [-1, 1]) for (const z of [-1, 1]) L.push(cyl(.018, .018, 1.75, 0x6b4a34, { at: [x * .5, 1.66, z * .5], rot: [z * -.08, 0, x * .08] }, 4));
   for (const [w, d, x, z] of [[1.4, .12, 0, .64], [1.4, .12, 0, -.64], [.12, 1.4, .64, 0], [.12, 1.4, -.64, 0]]) L.push(box(w, .72, d, 0xc08f5a, { at: [x, .5, z], shade: .25 }), box(w + .06, .1, d + .06, 0x8c5f38, { at: [x, .86, z], shade: 0 }), box(w + .02, .05, d + .02, 0x9c744c, { at: [x, .45, z], shade: 0 }));
   L.push(box(1.3, .1, 1.3, 0x9c744c, { at: [0, .16, 0] }), ...[-1, 1].map(s => ball(.17, 0xe3cfa4, { at: [s * .78, .5, .35], scale: [.8, 1.3, .8] }, 8))); return merge(L);
