@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DIFFICULTY, CONTROLS } from './config.js';
+import { LOOKS } from './data/characters.js';
 import { SHORE } from './data/biomes.js';
 import { World } from './world.js';
 import { Character } from './character.js';
@@ -29,6 +30,11 @@ const store = { get: k => { try { return localStorage.getItem('tidewander.' + k)
 function setMode(m, tell) { fishing.mode = m; ui.mode(m); store.set('mode', m); if (tell) ui.toast(m, m === 'easy' ? 'Easy' : 'Angler'); }
 setMode(DIFFICULTY[store.get('mode')] ? store.get('mode') : 'easy');
 if (store.get('sound') === 'off') { audio.on = false; document.body.classList.add('mute'); }
+
+// Who you play as: arrows either side of the character on the start screen, no reading needed.
+if (LOOKS[store.get('look')]) player.wear(store.get('look'));
+function swapLook(by) { const ids = Object.keys(LOOKS); player.wear(ids[(ids.indexOf(player.look) + by + ids.length) % ids.length]); player.perform('twirl'); store.set('look', player.look); audio.unlock(); audio.tap(); }
+$('#prevLook').onclick = () => swapLook(-1); $('#nextLook').onclick = () => swapLook(1);
 
 // ---- controls
 let playing = false, goTo = null, walked = 0, learned = { tap: false, holds: 0 };
@@ -144,8 +150,9 @@ const s0 = () => fishing.state === 'idle' && !aiming && player.speed < .3 && nea
 // The rod leans toward the thumb as seen on screen, whichever way the angler is facing.
 const leanSide = () => { const x = fishing.leanX || 0, y = fishing.leanY || 0, c = Math.cos(view.now), s = Math.sin(view.now), wx = x * c + y * s, wz = -x * s + y * c, h = player.heading; return -(wx * Math.cos(h) - wz * Math.sin(h)); };
 function step(dt) {
-  U.time.value += dt; walk(dt); player.update(dt); U.player.value.copy(player.pos);
+  U.time.value += dt; walk(dt); player.notice(fishing, view.now, playing ? shoal.nearest(player.pos.x, player.pos.z, 9) : null); player.update(dt); U.player.value.copy(player.pos);
   const lean = fishing.state === 'reel' && rules().twoThumb ? input.stick('lean') : null; player.side = fishing.state === 'reel' && rules().twoThumb ? leanSide() : 0; fishing.update(dt, input.reeling && playing, lean, view.now); shoal.update(dt); critters.update(dt); fx.update(dt); world.update(player.pos); aim(dt);
+  if (!playing) { const s = screen(player.pos.x, player.pos.y + 1, player.pos.z); $('#swap').style.transform = `translate(${clamp(s.x, 118, size.w - 118)}px, ${s.y}px)`; }
   const e = fishing.end; ui.place(screen(player.pos.x, player.pos.y + 1, player.pos.z), screen(e.x, e.y + .7, e.z)); ui.stick(input.finger('walk')?.drag ? input.finger('walk') : null); ui.pads(fishing.state === 'reel' && rules().twoThumb ? ui.reeling : null, CONTROLS.walkSide, fishing.landed || 0); ui.ring(playing && rules().split && s0() ? screen(player.pos.x, player.pos.y + .9, player.pos.z) : null); hints(dt);
   audio.update(U.time.value, Math.max(0, player.pos.z - shoreZ(player.pos.x)), smooth(8, 20, player.pos.z));
   if (input.reeling && fishing.state === 'reel' && !step.was) learned.holds++; step.was = input.reeling && fishing.state === 'reel';

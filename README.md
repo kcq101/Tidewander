@@ -15,6 +15,7 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 | Title, walking speed, difficulty, which thumb does what | `js/config.js` |
 | Fish: size, rarity, fight, colors, shape | `js/data/fish.js` |
 | Where fish live, plants, props, colors of the bay | `js/data/biomes.js` |
+| Who you play as: shapes and colors of the otter, duckling and frog | `js/data/characters.js` |
 | Rods and bobbers | `js/data/gear.js` |
 
 **Use a Meshy character:** export a `.glb` (ideally rigged, with idle and walk animations), put it in `assets/`, and set `CHARACTER.model` in `js/config.js`. It is scaled and placed for you. If it faces the wrong way, change `turn`.
