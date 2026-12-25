@@ -57,6 +57,15 @@ export class Hero {
     H.parent.getWorldQuaternion(q).invert(); H.quaternion.copy(q.multiply(this.t2)); H.updateWorldMatrix(false, true);
   }
   t2 = Q();
+  // Hold something up between both hands: palms facing each other, fingers up.
+  cup(side, k) {
+    if (k < .01) return; const N = side === 'L' ? 'Left' : 'Right', s = side === 'L' ? 1 : -1, H = this.bones[N + 'Hand'], F = this.bones[N + 'ForeArm'];
+    y.set(-s * .08, 1, .1).normalize(); z.set(-s, 0, 0).addScaledVector(y, -y.x * -s).normalize(); x.crossVectors(y, z); M.makeBasis(x, y, z); this.t2.setFromRotationMatrix(M).premultiply(this.facing);
+    // the forearm takes half of the twist, so the wrist doesn't wring
+    H.getWorldPosition(b); F.getWorldPosition(c); n.subVectors(b, c).normalize(); H.getWorldQuaternion(q).invert().premultiply(this.t2); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+    this.turn(F, this.t1.setFromAxisAngle(n, Math.atan2(q.x * n.x + q.y * n.y + q.z * n.z, q.w) * k));
+    H.getWorldQuaternion(q).slerp(this.t2, k); r.copy(q); H.parent.getWorldQuaternion(q).invert(); H.quaternion.copy(q.multiply(r)); H.updateWorldMatrix(false, true);
+  }
   bend(o, rx, ry, rz = 0) { if (!o) return; this.turn(o, this.t1.setFromEuler(this.eul.set(rx, ry, rz)).premultiply(this.facing).multiply(this.t2.copy(this.facing).invert())); }
 
   update(dt, P, w) {
@@ -76,7 +85,7 @@ export class Hero {
     if (p === 'wait') { grip = [-.08, 1.04, .28]; rod = 1 + Math.sin(t * 1.3) * .02; tilt = 0; left = 1; fist = .8; hx = .12; hy = Math.sin(t * .5) * .12; lean = .04; }
     if (p === 'reel') { grip = [-.08, 1.08 + P.bend * .07, .29 - P.bend * .06]; rod = .62 - P.bend * .3; tilt = 0; left = 1; fist = .9; rock = -.07 - P.bend * .16; lean = .1; rz = Math.sin(t * 5) * .03 * P.bend; hx = .05; sink = -.05 * P.bend; }
     if (p === 'aim') { const k = P.draw || 0; grip = [-.26, 1.2 + k * .28, .24 - k * .26]; rod = -.55 - k * .75; tilt = .2; lean = -.04 - k * .12; left = 1; L = [.32, 1.12, .32]; hx = .08; }
-    if (p === 'show') { const b = Math.sin(pt * 3.2); left = 1; L = [.25, 1.93, .16]; fist = .15; hop = Math.sin(clamp(pt * 2.6, 0, 1) * Math.PI) * .14; hx = -.22; rz = b * .025; }
+    if (p === 'show') { const b = Math.sin(pt * 3.2); left = 1; L = [.38, 1.95, .26]; fist = .15; hop = Math.sin(clamp(pt * 2.6, 0, 1) * Math.PI) * .14; hx = -.22; rz = b * .025; }
     if (p === 'shrug') { left = smooth(0, .2, pt) * smooth(1, .75, pt); L = [.48, 1.12, .3]; fist = 0; hy = Math.sin(pt * 9) * .35 * (1 - pt); hx = .15; }
     if (P.startleT < .5 && (p === 'wait' || p === 'reel')) { const k = Math.sin(P.startleT * 2 * Math.PI); rod -= .5 * k; rock = -.1 * k; hop = .05 * k; }
 
@@ -99,14 +108,14 @@ export class Hero {
       this.aim(U, K, this.dir.set(...(ground ? [s * .3, .42 + sway, .85] : [s * .22, .02, 1])).normalize().applyQuaternion(this.facing), this.w.sit); this.aim(K, F, this.dir.set(...(ground ? [s * -.02, -.72, .62] : [0, -1, .22])).normalize().applyQuaternion(this.facing), this.w.sit); this.aim(F, B[N + 'ToeBase'], this.dir.set(s * .15, -.25, 1).normalize().applyQuaternion(this.facing), this.w.sit);
     }
     P.rod.updateWorldMatrix(true, true);
-    if (p === 'show') { this.reach('R', W(this.wrist.set(-.25, 1.93, .16)), 1); this.fist('R', .15); }
+    if (p === 'show') { this.reach('R', W(this.wrist.set(-.38, 1.95, .26)), 1); this.cup('R', smooth(0, .18, pt)); this.fist('R', .15); }
     else { // the wrist sits a palm's width behind the handle
       this.reach('R', P.rod.localToWorld(this.wrist.set(-.035, -.06, -.115)), 1); this.hold(P.rod); this.fist('R', 1);
     }
     const reel = p === 'wait' || p === 'reel';
     if (reel) { const s = p === 'reel' ? (P.crank = (P.crank || 0) + dt * (P.reeling ? 15 : 1)) : .6; P.rod.localToWorld(this.wrist.set(.15, .13 + Math.sin(s) * .045, .02 + Math.cos(s) * .045)); this.handL.lerp(P.body.worldToLocal(this.wrist), 1 - Math.exp(-22 * dt)); }
     else if (L) this.handL.lerp(this.wrist.set(...L), 1 - Math.exp(-16 * dt));
-    if (this.w.L > .01) this.reach('L', W(this.wrist.copy(this.handL)), this.w.L);
+    if (this.w.L > .01) this.reach('L', W(this.wrist.copy(this.handL)), this.w.L); if (p === 'show') this.cup('L', smooth(0, .18, pt));
     this.fist('L', fist);
   }
 }
