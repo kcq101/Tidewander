@@ -1,0 +1,112 @@
+// The angler from a 3D file: a rigged .glb with Mixamo bone names and idle, walk and run clips.
+// The clips move the legs. Everything to do with fishing is posed here, by reaching the hands to the rod.
+import * as THREE from 'three';
+import { CHARACTER } from './config.js';
+import { clamp, damp, lerp, smooth } from './util.js';
+
+const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+const a = V(), b = V(), c = V(), d = V(), n = V(), x = V(), y = V(), z = V(), q = Q(), r = Q(), ID = Q(), M = new THREE.Matrix4();
+const UP = new THREE.Vector3(0, 1, 0), ELBOW = { L: [.55, -.75, -.35], R: [-.55, -.75, -.35] };
+// What it does when left alone: name -> seconds.
+export const HERO_ANTICS = { wave: 2.4, scan: 3.4, stretch: 2.8 };
+
+export class Hero {
+  static async load(url) {
+    const { GLTFLoader } = await import('../vendor/loaders/GLTFLoader.js');
+    return new Hero(await new GLTFLoader().loadAsync(url));
+  }
+  constructor(g) {
+    const m = this.group = g.scene, box = new THREE.Box3().setFromObject(m), s = 2 / (box.max.y - box.min.y); // two units tall here; Character scales the whole body, rod and all
+    m.scale.setScalar(s); m.position.y = -box.min.y * s; m.rotation.y = CHARACTER.turn; this.bones = {};
+    m.traverse(o => {
+      if (o.isBone) this.bones[o.name.replace(/^mixamorig[:_]?/, '')] = o;
+      if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = new THREE.MeshLambertMaterial({ map: o.material.map, color: o.material.color }); }
+    });
+    this.mixer = new THREE.AnimationMixer(m); this.clips = {};
+    for (const k of ['idle', 'walk', 'run']) { const f = g.animations.find(q => q.name.toLowerCase().includes(k)); if (f) this.clips[k] = this.mixer.clipAction(f).play(); }
+    const B = this.bones; this.rigged = !!(B.RightArm && B.RightForeArm && B.RightHand && B.LeftArm && B.LeftForeArm && B.LeftHand);
+    this.fingers = { L: this.curls('Left'), R: this.curls('Right') };
+    this.w = { L: 0, sit: 0 }; this.grip = new THREE.Vector3(-.24, 1.18, .25); this.handL = new THREE.Vector3(.3, 1, .1); this.lean = 0; this.look = { x: 0, y: 0 };
+  }
+  curls(side) {
+    const hand = this.bones[side + 'Hand'], out = []; if (!hand) return out;
+    for (const f of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) for (let i = 1, turn = Q(); i < 4; i++) {
+      const o = this.bones[`${side}Hand${f}${i}`]; if (!o) continue; turn.multiply(o.quaternion);
+      out.push({ o, rest: o.quaternion.clone(), axis: new THREE.Vector3(1, 0, 0).applyQuaternion(turn.clone().invert()), k: f === 'Thumb' ? .35 : i === 1 ? 1.15 : 1.3 });
+    }
+    return out;
+  }
+  fist(side, k) { if (this['f' + side] === k) return; this['f' + side] = k; for (const f of this.fingers[side]) f.o.quaternion.copy(f.rest).multiply(q.setFromAxisAngle(f.axis, f.k * k)); }
+
+  // Turn a bone by a world-space rotation, all the way or part of it.
+  turn(o, rot, k = 1) { o.getWorldQuaternion(q); r.copy(ID).slerp(rot, k).multiply(q); o.parent.getWorldQuaternion(q).invert(); o.quaternion.copy(q.multiply(r)); o.updateWorldMatrix(false, true); }
+  aim(o, child, dir, k) { o.getWorldPosition(x); child.getWorldPosition(y).sub(x).normalize(); this.turn(o, this.t1.setFromUnitVectors(y, dir), k); }
+  t1 = Q();
+  // Reach a hand to a world point, bending the elbow toward `pole`.
+  reach(side, to, k) {
+    if (k < .01) return; const B = this.bones, N = side === 'L' ? 'Left' : 'Right', U = B[N + 'Arm'], F = B[N + 'ForeArm'], H = B[N + 'Hand'];
+    U.getWorldPosition(a); F.getWorldPosition(b); H.getWorldPosition(c); const l1 = a.distanceTo(b), l2 = b.distanceTo(c); n.subVectors(to, a); const D = clamp(n.length(), .08, (l1 + l2) * .995); n.normalize();
+    const pole = d.set(...ELBOW[side]).applyQuaternion(this.facing); pole.addScaledVector(n, -pole.dot(n)).normalize();
+    const cos = clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1), sin = Math.sqrt(1 - cos * cos); this.end.copy(a).addScaledVector(n, D);
+    this.dir.copy(n).multiplyScalar(cos).addScaledVector(pole, sin); this.aim(U, F, this.dir, k); F.getWorldPosition(b); this.dir.subVectors(this.end, b).normalize(); this.aim(F, H, this.dir, k);
+  }
+  end = V(); dir = V(); facing = Q(); wrist = V(); eul = new THREE.Euler();
+  // Close the right hand round the rod: thumb up the rod, palm against its side, fingers wrapping the front.
+  hold(rod) {
+    const H = this.bones.RightHand; rod.getWorldQuaternion(q); x.copy(UP).applyQuaternion(q); y.set(-.25, 0, 1).normalize().applyQuaternion(q); z.crossVectors(x, y); M.makeBasis(x, y, z); this.t2.setFromRotationMatrix(M);
+    H.parent.getWorldQuaternion(q).invert(); H.quaternion.copy(q.multiply(this.t2)); H.updateWorldMatrix(false, true);
+  }
+  t2 = Q();
+  bend(o, rx, ry, rz = 0) { if (!o) return; this.turn(o, this.t1.setFromEuler(this.eul.set(rx, ry, rz)).premultiply(this.facing).multiply(this.t2.copy(this.facing).invert())); }
+
+  update(dt, P, w) {
+    const p = P.pose, pt = P.poseT, t = P.t, an = P.antic, at = P.anticT, sailing = p === 'idle' && P.sail > .6, walk = smooth(.05, .3, w), run = smooth(.45, .8, w);
+    // ---- where the rod, the free hand and the body want to be. The rod is carried over the shoulder.
+    let grip = [-.25, 1.2, .24], rod = -.72, tilt = .24, left = 0, L = null, fist = .25, lean = w * .1, hop = 0, rz = 0, sink = 0, sit = 0, hx = 0, hy = 0, rock = 0, fast = 11;
+    if (p === 'idle' && walk < .1 && !an) { if (P.glance) { hy = P.toward(P.glance); hx = .12; } }
+    if (an) {
+      const k = smooth(0, .4, at) * (an === 'sit' ? 1 : smooth(0, .4, HERO_ANTICS[an] - at));
+      if (an === 'wave') { left = k; L = [.5 + Math.sin(at * 9) * .1, 1.78, .16]; hx = -.18 * k; fist = 0; }
+      if (an === 'scan') { left = k; L = [.33, 1.8, .2]; fist = 0; hy = Math.sin(at * 1.7) * .6 * k; hx = -.1 * k; }
+      if (an === 'stretch') { left = k; L = [.22, 1.95, -.08]; lean = -.16 * k; hx = -.25 * k; }
+      if (an === 'sit') { sit = 1; sink = -.76; hy = Math.sin(t * .4) * .35; hx = -.05; left = k; L = [.27, 1.02, .42]; lean = .14; }
+    }
+    if (sailing) { hy = Math.sin(t * .6) * .3; if (!P.helm) { sit = 2; sink = -.42; left = 1; L = [.24, .98, .34]; lean = .05; } else { left = 1; L = [.16, 1.12, .44]; } rock = Math.sin(t * 1.7) * .03; }
+    if (p === 'cast') { const k = smooth(0, .28, pt), f = smooth(.28, .44, pt); grip = [lerp(-.3, -.18, f), lerp(lerp(1.2, 1.46, k), 1.18, f), lerp(lerp(.24, .02, k), .33, f)]; rod = -.6 - k * .7 + f * 2.2; tilt = .2 - f * .15; lean = -.14 * k + .32 * f * smooth(1.1, .5, pt); left = 1; L = [.34, 1.05 + k * .12, .26]; fast = 34; }
+    if (p === 'wait') { grip = [-.08, 1.04, .28]; rod = 1 + Math.sin(t * 1.3) * .02; tilt = 0; left = 1; fist = .8; hx = .12; hy = Math.sin(t * .5) * .12; lean = .04; }
+    if (p === 'reel') { grip = [-.08, 1.08 + P.bend * .07, .29 - P.bend * .06]; rod = .62 - P.bend * .3; tilt = 0; left = 1; fist = .9; rock = -.07 - P.bend * .16; lean = .1; rz = Math.sin(t * 5) * .03 * P.bend; hx = .05; sink = -.05 * P.bend; }
+    if (p === 'aim') { const k = P.draw || 0; grip = [-.26, 1.2 + k * .28, .24 - k * .26]; rod = -.55 - k * .75; tilt = .2; lean = -.04 - k * .12; left = 1; L = [.32, 1.12, .32]; hx = .08; }
+    if (p === 'show') { const b = Math.sin(pt * 3.2); left = 1; L = [.25, 1.93, .16]; fist = .15; hop = Math.sin(clamp(pt * 2.6, 0, 1) * Math.PI) * .14; hx = -.22; rz = b * .025; }
+    if (p === 'shrug') { left = smooth(0, .2, pt) * smooth(1, .75, pt); L = [.48, 1.12, .3]; fist = 0; hy = Math.sin(pt * 9) * .35 * (1 - pt); hx = .15; }
+    if (P.startleT < .5 && (p === 'wait' || p === 'reel')) { const k = Math.sin(P.startleT * 2 * Math.PI); rod -= .5 * k; rock = -.1 * k; hop = .05 * k; }
+
+    // ---- the clips: feet keep time with the footsteps you hear
+    const cyc = P.phase / (Math.PI * 2), A = this.clips; if (A.idle) A.idle.setEffectiveWeight(1 - walk);
+    for (const [k, v] of [['walk', walk * (1 - run)], ['run', walk * run]]) if (A[k]) { const T = A[k].getClip().duration; A[k].setEffectiveWeight(v); A[k].timeScale = 0; A[k].time = ((cyc % 1) + 1) % 1 * T; }
+    this.mixer.update(dt);
+
+    const e = 1 - Math.exp(-fast * dt), G = this.grip; G.x += (grip[0] - G.x) * e; G.y += (grip[1] - G.y) * e; G.z += (grip[2] - G.z) * e;
+    P.rod.position.copy(G); P.rodPitch += (rod - P.rodPitch) * e; this.tilt = lerp(this.tilt ?? tilt, tilt, e); P.rod.rotation.set(P.rodPitch, 0, P.sideNow * .95 + this.tilt); P.rod.visible = p !== 'show';
+    this.lean = lerp(this.lean, lean, e); this.look.x = damp(this.look.x, hx - lean * .6, 8, dt); this.look.y = damp(this.look.y, hy, 6, dt); this.w.L = damp(this.w.L, left, 14, dt);
+    this.w.sit = damp(this.w.sit, sit ? 1 : 0, 9, dt); if (sit) this.seat = sit; this.sink = damp(this.sink || 0, sink, 10, dt); this.rock = damp(this.rock || 0, rock, 10, dt);
+    P.body.rotation.set(this.rock, 0, rz + P.sideNow * .12); P.body.position.y = hop + this.sink; if (!this.rigged) return;
+
+    // ---- bones on top of the clips
+    P.root.updateWorldMatrix(true, true); P.body.getWorldQuaternion(this.facing); const B = this.bones, W = v => P.body.localToWorld(v);
+    this.bend(B.Spine1 || B.Spine, this.lean, 0); if (this.look.x || this.look.y) { this.bend(B.Neck, this.look.x * .4, this.look.y * .4); this.bend(B.Head, this.look.x * .6, this.look.y * .6); }
+    if (this.w.sit > .01) for (const [N, s] of [['Left', 1], ['Right', -1]]) {
+      const ground = this.seat === 1, U = B[N + 'UpLeg'], K = B[N + 'Leg'], F = B[N + 'Foot'], sway = Math.sin(t * 1.1 + s) * .03;
+      this.aim(U, K, this.dir.set(...(ground ? [s * .3, .42 + sway, .85] : [s * .22, .02, 1])).normalize().applyQuaternion(this.facing), this.w.sit); this.aim(K, F, this.dir.set(...(ground ? [s * -.02, -.72, .62] : [0, -1, .22])).normalize().applyQuaternion(this.facing), this.w.sit); this.aim(F, B[N + 'ToeBase'], this.dir.set(s * .15, -.25, 1).normalize().applyQuaternion(this.facing), this.w.sit);
+    }
+    P.rod.updateWorldMatrix(true, true);
+    if (p === 'show') { this.reach('R', W(this.wrist.set(-.25, 1.93, .16)), 1); this.fist('R', .15); }
+    else { // the wrist sits a palm's width behind the handle
+      this.reach('R', P.rod.localToWorld(this.wrist.set(-.035, -.06, -.115)), 1); this.hold(P.rod); this.fist('R', 1);
+    }
+    const reel = p === 'wait' || p === 'reel';
+    if (reel) { const s = p === 'reel' ? (P.crank = (P.crank || 0) + dt * (P.reeling ? 15 : 1)) : .6; P.rod.localToWorld(this.wrist.set(.15, .13 + Math.sin(s) * .045, .02 + Math.cos(s) * .045)); this.handL.lerp(P.body.worldToLocal(this.wrist), 1 - Math.exp(-22 * dt)); }
+    else if (L) this.handL.lerp(this.wrist.set(...L), 1 - Math.exp(-16 * dt));
+    if (this.w.L > .01) this.reach('L', W(this.wrist.copy(this.handL)), this.w.L);
+    this.fist('L', fist);
+  }
+}

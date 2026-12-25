@@ -1,9 +1,10 @@
 // The angler: walking, and all the little performances. Shapes live in data/characters.js.
-// Set CHARACTER.look in config.js to pick one, or CHARACTER.model to swap in a .glb.
+// The 'angler' look is a 3D file (CHARACTER.model in config.js), posed in hero.js.
 import * as THREE from 'three';
 import { CHARACTER, MOVE } from './config.js';
 import { RODS } from './data/gear.js';
 import { LOOKS, face } from './data/characters.js';
+import { Hero, HERO_ANTICS } from './hero.js';
 import { cyl, box, merge, damp, angleTo, clamp, rand, smooth } from './util.js';
 import { canStand, surface, level } from './terrain.js';
 
@@ -21,14 +22,13 @@ export class Character {
     this.still = 2; this.antic = null; this.anticT = 0; this.nextAntic = 2.6; this.blinkT = 1.5; this.startleT = 9; this.camYaw = 0; this.glance = null; this.joy = 1; this.sail = 0;
     this.sway = { x: 0, v: 0 }; this.lift = { x: 0, v: 0 }; this.squash = { x: 0, v: 0 };
     this.body = new THREE.Group(); this.root.add(this.body);
-    this.wear(CHARACTER.look); this.buildRod();
-    if (CHARACTER.model) this.loadModel(CHARACTER.model);
+    this.sideNow = 0; this.buildRod(); this.wear(CHARACTER.look); this.ready = this.loadModel();
   }
   // Change into another look at any time: player.wear('frog')
   wear(id) {
-    this.look = LOOKS[id] ? id : Object.keys(LOOKS)[0]; const L = LOOKS[this.look].build(this.coat ?? LOOKS[this.look].coat), F = face(L);
+    this.look = LOOKS[id] ? id : CHARACTER.look; const K = LOOKS[this.look].build ? LOOKS[this.look] : LOOKS.otter, L = K.build(this.coat ?? K.coat), F = face(L);
     if (this.puppet) { this.body.remove(this.puppet); this.puppet.traverse(o => o.geometry?.dispose()); }
-    const b = this.puppet = new THREE.Group(); b.visible = !this.model; this.body.add(b);
+    const b = this.puppet = new THREE.Group(); b.visible = !this.heroic; if (this.hero) this.hero.group.visible = this.heroic; this.rod.visible = !this.heroic || !!this.hero; this.body.scale.setScalar(this.heroic ? CHARACTER.height / 2 : 1); this.rod.scale.set(this.heroic ? .72 : 1, 1, this.heroic ? .72 : 1); if (!this.heroic) this.rod.position.set(.5, .82, .24); this.body.add(b);
     this.torso = part(L.torso, b); this.head = new THREE.Group(); this.head.position.y = NECK; b.add(this.head); part(L.head, this.head);
     this.flop = L.flop ? part(L.flop.shapes, this.head, L.flop.at) : null; this.tail = L.tail ? part(L.tail.shapes, b, L.tail.at) : null;
     this.eyes = part(F.open, this.head, [0, L.eyes.y, 0], false); this.happy = part(F.happy, this.head, [0, L.eyes.y, 0], false);
@@ -44,23 +44,18 @@ export class Character {
     for (let i = 0; i < 6; i++) { const j = new THREE.Group(); j.position.y = i ? .42 : .2; p.add(j); part([cyl(.04 - i * .0045, .045 - i * .0045, .44, col, { at: [0, .21, 0], shade: 0 }, 6), cyl(.05 - i * .004, .05 - i * .004, .03, 0xe9674c, { at: [0, .4, 0], shade: 0 }, 6)], j); this.joints.push(j); p = j; }
     this.tip = new THREE.Object3D(); this.tip.position.y = .43; p.add(this.tip);
   }
-  async loadModel(url) {
-    try {
-      const { GLTFLoader } = await import('../vendor/loaders/GLTFLoader.js');
-      const g = await new GLTFLoader().loadAsync(url), m = g.scene, b = new THREE.Box3().setFromObject(m), s = CHARACTER.height / (b.max.y - b.min.y);
-      m.scale.setScalar(s); m.position.y = -b.min.y * s; m.rotation.y = CHARACTER.turn; m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-      this.puppet.visible = false; this.body.add(m); this.model = m; this.antic = null;
-      if (g.animations.length) {
-        this.mixer = new THREE.AnimationMixer(m); const find = n => g.animations.find(a => a.name.toLowerCase().includes(n));
-        this.clips = { idle: find(CHARACTER.clips.idle), walk: find(CHARACTER.clips.walk) || g.animations[0] };
-        for (const k in this.clips) if (this.clips[k]) { this.clips[k] = this.mixer.clipAction(this.clips[k]); this.clips[k].play().setEffectiveWeight(0); }
-      }
-    } catch (e) { console.warn('Character model did not load, keeping the built-in one.', e); }
+  // The 3D file. Until it arrives nobody is shown; if it can't be read, a built-in look steps in.
+  async loadModel() {
+    try { this.hero = await Hero.load(CHARACTER.model); this.body.add(this.hero.group); }
+    catch (e) { console.warn('Character model did not load, using a built-in one.', e); this.broken = true; }
+    this.wear(this.look);
   }
+  get heroic() { return this.look === 'angler' && !this.broken; }
+  toward(at) { return clamp(angleTo(this.heading, Math.atan2(at.x - this.pos.x, at.z - this.pos.z)), -1, 1); }
   // Dye the outfit, e.g. one color per save slot. null goes back to the look's own color.
   setColor(hex) { if (hex !== this.coat) { this.coat = hex; this.wear(this.look); } }
   setPose(p) { if (p !== this.pose) { this.pose = p; this.poseT = 0; this.rest(); } }
-  perform(antic) { this.still = Math.max(this.still, .1); this.antic = antic; this.anticT = 0; }
+  perform(antic) { if (this.heroic && !HERO_ANTICS[antic] && antic !== 'sit') antic = 'wave'; this.still = Math.max(this.still, .1); this.antic = antic; this.anticT = 0; }
   rest() { this.still = 0; this.antic = null; this.nextAntic = rand(3.5, 6); }
   // What is going on around it: the fishing, which way the camera faces, and something worth looking at.
   notice(fishing, camYaw, glance) {
@@ -85,12 +80,12 @@ export class Character {
     const p = this.pose, pt = this.poseT, t = this.t, w = clamp(this.speed / MOVE.speed, 0, 1);
 
     // Left alone it looks for something to do: first a wave, then other antics, and after a while it sits down.
-    const sailing = p === 'idle' && this.sail > .6; // under way in the boat: sit down and watch the bow
+    const play = this.heroic ? HERO_ANTICS : ANTICS, sailing = p === 'idle' && this.sail > .6; // under way in the boat: sit down and watch the bow
     if (p !== 'idle' || w > .05 || sailing) { if (this.still) this.rest(); }
     else {
       this.still += dt; this.anticT += dt; const sitting = this.antic === 'sit';
-      if (this.antic && !sitting && this.anticT > ANTICS[this.antic]) { this.antic = null; this.nextAntic = this.still + rand(2.5, 5); }
-      if (!this.antic && this.still > this.nextAntic && !this.model) { this.antic = this.still < 8 ? 'wave' : this.still > 24 ? 'sit' : ['stretch', 'twirl', 'dance', 'wave'][Math.floor(rand(4))]; this.anticT = 0; }
+      if (this.antic && !sitting && this.anticT > play[this.antic]) { this.antic = null; this.nextAntic = this.still + rand(2.5, 5); }
+      if (!this.antic && this.still > this.nextAntic ) { this.antic = this.still < 8 ? 'wave' : this.still > 24 ? 'sit' : Object.keys(play)[Math.floor(rand(Object.keys(play).length))]; this.anticT = 0; }
       if (this.antic) this.want = this.camYaw; // play to the audience
     }
     const a = this.antic, at = this.anticT, last = this.heading;
@@ -98,6 +93,8 @@ export class Character {
     this.pos.y = damp(this.pos.y, surface(this.pos.x, this.pos.z), 16, dt);
     const was = Math.floor(this.phase / Math.PI); this.phase += dt * (6 + w * 8.5) * (w > .05 ? 1 : 0);
     const stepped = Math.floor(this.phase / Math.PI) !== was; if (w > .08 && stepped) this.onStep(Math.floor(this.phase / Math.PI) % 2 ? 1 : -1);
+
+    if (this.heroic) { this.sideNow = damp(this.sideNow, p === 'reel' ? this.side || 0 : 0, 12, dt); this.joints.forEach((j, i) => j.rotation.x = this.bend * (.1 + i * .045)); this.hero?.update(dt, this, w); return; }
 
     // Resting and walking: a bouncy waddle.
     const s = Math.sin(this.phase), up = Math.abs(s), breath = Math.sin(t * 2.2);
@@ -142,7 +139,6 @@ export class Character {
     // The face: blinks, happy eyes, open mouth.
     if ((this.blinkT -= dt) < -.13) this.blinkT = Math.random() < .2 ? .12 : rand(1.8, 4.5);
     this.happy.visible = glad; this.eyes.visible = !glad; this.eyes.scale.y = this.blinkT < 0 ? .12 : damp(Math.max(.5, this.eyes.scale.y), wide, 18, dt); this.wow.visible = wow; this.smile.visible = !wow;
-    if (this.mixer) { this.mixer.update(dt); this.clips.walk?.setEffectiveWeight?.(w); this.clips.idle?.setEffectiveWeight?.(1 - w); }
   }
   tipPosition(out) { this.root.updateWorldMatrix(true, true); return this.tip.getWorldPosition(out); }
 }
