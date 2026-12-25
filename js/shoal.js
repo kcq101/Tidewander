@@ -32,9 +32,10 @@ export class Shoal {
     for (const w of SHORE.waters) for (let i = 0; i < w.count; i++) this.add(w, null, 1);
   }
   spot(w, c = w.at, r = w.r) { for (let i = 0; i < 30; i++) { const a = rand(6.28), d = Math.sqrt(Math.random()) * r, x = c[0] + Math.cos(a) * d, z = c[1] + Math.sin(a) * d; if (castable(x, z) && height(x, z) < -.45) return [x, z]; } return null; }
-  add(w, at, alpha = 0, id) {
+  // big: 0 for the usual sizes, more for bigger fish
+  add(w, at, alpha = 0, id, big = 0) {
     id ??= pickWeighted(w.fish); const sp = FISH[id], [lo, hi] = sp.size, p = at || this.spot(w); if (!p) return null;
-    const inches = Math.round(lo + (hi - lo) * Math.pow(Math.random(), 1.9)); // most are modest, a few are whoppers
+    const inches = Math.round(lo + (hi - lo) * Math.pow(Math.random(), 1.9 / (1 + big))); // most are modest, a few are whoppers
     const f = { id, sp, w, inches, len: fishLength(inches), x: p[0], z: p[1], a: rand(6.28), goal: this.spot(w) || p, v: 0, phase: rand(9), alpha: 0, show: alpha, mode: 'roam', wait: rand(3), blip: rand(3, 12) };
     this.list.push(f); return f;
   }
@@ -45,13 +46,15 @@ export class Shoal {
     const nx = f.x + Math.cos(f.a) * f.v * dt, nz = f.z - Math.sin(f.a) * f.v * dt;
     if (height(nx, nz) < -.22) { f.x = nx; f.z = nz; } else if (f.mode === 'roam') { f.goal = f.w.at; f.a += turn * dt; } else { f.a += turn * 1.5 * dt; }
   }
-  nearest(x, z, max) { let b = null, bd = max; for (const f of this.list) { if (f.mode !== 'roam' || f.fright > 0) continue; const d = Math.hypot(f.x - x, f.z - z) - (f.curious || 0); if (d < bd) { bd = d; b = f; } } return b; }
+  // bait: what is on the hook. Fish that like it notice from farther away.
+  nearest(x, z, max, bait) { let b = null, bd = max; for (const f of this.list) { if (f.mode !== 'roam' || f.fright > 0) continue; const d = Math.hypot(f.x - x, f.z - z) - (f.curious || 0) - (bait ? (bait.likes.includes(f.id) ? 4 : 0) + bait.big * 4 * (f.inches - f.sp.size[0]) / (f.sp.size[1] - f.sp.size[0]) : 0); if (d < bd) { bd = d; b = f; } } return b; }
   update(dt) {
     for (const r of [...this.respawn]) if ((r.t -= dt) < 0) { this.respawn.splice(this.respawn.indexOf(r), 1); this.add(r.w, null, 1); }
     let n = 0; const P = U.player.value;
     for (const f of [...this.list]) {
       f.phase += dt * (2.2 + f.v * 5); f.alpha = damp(f.alpha, f.show, 1.6, dt); f.curious = Math.max(0, (f.curious || 0) - dt * .3);
       if (f.mode === 'roam') {
+        if (f.guest && (f.age = (f.age || 0) + dt) > 25) { f.show = 0; if (f.alpha < .03) { this.list.splice(this.list.indexOf(f), 1); continue; } } // visitors move on
         if ((f.wait -= dt) < 0) { const d = Math.hypot(f.goal[0] - f.x, f.goal[1] - f.z); if (d < .8 || Math.random() < dt * .03) { f.goal = this.spot(f.w) || f.goal; if (f.id !== 'bluefish') f.wait = rand(0, 3.5); } }
         this.steer(f, f.goal[0], f.goal[1], f.fright > 0 ? 4.5 : f.wait > 0 ? .12 : f.sp.speed, dt); f.fright = Math.max(0, (f.fright || 0) - dt);
         if ((f.blip -= dt) < 0) { f.blip = rand(5, 14); if (Math.hypot(f.x - P.x, f.z - P.z) < 24) this.fx.ripple(f.x, f.z, rand(.7, 1.2)); }

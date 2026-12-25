@@ -8,6 +8,10 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Angler:** the right thumb walks and the left turns the camera. Press the angler, pull back and let go to cast; land just ahead of a shadow for a quick bite. Tap when the bobber plunges. In the fight, the right thumb reels and the left leans the rod against the way the fish runs. Blue is the fish's strength; red means let go.
 
+**Players:** three save slots, each with an animal badge, kept on the device in the browser's storage. To erase one, tap the eraser on the title screen, then press and hold the slot.
+
+**Shop:** tap the pelican button to walk there. Sell fish for coins; rods, bait and bobbers are bought once and kept. Letting a fish go brings the next bite sooner.
+
 ## Change things
 
 | To change | Edit |
@@ -16,7 +20,9 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 | Fish: size, rarity, fight, colors, shape | `js/data/fish.js` |
 | Where fish live, plants, props, colors of the bay | `js/data/biomes.js` |
 | Who you play as: shapes and colors of the otter, duckling and frog | `js/data/characters.js` |
-| Rods and bobbers | `js/data/gear.js` |
+| Rods, bait and bobbers: prices and what they do | `js/data/gear.js` |
+| What a fish sells for | `coins` in `js/data/fish.js` |
+| Where the shop stands, and place names in the journal | `shop` and `places` in `js/data/biomes.js` |
 
 **Use a Meshy character:** export a `.glb` (ideally rigged, with idle and walk animations), put it in `assets/`, and set `CHARACTER.model` in `js/config.js`. It is scaled and placed for you. If it faces the wrong way, change `turn`.
 

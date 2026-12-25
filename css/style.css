@@ -39,7 +39,7 @@ h1 { font-size: clamp(50px, 15.5vw, 104px); font-weight: 800; line-height: 1; le
 #bite.show b { transform: scale(1); animation: hop .32s ease-in-out infinite alternate; }
 @keyframes hop { to { margin-top: -14px; } }
 
-#swap { position: absolute; left: 0; top: 0; }
+#swap { position: absolute; left: 0; top: 0; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; } #swap.show { opacity: 1; visibility: visible; transition: opacity .25s; } .panel #swap { display: none; }
 #swap button { position: absolute; top: -30px; width: 60px; height: 60px; padding: 13px; border-radius: 50%; background: var(--cream); color: var(--sea); box-shadow: 0 4px 0 rgba(74, 53, 38, .35); } #swap button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(74, 53, 38, .35); }
 #prevLook { right: 50px; } #nextLook { left: 50px; } #prevLook svg { transform: scaleX(-1); } #swap svg { width: 100%; height: 100%; display: block; }
 #ring { position: absolute; left: -44px; top: -44px; width: 88px; height: 88px; border-radius: 50%; border: 4px dashed rgba(255, 246, 226, .75); opacity: 0; transition: opacity .3s; pointer-events: none; } #ring.show { opacity: .75; }
@@ -75,7 +75,6 @@ h1 { font-size: clamp(50px, 15.5vw, 104px); font-weight: 800; line-height: 1; le
 .measure { display: flex; align-items: center; gap: 14px; } #ruler { flex: 1; padding: 6px 8px 12px; border-radius: 12px; background: repeating-linear-gradient(90deg, #b28b58 0 2px, transparent 2px 10%) 8px bottom / calc(100% - 16px) 10px no-repeat, #f1ddb4; }
 .grow { animation: grow .8s .4s backwards ease-out; } .grow svg { display: block; width: 100%; max-height: 74px; fill: var(--r); } @keyframes grow { from { width: 0; } }
 #size { font-size: 44px; font-weight: 800; white-space: nowrap; } #size small { font-size: 21px; }
-#five { display: flex; gap: 8px; margin-top: 13px; padding-top: 12px; border-top: 3px dotted #dcc79c; } #five svg { flex: 1; min-width: 0; fill: #dccdae; } #five .got { fill: var(--c); stroke: var(--ink); stroke-width: 2.5; } #five .now { animation: pop .5s .9s backwards; }
 @keyframes pop { from { transform: scale(0) rotate(-30deg); } 70% { transform: scale(1.35); } }
 #badge { position: absolute; right: 18px; top: -27px; display: none; align-items: center; gap: 6px; padding: 7px 17px 6px 11px; border-radius: 30px; background: #ffcf45; font-size: 23px; font-weight: 800; transform: rotate(4deg); } #badge.show { display: flex; } #badge svg { width: 25px; fill: var(--coral); }
 
