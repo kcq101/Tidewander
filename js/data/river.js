@@ -39,8 +39,8 @@ export const RIVER = {
     { prop: 'signpost', at: [-73.6, 10], turn: .1, block: .3 }, { prop: 'signpost', at: [-37.6, 1.4], turn: -.1, block: .3 },
     { prop: 'bigLog', at: [-104, -26], turn: .7, block: 1.1 }, { prop: 'bigLog', at: [-70.4, -56], turn: 1.9, block: 1.1 }, { prop: 'bigLog', at: [-105, -66], turn: 2.6, block: 1.1 },
   ],
-  // No trees or boulders here, so nothing hides the stall, the balloon or the bridges: [x, z, radius]
-  open: [[-92, 8, 8], [-79.6, 11, 6], [-85, 8, 5], [-69, 6, 6], [-82, -35, 6]],
+  // No trees or boulders here, so nothing hides the stall, the balloon, the bridges or the deer: [x, z, radius]
+  open: [[-103, -20, 2], [-70, -50, 2], [-105, -72, 2], [-50, -1, 2], [-92, 8, 8], [-79.6, 11, 6], [-85, 8, 5], [-69, 6, 6], [-82, -35, 6]],
   scatter: [
     // t = steps from the water's edge, q = how far up the valley wall (below 0 is the flat floor), up = height above the river
     { prop: 'meadowGrass', per: 1.9, where: { t: [1.2, 40], q: [-30, 3], patch: [.3, 1] }, scale: [.7, 1.25] },

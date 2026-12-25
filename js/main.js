@@ -154,7 +154,7 @@ function aim(dt) {
   else if (fishing.state === 'show' || fishing.state === 'land') { wantL.set(P.x, P.y + (tall ? 1.25 : 1.9), P.z); wantE.set(P.x + .4, P.y + 4.1, P.z + (tall ? 7 : 6.6)); k = 4; }
   else {
     const f = Math.sin(player.heading), g = Math.cos(player.heading), v0 = boat.aboard ? boat.speed : player.speed, s = clamp(v0 / 5, 0, 1) * (boat.aboard ? 1 + boat.speed * .13 : 1); wantL.set(P.x + f * 1.1 * s, P.y * lerp(.6, 1, sky.wild) + .7, P.z - 2.9 + g * 1.3 * s); let zoom = boat.aboard ? 1.1 + boat.speed * .016 : 1;
-    const out = aiming && aim3.target; if (fishing.state !== 'idle' && fishing.state !== 'sad' || out) { const e = out || fishing.end, d = Math.hypot(e.x - P.x, e.z - P.z), reel = fishing.state === 'reel'; const q = reel ? .4 : wild ? .58 : .42; // the river is wide and the drift needs room wantL.x += (e.x - P.x) * q; wantL.z += (e.z - P.z) * q + (e.z < P.z ? 2 : 1); zoom = .84 + clamp(d / 12, 0, 1) * .2; k = 2.2; }
+    const out = aiming && aim3.target; if (fishing.state !== 'idle' && fishing.state !== 'sad' || out) { const e = out || fishing.end, d = Math.hypot(e.x - P.x, e.z - P.z), reel = fishing.state === 'reel'; const q = reel ? .4 : wild ? .58 : .42; /* the river is wide and the drift needs room */ wantL.x += (e.x - P.x) * q; wantL.z += (e.z - P.z) * q + (e.z < P.z ? 2 : 1); zoom = .84 + clamp(d / 12, 0, 1) * .2; k = 2.2; }
     wantE.set(wantL.x, wantL.y + 15.1 * D * zoom, wantL.z + 13.2 * D * zoom);
   }
   // turn and tilt around the point of interest
