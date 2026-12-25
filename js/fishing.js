@@ -125,7 +125,7 @@ export class Fishing {
     const P = this.player.pos, f = this.catch; if (this.state !== 'show') return;
     this.toss = { fish: this.fish, t: 0, from: this.fish.position.clone(), to: keep ? V().set(P.x, P.y + 1, P.z - .5) : this.back, s: this.fish.scale.x, keep }; if (keep) this.save.keep(f.id, f.inches); else { this.luck = 1; this.fx.sparkle(this.fish.position.x, this.fish.position.y, this.fish.position.z + .3, 12, [0xe6cd92, 0xffffff], 2.4); } this.onRelease?.(keep);
     this.shoal.remove(f, 14); this.visitor = null; this.rays.visible = false; this.ui.card(null); this.audio.tap(); this.player.setPose('idle'); this.set('idle'); this.fish = null; }
-  hold(out) { const P = this.player.pos; return out.set(P.x, P.y + 2.5 + this.big(this.catch) * .232, P.z + .15); }
+  hold(out) { const P = this.player.pos; return out.set(P.x, P.y + (this.player.heroic ? 2.02 * this.player.body.scale.y : 2.5) + this.big(this.catch) * .232, P.z + .15); }
 
   // hold: the reeling thumb is down. lean: where the other thumb pushes the rod. yaw: which way the camera faces.
   update(dt, hold, lean = null, yaw = 0) {

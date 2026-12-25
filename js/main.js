@@ -48,7 +48,7 @@ if (store.get('sound') === 'off') { audio.on = false; document.body.classList.ad
 // Who you play as: arrows either side of the character, no reading needed. They show while a new player
 // gets ready, and when someone comes back, until they walk or fish.
 let fresh = false;
-if (LOOKS[store.get('look')]) player.wear(store.get('look'));
+if (LOOKS[store.get('look')] && store.get('met.angler')) player.wear(store.get('look')); store.set('met.angler', '1');
 function swapLook(by) { const ids = Object.keys(LOOKS); player.wear(ids[(ids.indexOf(player.look) + by + ids.length) % ids.length]); player.perform('twirl'); store.set('look', player.look); if (playing) { save.look = player.look; if (save.badge) save.write(); } audio.unlock(); audio.tap(); }
 $('#prevLook').onclick = () => swapLook(-1); $('#nextLook').onclick = () => swapLook(1);
 function placeSwap() {
@@ -63,6 +63,7 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), size = { w: 1, h: 
 const pick = (x, y) => { ndc.set(x / size.w * 2 - 1, 1 - y / size.h * 2); ray.setFromCamera(ndc, camera); return hitGround(ray.ray); };
 function play(who) {
   if (playing) return; fresh = !!who.look; save = who; fishing.use(save); boat.equip(save.gear('boat')); sky.t = save.time; ui.purse(save); setMode(DIFFICULTY[save.mode] ? save.mode : 'easy'); player.setColor?.(BADGES[save.badge]?.color ?? null);
+  if (save.look && !store.get('met.' + save.slot)) { save.look = 'angler'; if (save.badge) save.write(); } if (save.badge) store.set('met.' + save.slot, '1'); /* everyone meets the new angler once; the arrows still change who you are */
   if (save.look) player.wear?.(save.look); else if (player.look) { save.look = player.look; if (save.badge) save.write(); } // each player keeps their own character
   if (save.species) { learned = { tap: true, holds: 9 }; walked = 9; learnedAim.casts = 2; } else { learned = { tap: false, holds: 0 }; walked = 0; learnedAim.casts = 0; } // someone who has caught a fish needs no hints
   audio.unlock(); audio.tap(); playing = true; input.enabled = true; document.body.classList.add('playing'); try { navigator.storage?.persist?.(); } catch {}
@@ -225,7 +226,7 @@ function loop(now) { if (!running) return; requestAnimationFrame(loop); const ms
 document.addEventListener('visibilitychange', () => { audio.pause(document.hidden); input.reset(); last = performance.now(); });
 canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 
-world.stream(player.pos, true); step(.016); renderer.compile(scene, camera); draw(); document.body.classList.add('ready');
+await Promise.race([player.ready, new Promise(r => setTimeout(r, 9000))]); world.stream(player.pos, true); step(.016); renderer.compile(scene, camera); draw(); document.body.classList.add('ready');
 requestAnimationFrame(t => { last = t; loop(t); });
 // A handle for testing from the console.
 window.game = { keepers, balloons, wildlife, roam, get wild() { return wild; }, sky, boat, sea, hop, goHome, get landAt() { return landAt; }, get save() { return save; }, play, leave, book, shop, get keeper() { return keeper; }, goShop, get goTo() { return goTo; }, view, aim: aim3, DIFFICULTY, find: findCast, surface, world, player, fishing, shoal, critters, input, ui, audio, renderer, camera, scene, Q, step, draw, begin, screen, pause: p => { running = !p; if (!p) { last = performance.now(); requestAnimationFrame(loop); } } };
