@@ -27,6 +27,7 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 | Where fish live, plants, props, colors of the bay | `js/data/biomes.js` |
 | Who you play as: the angler's file is `CHARACTER.model` in `js/config.js`; shapes and colors of the otter, duckling and frog are in | `js/data/characters.js` |
 | The river valley: its course, rapids, boulders, plants, and where its fish live | `js/data/river.js` |
+| The songs for the shore and the river, and how loud they are | `MUSIC` in `js/config.js` |
 | How hard fly fishing is | `fly` in `js/config.js` |
 | Length of a day, light and weather | `js/data/sky.js` |
 | Rods, bait, flies, bobbers and boats: prices and what they do | `js/data/gear.js` |
