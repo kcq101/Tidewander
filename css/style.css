@@ -39,6 +39,9 @@ h1 { font-size: clamp(50px, 15.5vw, 104px); font-weight: 800; line-height: 1; le
 #bite.show b { transform: scale(1); animation: hop .32s ease-in-out infinite alternate; }
 @keyframes hop { to { margin-top: -14px; } }
 
+#swap { position: absolute; left: 0; top: 0; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; } #swap.show { opacity: 1; visibility: visible; transition: opacity .25s; } .panel #swap { display: none; }
+#swap button { position: absolute; top: -30px; width: 60px; height: 60px; padding: 13px; border-radius: 50%; background: var(--cream); color: var(--sea); box-shadow: 0 4px 0 rgba(74, 53, 38, .35); } #swap button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(74, 53, 38, .35); }
+#prevLook { right: 50px; } #nextLook { left: 50px; } #prevLook svg { transform: scaleX(-1); } #swap svg { width: 100%; height: 100%; display: block; }
 #ring { position: absolute; left: -44px; top: -44px; width: 88px; height: 88px; border-radius: 50%; border: 4px dashed rgba(255, 246, 226, .75); opacity: 0; transition: opacity .3s; pointer-events: none; } #ring.show { opacity: .75; }
 #pads { position: absolute; left: 0; right: 0; bottom: max(7vh, 40px); display: flex; justify-content: space-between; padding: 0 22px; opacity: 0; transition: opacity .2s; pointer-events: none; } #pads.show { opacity: 1; } #pads.left { flex-direction: row-reverse; }
 #pads > div { position: relative; width: 128px; height: 128px; border-radius: 50%; border: 5px solid rgba(255, 246, 226, .7); background: rgba(31, 60, 80, .3); display: grid; place-items: center; color: var(--cream); transition: background .15s, border-color .15s; }

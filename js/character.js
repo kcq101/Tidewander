@@ -1,35 +1,44 @@
-// The angler. Placeholder built from simple shapes; set CHARACTER.model in config.js to swap in a .glb.
+// The angler: walking, and all the little performances. Shapes live in data/characters.js.
+// Set CHARACTER.look in config.js to pick one, or CHARACTER.model to swap in a .glb.
 import * as THREE from 'three';
 import { CHARACTER, MOVE } from './config.js';
 import { RODS } from './data/gear.js';
-import { ball, box, cyl, cone, blob, merge, damp, angleTo, clamp, tint } from './util.js';
+import { LOOKS, face } from './data/characters.js';
+import { cyl, box, merge, damp, angleTo, clamp, rand, smooth } from './util.js';
 import { canStand, surface } from './terrain.js';
 
-const SKIN = 0xf2bd94, COAT = 0xf7bd3a, HAIR = 0x7a4a2c, BOOT = 0xe0573f, PANTS = 0x4a7f9b;
+const NECK = .94, HIP = .3, SHOULDER = [.335, .86];
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-const part = (list, parent, at = [0, 0, 0]) => { const m = new THREE.Mesh(merge(list), mat); m.castShadow = true; m.position.set(...at); parent.add(m); return m; };
+const part = (list, parent, at = [0, 0, 0], shadow = true) => { const m = new THREE.Mesh(merge(list), mat); m.castShadow = shadow; m.position.set(...at); parent.add(m); return m; };
+// What it does when left alone: name -> seconds. Any touch of the controls ends it.
+const ANTICS = { wave: 2.4, stretch: 2.6, twirl: 1.5, dance: 3.2 };
 
 export class Character {
   constructor(scene) {
     this.root = new THREE.Group(); scene.add(this.root);
-    this.pos = this.root.position; this.heading = Math.PI; this.want = Math.PI; this.speed = 0; this.phase = 0; this.pose = 'idle'; this.poseT = 0; this.t = 0;
+    this.pos = this.root.position; this.heading = 0; this.want = 0; this.speed = 0; this.phase = 0; this.pose = 'idle'; this.poseT = 0; this.t = 0;
     this.bend = 0; this.rodPitch = -.5; this.onStep = () => {};
+    this.still = 2; this.antic = null; this.anticT = 0; this.nextAntic = 2.6; this.blinkT = 1.5; this.startleT = 9; this.camYaw = 0; this.glance = null; this.joy = 1; this.sail = 0;
+    this.sway = { x: 0, v: 0 }; this.lift = { x: 0, v: 0 }; this.squash = { x: 0, v: 0 };
     this.body = new THREE.Group(); this.root.add(this.body);
-    this.buildPlaceholder(); this.buildRod();
+    this.wear(CHARACTER.look); this.buildRod();
     if (CHARACTER.model) this.loadModel(CHARACTER.model);
   }
-  buildPlaceholder() {
-    const b = this.puppet = new THREE.Group(); this.body.add(b);
-    this.torso = part([tint(new THREE.CapsuleGeometry(.33, .32, 5, 12), COAT, { at: [0, .82, 0], scale: [1, 1, .88], shade: .3 }), cone(.46, .5, COAT, { at: [0, .62, 0], scale: [1, 1, .9], shade: .3 }, 12),
-      cyl(.24, .27, .13, 0xe9674c, { at: [0, 1.17, 0] }, 12), box(.5, .5, .26, 0x3f8f8a, { at: [0, .88, -.36], shade: .3 }), box(.36, .2, .1, 0x5fb0a6, { at: [0, .78, -.52] }), cyl(.1, .1, .56, 0xf0e2c4, { at: [0, 1.2, -.37], rot: [0, 0, 1.57] }, 8), ...[.62, .82, 1].map(y => ball(.032, 0xfff3d6, { at: [0, y, .31 + (y < .7 ? .06 : 0)] }, 6))], b);
-    this.head = part([ball(.36, SKIN, { at: [0, .3, 0], scale: [1, .95, .95], shade: .08 }, 16), blob(.375, HAIR, { at: [0, .36, -.05], scale: [1.02, .95, 1], shade: .2 }, 2), ball(.33, SKIN, { at: [0, .27, .075], scale: [.98, .88, .92], shade: 0 }, 16),
-      ...[-1, 1].flatMap(s => [ball(.048, 0x33281f, { at: [s * .13, .29, .365], scale: [1, 1.35, .6], shade: 0 }, 8), ball(.016, 0xffffff, { at: [s * .13 + .015, .325, .395], shade: 0 }, 5), ball(.06, 0xee8f78, { at: [s * .215, .19, .315], scale: [1, .7, .4], shade: 0 }, 8)]), ball(.04, 0xe5a27c, { at: [0, .225, .385], shade: 0 }, 6),
-      cyl(.5, .55, .06, 0xe9cd8c, { at: [0, .52, -.02], rot: [-.06, 0, 0], shade: 0 }, 18), cyl(.27, .37, .26, 0xf0d898, { at: [0, .65, -.03], rot: [-.06, 0, 0] }, 16), cyl(.375, .385, .09, 0xe0573f, { at: [0, .565, -.02], rot: [-.06, 0, 0], shade: 0 }, 16)], b, [0, 1.16, 0]);
-    this.legs = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * .16, .5, 0); b.add(g); part([cyl(.13, .12, .3, PANTS, { at: [0, -.12, 0] }), cyl(.135, .15, .26, BOOT, { at: [0, -.33, 0] }), ball(.15, BOOT, { at: [0, -.41, .06], scale: [1, .62, 1.4] })], g); return g; });
-    this.arms = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * .33, 1.04, 0); b.add(g); part([tint(new THREE.CapsuleGeometry(.105, .3, 4, 8), COAT, { at: [0, -.2, 0], shade: .2 }), ball(.11, SKIN, { at: [0, -.46, 0] })], g); g.rotation.z = s * .25; return g; });
+  // Change into another look at any time: player.wear('frog')
+  wear(id) {
+    this.look = LOOKS[id] ? id : Object.keys(LOOKS)[0]; const L = LOOKS[this.look].build(this.coat ?? LOOKS[this.look].coat), F = face(L);
+    if (this.puppet) { this.body.remove(this.puppet); this.puppet.traverse(o => o.geometry?.dispose()); }
+    const b = this.puppet = new THREE.Group(); b.visible = !this.model; this.body.add(b);
+    this.torso = part(L.torso, b); this.head = new THREE.Group(); this.head.position.y = NECK; b.add(this.head); part(L.head, this.head);
+    this.flop = L.flop ? part(L.flop.shapes, this.head, L.flop.at) : null; this.tail = L.tail ? part(L.tail.shapes, b, L.tail.at) : null;
+    this.eyes = part(F.open, this.head, [0, L.eyes.y, 0], false); this.happy = part(F.happy, this.head, [0, L.eyes.y, 0], false);
+    this.smile = part(F.smile, this.head, [0, L.mouth.y, L.mouth.z], false); this.wow = part(F.wow, this.head, [0, L.mouth.y - .02, L.mouth.z], false);
+    const limb = (list, at) => { const g = new THREE.Group(); g.position.set(...at); b.add(g); part(list, g); return g; };
+    this.legs = [-1, 1].map(s => limb(L.leg(s), [s * .16, HIP, 0]));
+    this.arms = [-1, 1].map(s => limb(L.arm(s), [s * SHOULDER[0], SHOULDER[1], 0]));
   }
   buildRod() {
-    this.rod = new THREE.Group(); this.rod.position.set(.4, .85, .22); this.body.add(this.rod);
+    this.rod = new THREE.Group(); this.rod.position.set(.5, .82, .24); this.body.add(this.rod);
     const col = RODS[0].color; this.joints = []; let p = this.rod;
     part([cyl(.05, .055, .5, 0x4b3a30, { at: [0, .02, 0] }), cyl(.11, .11, .08, 0xd9dfe0, { at: [0, .16, .1], rot: [0, 0, 1.57] }, 10), box(.12, .03, .03, 0x4b3a30, { at: [.1, .16, .16] })], this.rod);
     for (let i = 0; i < 6; i++) { const j = new THREE.Group(); j.position.y = i ? .42 : .2; p.add(j); part([cyl(.04 - i * .0045, .045 - i * .0045, .44, col, { at: [0, .21, 0], shade: 0 }, 6), cyl(.05 - i * .004, .05 - i * .004, .03, 0xe9674c, { at: [0, .4, 0], shade: 0 }, 6)], j); this.joints.push(j); p = j; }
@@ -40,15 +49,24 @@ export class Character {
       const { GLTFLoader } = await import('../vendor/loaders/GLTFLoader.js');
       const g = await new GLTFLoader().loadAsync(url), m = g.scene, b = new THREE.Box3().setFromObject(m), s = CHARACTER.height / (b.max.y - b.min.y);
       m.scale.setScalar(s); m.position.y = -b.min.y * s; m.rotation.y = CHARACTER.turn; m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-      this.puppet.visible = false; this.body.add(m); this.model = m;
+      this.puppet.visible = false; this.body.add(m); this.model = m; this.antic = null;
       if (g.animations.length) {
         this.mixer = new THREE.AnimationMixer(m); const find = n => g.animations.find(a => a.name.toLowerCase().includes(n));
         this.clips = { idle: find(CHARACTER.clips.idle), walk: find(CHARACTER.clips.walk) || g.animations[0] };
         for (const k in this.clips) if (this.clips[k]) { this.clips[k] = this.mixer.clipAction(this.clips[k]); this.clips[k].play().setEffectiveWeight(0); }
       }
-    } catch (e) { console.warn('Character model did not load, keeping the placeholder.', e); }
+    } catch (e) { console.warn('Character model did not load, keeping the built-in one.', e); }
   }
-  setPose(p) { if (p !== this.pose) { this.pose = p; this.poseT = 0; } }
+  // Dye the outfit, e.g. one color per save slot. null goes back to the look's own color.
+  setColor(hex) { if (hex !== this.coat) { this.coat = hex; this.wear(this.look); } }
+  setPose(p) { if (p !== this.pose) { this.pose = p; this.poseT = 0; this.rest(); } }
+  perform(antic) { this.still = Math.max(this.still, .1); this.antic = antic; this.anticT = 0; }
+  rest() { this.still = 0; this.antic = null; this.nextAntic = rand(3.5, 6); }
+  // What is going on around it: the fishing, which way the camera faces, and something worth looking at.
+  notice(fishing, camYaw, glance) {
+    this.camYaw = camYaw; this.glance = glance; this.joy = fishing.catch?.sp.rarity || 1; this.fighting = !!fishing.run; this.strain = fishing.tension;
+    const bite = fishing.state === 'bite'; if (bite && !this.bitten) this.startleT = 0; this.bitten = bite;
+  }
   // dir: {x, z, power 0..1}. Slides along edges instead of sticking. Returns false when blocked.
   move(dir, dt) {
     if (!dir || dir.power < .05) { this.speed = damp(this.speed, 0, 14, dt); return true; }
@@ -63,30 +81,68 @@ export class Character {
   }
   face(x, z) { this.want = Math.atan2(x - this.pos.x, z - this.pos.z); }
   update(dt) {
-    this.t += dt; this.poseT += dt;
-    this.heading += angleTo(this.heading, this.want) * (1 - Math.exp(-MOVE.turn * dt)); this.root.rotation.y = this.heading;
+    this.t += dt; this.poseT += dt; this.startleT += dt;
+    const p = this.pose, pt = this.poseT, t = this.t, w = clamp(this.speed / MOVE.speed, 0, 1);
+
+    // Left alone it looks for something to do: first a wave, then other antics, and after a while it sits down.
+    const sailing = p === 'idle' && this.sail > .6; // under way in the boat: sit down and watch the bow
+    if (p !== 'idle' || w > .05 || sailing) { if (this.still) this.rest(); }
+    else {
+      this.still += dt; this.anticT += dt; const sitting = this.antic === 'sit';
+      if (this.antic && !sitting && this.anticT > ANTICS[this.antic]) { this.antic = null; this.nextAntic = this.still + rand(2.5, 5); }
+      if (!this.antic && this.still > this.nextAntic && !this.model) { this.antic = this.still < 8 ? 'wave' : this.still > 24 ? 'sit' : ['stretch', 'twirl', 'dance', 'wave'][Math.floor(rand(4))]; this.anticT = 0; }
+      if (this.antic) this.want = this.camYaw; // play to the audience
+    }
+    const a = this.antic, at = this.anticT, last = this.heading;
+    this.heading += angleTo(this.heading, this.want) * (1 - Math.exp(-(a ? 6 : MOVE.turn) * dt)); this.root.rotation.y = this.heading;
     this.pos.y = damp(this.pos.y, surface(this.pos.x, this.pos.z), 16, dt);
-    const w = clamp(this.speed / MOVE.speed, 0, 1), was = Math.floor(this.phase / Math.PI); this.phase += dt * (5 + w * 8.5) * (w > .05 ? 1 : 0);
-    if (w > .08 && Math.floor(this.phase / Math.PI) !== was) this.onStep(Math.floor(this.phase / Math.PI) % 2 ? 1 : -1);
-    const s = Math.sin(this.phase), t = this.t, p = this.pose, pt = this.poseT;
-    let armR = -.9 - s * .1 * w, armL = s * .75 * w + Math.sin(t * 1.6) * .04, rod = -.42, lean = w * .16, hop = Math.abs(s) * .1 * w, rz = 0;
-    if (p === 'cast') { const k = clamp(pt / .28, 0, 1), f = clamp((pt - .28) / .16, 0, 1); rod = -.4 - k * .75 + f * 2.5; armR = -1 - k * 1.3 + f * 1.25; armL = -.8; lean = -.18 * k + .4 * f; }
-    if (p === 'wait') { rod = 1.02 + Math.sin(t * 1.3) * .02; armR = -1.05; armL = -.55; lean = .04; }
-    if (p === 'reel') { rod = .62 - this.bend * .3; armR = -1.15 - this.bend * .2; armL = -1.15 + Math.sin(t * 16) * .18 * (this.reeling ? 1 : .1); lean = -.1 - this.bend * .16; rz = Math.sin(t * 5) * .03 * this.bend; }
-    if (p === 'aim') { const k = this.draw || 0; rod = -.45 - k * .95; armR = -1.1 - k * 1.25; armL = -.7; lean = -.06 - k * .16; }
-    if (p === 'show') { armR = armL = -2.75 + Math.sin(t * 3) * .05; hop = Math.abs(Math.sin(pt * 7)) * .22 * Math.max(0, 1 - pt); lean = -.05; }
-    if (p === 'shrug') { armR = -1; armL = -1; rod = -.3; lean = 0; rz = Math.sin(pt * 9) * .08 * Math.max(0, 1 - pt); }
-    this.rod.visible = p !== 'show';
-    const q = 1 - Math.exp(-(p === 'cast' ? 34 : 13) * dt), A = this.arms;
-    A[1].rotation.x += (armR - A[1].rotation.x) * q; A[0].rotation.x += (armL - A[0].rotation.x) * q; this.rodPitch += (rod - this.rodPitch) * q;
+    const was = Math.floor(this.phase / Math.PI); this.phase += dt * (6 + w * 8.5) * (w > .05 ? 1 : 0);
+    const stepped = Math.floor(this.phase / Math.PI) !== was; if (w > .08 && stepped) this.onStep(Math.floor(this.phase / Math.PI) % 2 ? 1 : -1);
+
+    // Resting and walking: a bouncy waddle.
+    const s = Math.sin(this.phase), up = Math.abs(s), breath = Math.sin(t * 2.2);
+    let armR = -.9 - s * .1 * w, armL = s * .95 * w + Math.sin(t * 1.6) * .05, out = .3 + w * .25, outR = .22, reach = 1, reachL = 0, rod = -.42, lean = w * .14, hop = up * .17 * w, rz = s * .11 * w, spin = 0, sink = 0;
+    let legL = s * 1.05 * w, legR = -legL, hx = 0, hy = 0, hz = -s * .05 * w, sq = w * (up - .55) * .09 + breath * .014, glad = false, wow = false, wide = 1;
+
+    if (p === 'idle' && w < .05 && !a) { if (this.glance) { hy = clamp(angleTo(this.heading, Math.atan2(this.glance.x - this.pos.x, this.glance.z - this.pos.z)), -1, 1); hx = .12; } else hy = Math.sin(t * .5) * .35; }
+    if (a) {
+      const k = smooth(0, .3, at) * (a === 'sit' ? 1 : smooth(0, .3, ANTICS[a] - at)); hx = -.34 * k;
+      if (a === 'wave') { armL = 0; out = .3 + k * (1.85 + Math.sin(at * 13) * .35); reachL = 1 + .35 * k; hz = .14 * k; hop = Math.max(0, Math.sin(at * 6.5)) * .1 * k; glad = at > .5 && at < 1.9; wow = glad; }
+      if (a === 'stretch') { armL = -2.9 * k; out = .3 + .25 * k; sq = .1 * k; wow = at > .5 && at < 1.9; glad = wow; hx = -.5 * k; }
+      if (a === 'twirl') { spin = smooth(.15, 1.15, at) * Math.PI * 2; hop = Math.sin(clamp((at - .15) / 1, 0, 1) * Math.PI) * .5; out = .3 + 1.2 * k; sq = -.12 * smooth(.15, 0, Math.abs(at - .1)); glad = wow = at > .3; }
+      if (a === 'dance') { const b = Math.sin(at * 8.5); rz = b * .17 * k; hop = Math.abs(b) * .12 * k; armL = -1.4 * k + b * .7 * k; out = .3 + .5 * k; hz = -b * .2 * k; legL = Math.max(0, b) * -.7 * k; legR = Math.max(0, -b) * -.7 * k; glad = true; }
+      if (a === 'sit') { sink = -.27 * k; legL = (-1.42 + Math.sin(t * 3) * .16) * k; legR = (-1.42 - Math.sin(t * 3) * .16) * k; armL = -.25; out = .5; hz = Math.sin(t * 1.5) * .09; hy = Math.sin(t * .4) * .3; glad = Math.sin(t * .45) > .55; }
+    }
+    if (sailing) { if (!this.helm) { sink = -.27; legL = legR = -1.42; } /* the cruiser is steered standing, to see over the cabin */ hop = 0; hy = Math.sin(t * .6) * .3; hx = -.08; rz = Math.sin(t * 1.7) * .05; glad = this.sail > 7; wow = glad; if (glad) { armL = 0; out = 2.1 + Math.sin(t * 9) * .15; } }
+    if (p === 'cast') { const k = clamp(pt / .28, 0, 1), f = clamp((pt - .28) / .16, 0, 1), e = smooth(1, .5, pt); rod = -.4 - k * .75 + f * 2.5; armR = -1 - k * 1.3 + f * 1.25; armL = -.8 - f * .5; out = .5 + f * .5; lean = -.2 * k + .46 * f * e; hop = Math.sin(f * Math.PI) * .16; sq = -.1 * k * (1 - f); spin = (k - f) * .5; wow = pt > .28 && pt < .9; }
+    if (p === 'wait') { rod = 1.02 + Math.sin(t * 1.3) * .02; armR = -1.05; armL = -.6; lean = .04; hx = .1 + Math.sin(t * 1.1) * .03; hz = Math.sin(t * .8) * .1; rz = Math.sin(t * 1.6) * .025; legL = -Math.max(0, Math.sin(t * 5)) * .16 * smooth(1.5, 2.5, pt); }
+    if (p === 'reel') { rod = .62 - this.bend * .3; armR = -1.15 - this.bend * .2; armL = -1.2 + Math.sin(t * 16) * .3 * (this.reeling ? 1 : .1); lean = -.1 - this.bend * .2; rz = Math.sin(t * 5) * .035 * this.bend; legL = -.35; legR = .3; hop = this.fighting ? Math.abs(Math.sin(t * 11)) * .05 : 0; hz = this.fighting ? Math.sin(t * 13) * .08 : 0; wow = this.fighting; wide = this.fighting ? 1.18 : 1; }
+    if (p === 'aim') { const k = this.draw || 0; rod = -.45 - k * .95; armR = -1.1 - k * 1.25; armL = -.7; lean = -.06 - k * .16; sq = -.09 * k; hx = .1; }
+    if (p === 'show') { const b = Math.sin(pt * 6.4), big = this.joy >= 3 ? 1.5 : 1; armR = armL = .5; out = outR = 2.45 + Math.sin(pt * 9) * .12; reach = 1.45; hop = Math.abs(b) * .1 * big + Math.abs(Math.sin(pt * 7)) * .24 * Math.max(0, 1 - pt); rz = b * .075 * big; hz = -b * .1; hx = -.12; lean = -.04; legL = Math.max(0, b) * -.45; legR = Math.max(0, -b) * -.45; if (big > 1) spin = smooth(.7, 1.5, pt) * Math.PI * 2; glad = pt % 3.2 < 2.3; wow = true; }
+    if (p === 'shrug') { const k = Math.max(0, 1 - pt); armR = armL = -.9; out = outR = .85; rod = -.3; lean = 0; rz = Math.sin(pt * 9) * .06 * k; hy = Math.sin(pt * 11) * .4 * k; sq = -.04; }
+    if (this.startleT < .5 && (p === 'wait' || p === 'reel')) { const k = this.startleT / .5; hop += Math.sin(k * Math.PI) * .34; sq += .1 * Math.sin(k * Math.PI); armL = -1.9; out = 1.1; wow = true; wide = 1.3; }
+
+    // Loose bits (tail, tuft) and the squashy body trail behind on springs.
+    const turning = angleTo(last, this.heading) / Math.max(dt, .001), spring = (o, goal, k, c) => { o.v += ((goal - o.x) * k - o.v * c) * dt; o.x += o.v * dt; };
+    if (stepped && w > .3) this.squash.v -= .5; if (p !== this.wasPose) { this.squash.v -= .9; this.wasPose = p; }
+    spring(this.sway, clamp(-turning * .09, -.8, .8), 130, 9); spring(this.lift, clamp(w * .35 + hop * 1.6, 0, .9), 150, 9); spring(this.squash, 0, 260, 13);
+
+    const q = 1 - Math.exp(-(p === 'cast' ? 34 : 13) * dt), A = this.arms, ease = (o, k, v, r = q) => o[k] += (v - o[k]) * r;
+    ease(A[1].rotation, 'x', armR); ease(A[0].rotation, 'x', armL); ease(A[0].rotation, 'z', -out, Math.min(1, q * 1.6)); ease(A[1].rotation, 'z', outR); A.forEach((m, i) => ease(m.scale, 'y', !i && reachL || reach));
+    this.rod.visible = p !== 'show'; this.rodPitch += (rod - this.rodPitch) * q;
     // side: the rod leans left or right while fighting a fish
-    this.sideNow = damp(this.sideNow || 0, p === 'reel' ? this.side || 0 : 0, 12, dt); this.rod.rotation.x = this.rodPitch; this.rod.rotation.z = this.sideNow * .95; rz += this.sideNow * .2; this.joints.forEach((j, i) => j.rotation.x = this.bend * (.1 + i * .045));
-    this.legs[0].rotation.x = s * .85 * w; this.legs[1].rotation.x = -s * .85 * w;
-    this.body.rotation.x += (lean - this.body.rotation.x) * q; this.body.rotation.z = rz + s * .04 * w; this.body.position.y = hop + Math.sin(t * 2) * .012;
-    this.head.rotation.x = -lean * .6 + (p === 'wait' ? .12 : 0); this.head.rotation.y = p === 'idle' && w < .05 ? Math.sin(t * .5) * .35 * smoothPulse(t) : 0;
-    this.torso.scale.y = 1 + Math.sin(t * 2) * .012;
+    this.sideNow = damp(this.sideNow || 0, p === 'reel' ? this.side || 0 : 0, 12, dt); this.rod.rotation.x = this.rodPitch; this.rod.rotation.z = this.sideNow * .95 - (p === 'reel' ? 0 : .2); rz += this.sideNow * .2; this.joints.forEach((j, i) => j.rotation.x = this.bend * (.1 + i * .045));
+    ease(this.legs[0].rotation, 'x', legL, w > .05 ? 1 : q); ease(this.legs[1].rotation, 'x', legR, w > .05 ? 1 : q);
+    ease(this.body.rotation, 'x', lean); this.body.rotation.z = rz; this.body.rotation.y = spin; this.sink = damp(this.sink || 0, sink, 10, dt); this.body.position.y = hop + this.sink;
+    const h = this.head.rotation; ease(h, 'x', hx - lean * .6); ease(h, 'y', hy, q * .6); ease(h, 'z', hz);
+    const S = clamp(sq + this.squash.x, -.2, .2); this.puppet.scale.set(1 - S * .55, 1 + S, 1 - S * .55);
+    if (this.tail) this.tail.rotation.set(this.lift.x * .7 + breath * .04, this.sway.x + Math.sin(t * (glad ? 13 : 2.4)) * (glad ? .4 : .14) + s * .3 * w, 0);
+    if (this.flop) this.flop.rotation.set(-this.lift.x * .8, 0, this.sway.x * .8 + Math.sin(t * 2.7) * .06);
+
+    // The face: blinks, happy eyes, open mouth.
+    if ((this.blinkT -= dt) < -.13) this.blinkT = Math.random() < .2 ? .12 : rand(1.8, 4.5);
+    this.happy.visible = glad; this.eyes.visible = !glad; this.eyes.scale.y = this.blinkT < 0 ? .12 : damp(Math.max(.5, this.eyes.scale.y), wide, 18, dt); this.wow.visible = wow; this.smile.visible = !wow;
     if (this.mixer) { this.mixer.update(dt); this.clips.walk?.setEffectiveWeight?.(w); this.clips.idle?.setEffectiveWeight?.(1 - w); }
   }
   tipPosition(out) { this.root.updateWorldMatrix(true, true); return this.tip.getWorldPosition(out); }
 }
-const smoothPulse = t => Math.max(0, Math.sin(t * .23));

@@ -3,11 +3,13 @@ export const GAME = {
   title: 'Tidewander',          // working title: change it here (and in index.html's <title>)
 };
 
-// To use a Meshy model: put the .glb in assets/ and set `model`.
-// Everything else has a sensible default. If the file is missing, the placeholder stays.
+// Who you play as: 'otter', 'duckling' or 'frog' (see js/data/characters.js).
+// To use a Meshy model instead: put the .glb in assets/ and set `model`.
+// Everything else has a sensible default. If the file is missing, the built-in look stays.
 export const CHARACTER = {
+  look: 'otter',                // first-time choice; the arrows on the start screen change it
   model: null,                  // e.g. 'assets/angler.glb'
-  height: 2.0,                  // world units; the placeholder is 2 tall
+  height: 2.0,                  // world units; the built-in ones are about 2 tall
   turn: 0,                      // radians, if the model faces the wrong way
   clips: { idle: 'idle', walk: 'walk' }, // matched loosely against animation names
 };

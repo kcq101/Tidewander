@@ -10,7 +10,7 @@ export class Boat {
   constructor(scene, fx, audio) {
     Object.assign(this, { fx, audio }); this.root = new THREE.Group(); this.hull = new THREE.Mesh(geometry('rowboat'), material('rowboat')); this.hull.castShadow = this.hull.receiveShadow = true; this.root.add(this.hull); scene.add(this.root); this.pos = this.root.position; this.aboard = false; this.speed = 0; this.wake = 0; this.spec = gear('boat', 'rowboat'); this.equip(this.spec); this.home();
   }
-  equip(spec) { this.spec = spec; this.hull.geometry = geometry(spec.prop); this.hull.scale.setScalar(spec.id === 'rowboat' ? 1.12 : 1); this.hull.position.y = this.lift = { rowboat: .24, skiff: .2 }[spec.id] ?? .14; } // high enough to keep the sea out
+  equip(spec) { this.spec = spec; this.hull.geometry = geometry(spec.prop); this.hull.scale.setScalar(spec.id === 'rowboat' ? 1.12 : 1); this.hull.position.y = this.lift = { rowboat: .24, skiff: .2 }[spec.id] ?? .14; this.hull.position.z = spec.id === 'cruiser' ? .3 : 0; } // high enough to keep the sea out
   home() { const b = SHORE.boat; this.aboard = ride.on = false; this.pos.set(b.at[0], 0, b.at[1]); this.heading = this.want = b.turn; this.speed = 0; }
   near(p) { return Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 3.2; }
   board(player) { this.aboard = true; this.speed = 0; this.carry(player); player.pos.y = 1.2; this.fx.splash(this.pos.x, this.pos.z, .4); }

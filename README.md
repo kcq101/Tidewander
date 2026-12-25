@@ -23,6 +23,7 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 | Title, walking speed, difficulty, which thumb does what | `js/config.js` |
 | Fish: size, rarity, fight, colors, shape | `js/data/fish.js` |
 | Where fish live, plants, props, colors of the bay | `js/data/biomes.js` |
+| Who you play as: shapes and colors of the otter, duckling and frog | `js/data/characters.js` |
 | Length of a day, light and weather | `js/data/sky.js` |
 | Rods, bait, bobbers and boats: prices and what they do | `js/data/gear.js` |
 | What a fish sells for | `coins` in `js/data/fish.js` |
