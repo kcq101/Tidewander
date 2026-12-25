@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { SHORE } from './data/biomes.js';
 import { FISH } from './data/fish.js';
-import { castable, height } from './terrain.js';
+import { castable, depth, level } from './terrain.js';
+import { waters as river, lie, flowAt } from './river.js';
 import { fishLength } from './fishmodel.js';
 import { U, rand, pickWeighted, angleTo, clamp, damp, paintTexture } from './util.js';
 
@@ -34,11 +35,11 @@ export class Shoal {
       fragmentShader: `uniform sampler2D uT; uniform float uN; varying vec2 vU; varying vec3 vB; void main(){ vec2 u = vU; u.y += sin(u.x * 5. - vB.z) * .09 * u.x * u.x; if (u.y < 0. || u.y > 1.) discard;
         float a = texture2D(uT, vec2(u.x, 1. - (vB.x + 1. - u.y) / ${ROWS}.)).a; gl_FragColor = vec4(mix(vec3(.03, .13, .2), vec3(.3, .92, .9), uN), a * vB.y * mix(1., .8, uN)); /* they glow at night */ }` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; scene.add(this.mesh);
-    for (const w of SHORE.waters) for (let i = 0; i < w.count; i++) this.add(w, null, 1);
+    for (const w of [...SHORE.waters, ...river]) for (let i = 0; i < w.count; i++) this.add(w, null, 1);
   }
   // Pick a kind that lives here and is about at this hour.
   choose(fish) { return pickWeighted(Object.fromEntries(Object.entries(fish).map(([id, n]) => [id, n * (this.keen ? this.keen(id) : 1)]))); }
-  spot(w, c = w.at, r = w.r) { for (let i = 0; i < 30; i++) { const a = rand(6.28), d = Math.sqrt(Math.random()) * r, x = c[0] + Math.cos(a) * d, z = c[1] + Math.sin(a) * d; if (castable(x, z) && height(x, z) < -.45) return [x, z]; } return null; }
+  spot(w, c = w.at, r = w.r) { if (w.river) return lie({ at: c, r }, (x, z) => castable(x, z) && depth(x, z) > .5); for (let i = 0; i < 30; i++) { const a = rand(6.28), d = Math.sqrt(Math.random()) * r, x = c[0] + Math.cos(a) * d, z = c[1] + Math.sin(a) * d; if (castable(x, z) && depth(x, z) > .45) return [x, z]; } return null; }
   // big: 0 for the usual sizes, more for bigger fish
   add(w, at, alpha = 0, id, big = 0) {
     id ??= this.choose(w.fish); const sp = FISH[id], [lo, hi] = sp.size, p = at || this.spot(w); if (!p) return null;
@@ -51,7 +52,14 @@ export class Shoal {
   steer(f, x, z, v, dt, turn = 2.6) {
     const want = Math.atan2(-(z - f.z), x - f.x), d = angleTo(f.a, want); f.a += clamp(d, -turn * dt, turn * dt); f.v = damp(f.v, v * (1 - Math.min(.6, Math.abs(d) * .3)), 4, dt);
     const nx = f.x + Math.cos(f.a) * f.v * dt, nz = f.z - Math.sin(f.a) * f.v * dt;
-    if (height(nx, nz) < -.22) { f.x = nx; f.z = nz; } else if (f.mode === 'roam') { f.goal = f.w.at; f.a += turn * dt; } else { f.a += turn * 1.5 * dt; }
+    if (depth(nx, nz) > .22) { f.x = nx; f.z = nz; } else if (f.mode === 'roam') { f.goal = f.w.at; f.a += turn * dt; } else { f.a += turn * 1.5 * dt; }
+  }
+  // River fish face the current and hold still behind something, now and then changing places.
+  hold(f, dt) {
+    const d = Math.hypot(f.goal[0] - f.x, f.goal[1] - f.z); f.wait -= dt;
+    if (d > .5 && !f.settled || f.fright > 0) { f.settled = false; this.steer(f, f.goal[0], f.goal[1], f.fright > 0 ? 4 : 1.5, dt); if ((f.lost = (f.lost || 0) + dt) > 7) { f.goal = [f.x, f.z]; f.lost = 0; } return; }
+    f.settled = true; f.lost = 0; f.v = damp(f.v, .3, 3, dt); const w = flowAt(f.x, f.z), m = Math.hypot(w.x, w.z); if (m > .03) f.a += angleTo(f.a, Math.atan2(w.z, -w.x) + Math.sin(f.phase * .23) * .12) * Math.min(1, dt * 3);
+    if (f.wait < 0) { f.goal = this.spot(f.w) || f.goal; f.wait = rand(9, 22); f.settled = false; }
   }
   // bait: what is on the hook. Fish that like it notice from farther away.
   nearest(x, z, max, bait) { let b = null, bd = max; for (const f of this.list) { if (f.mode !== 'roam' || f.gone || f.fright > 0) continue; const d = Math.hypot(f.x - x, f.z - z) - (f.curious || 0) - (bait ? (bait.likes.includes(f.id) ? 4 : 0) + bait.big * 4 * (f.inches - f.sp.size[0]) / (f.sp.size[1] - f.sp.size[0]) : 0); if (d < bd) { bd = d; b = f; } } return b; }
@@ -65,12 +73,14 @@ export class Shoal {
       if (f.mode === 'roam') {
         if (f.gone) { f.show = 0; if (f.alpha < .04) { this.remove(f, .1); continue; } } if (Math.hypot(f.x - P.x, f.z - P.z) > 44) { if (f.guest && (f.age = (f.age || 0) + dt) > 25) this.list.splice(this.list.indexOf(f), 1); else if (f.gone) this.remove(f, .1); continue; } // too far away to matter
         if (f.guest && (f.age = (f.age || 0) + dt) > 25) { f.show = 0; if (f.alpha < .03) { this.list.splice(this.list.indexOf(f), 1); continue; } } // visitors move on
+        f.fright = Math.max(0, (f.fright || 0) - dt); f.shy = Math.max(0, (f.shy || 0) - dt);
+        if (f.w.river) this.hold(f, dt); else {
         if ((f.wait -= dt) < 0) { const d = Math.hypot(f.goal[0] - f.x, f.goal[1] - f.z); if (d < .8 || Math.random() < dt * .03) { f.goal = this.spot(f.w) || f.goal; if (f.id !== 'bluefish' && !f.frenzy) f.wait = rand(0, 3.5); } }
-        this.steer(f, f.goal[0], f.goal[1], f.fright > 0 ? 4.5 : f.frenzy ? 3.2 : f.wait > 0 ? .12 : f.sp.speed, dt); f.fright = Math.max(0, (f.fright || 0) - dt);
-        if ((f.blip -= dt) < 0) { f.blip = rand(5, 14); if (Math.hypot(f.x - P.x, f.z - P.z) < 24) this.fx.ripple(f.x, f.z, rand(.7, 1.2)); }
+        this.steer(f, f.goal[0], f.goal[1], f.fright > 0 ? 4.5 : f.frenzy ? 3.2 : f.wait > 0 ? .12 : f.sp.speed, dt); }
+        if ((f.blip -= dt) < 0) { f.blip = rand(5, 14); if (Math.hypot(f.x - P.x, f.z - P.z) < 24) { this.fx.ripple(f.x, f.z, rand(.7, 1.2)); if (f.w.river && Math.random() < .5) this.fx.splash(f.x, f.z, .12); } }
       }
       if (f.hidden || n >= MAX || Math.hypot(f.x - P.x, f.z - P.z) > 32) continue;
-      this.a.setXYZW(n, f.x, f.z, f.a + Math.PI, f.len * f.sp.shadow.stretch * 1.45); this.b.setXYZW(n, f.y ?? .1, f.sp.shadow.row, f.alpha * (f.mode === 'roam' ? .5 : .66), f.phase * 2.2); n++;
+      this.a.setXYZW(n, f.x, f.z, f.a + Math.PI, f.len * f.sp.shadow.stretch * 1.45); this.b.setXYZW(n, (f.y ?? .1) + (f.w.river ? level(f.x, f.z) : 0), f.sp.shadow.row, f.alpha * (f.mode === 'roam' ? .5 : .66), f.phase * 2.2); n++;
     }
     this.mesh.geometry.instanceCount = n; this.a.needsUpdate = this.b.needsUpdate = true;
   }

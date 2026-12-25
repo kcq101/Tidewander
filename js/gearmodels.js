@@ -31,8 +31,18 @@ const ROD = r => {
   let x = -.4, y = -.33, a = .85; for (let i = 0; i < 6; i++) { const l = .24; L.push(cyl(.034 - i * .004, .038 - i * .004, l, r.color, { at: [x + Math.sin(a) * l / 2, y + Math.cos(a) * l / 2, 0], rot: [0, 0, -a], ...flat }, 7)); x += Math.sin(a) * l; y += Math.cos(a) * l; L.push(ball(.044 - i * .003, r.band, { at: [x, y, 0], ...flat }, 8)); a += .1 * (i > 1 ? i * .8 : 0); }
   L.push(cyl(.006, .006, .5, 0xffffff, { at: [x, y - .25, 0], ...flat }, 4), ball(.05, 0xe8483a, { at: [x, y - .5, 0], ...flat }, 9)); return L.map(g => g.translate(-.12, -.05, 0).scale(.84, .84, .84));
 };
+// Flies: bigger than life, so they can be seen on the water. They float at y = 0 and face +z.
+const wings = (c, z = 0, l = .3, y = .14) => [-1, 1].map(s => ball(l, c, S([s * l * .85, y + .1, z], [1, .09, .42], [0, s * -.35, s * .45]), 10));
+const FLY = {
+  fuzzy: () => [ball(.13, 0xe8593f, S([0, .08, 0], [.8, .8, 1.7]), 12), ...along(12, t => cone(.035, .24, t > .5 ? 0xffd34d : 0xf5b041, S([Math.cos(t * 6.6) * .15, .1 + Math.sin(t * 6.6) * .14, .1], 0, [0, 0, t * 6.6 - 1.57]), 4)), ...wings(0xfff6e6, .02, .2), cyl(.012, .02, .3, 0xffd34d, S([0, .1, -.32], 0, [1.3, 0, 0]), 5)],
+  ant: () => [ball(.15, 0x4a2a22, S([0, .1, -.22], [.95, .9, 1.25]), 12), ball(.1, 0x6b3a2c, S([0, .1, 0]), 10), ball(.12, 0x4a2a22, S([0, .12, .2]), 12), ...eyes(.06, .17, .29, .03), ...[-1, 1].flatMap(s => [...[-1, 0, 1].map(i => cyl(.016, .012, .28, 0x4a2a22, S([s * .17, .06, i * .11], 0, [i * .4, 0, s * 1.15]), 5)), cyl(.01, .01, .2, 0x4a2a22, S([s * .07, .27, .28], 0, [.6, 0, -s * .5]), 4)])],
+  mayfly: () => [...along(6, t => ball(.085 - t * .045, t % .4 > .2 ? 0xf3e6a8 : 0xd8c86a, S([0, .1 + t * t * .2, .16 - t * .5]), 9)), ...eyes(.06, .13, .2, .035), ...wings(0xeafaff, .04, .3, .2), ...[-1, 1].map(s => cyl(.007, .012, .4, 0xd8c86a, S([s * .06, .38, -.5], 0, [-.9, 0, s * .2]), 4))],
+  dragonfly: () => [...along(8, t => ball(.075 - t * .035, t % .28 > .14 ? 0x2f83bd : 0x55c1e0, S([0, .12, .1 - t * .62]), 9)), ball(.12, 0x2f83bd, S([0, .12, .1]), 12), ball(.1, 0x55c1e0, S([0, .14, .25]), 12), ...[-1, 1].map(s => ball(.065, 0xe8593f, S([s * .08, .18, .29]), 9)), ...wings(0xd6f7ff, .14, .33, .12), ...wings(0xc2eefa, -.04, .29, .1)],
+  mouse: () => [ball(.2, 0x9b8f8a, S([0, .1, -.06], [.95, .8, 1.35]), 14), ball(.13, 0xa99d97, S([0, .13, .23], [.9, .85, 1.15]), 12), ball(.032, 0xf0909a, S([0, .13, .39]), 8), ...eyes(.065, .19, .3, .028), ...[-1, 1].map(s => ball(.085, 0xf3b5b8, S([s * .11, .27, .16], [1, 1, .35]), 10)), ...along(9, t => ball(.028 - t * .012, 0xf0a0a4, S([Math.sin(t * 5) * .1, .06, -.32 - t * .34]), 6))],
+};
 const cache = {};
+export const flyGeometry = id => cache['fly' + id] ??= merge((FLY[id] || FLY.fuzzy)());
 export const bobberGeometry = id => cache[id] ??= merge((BOBBER[id] || BOBBER.classic)());
-export const gearGeometry = (kind, id) => kind === 'boat' ? geometry(gear('boat', id).prop).clone().rotateY(1.05).rotateX(.3).scale(...Array(3).fill({ rowboat: .5, skiff: .4 }[id] ?? .32)).translate(0, -.14, 0) : kind === 'bobber' ? bobberGeometry(id) : merge(kind === 'rod' ? ROD(gear('rod', id)) : BAIT[id]());
+export const gearGeometry = (kind, id) => kind === 'boat' ? geometry(gear('boat', id).prop).clone().rotateY(1.05).rotateX(.3).scale(...Array(3).fill({ rowboat: .5, skiff: .4 }[id] ?? .32)).translate(0, -.14, 0) : kind === 'fly' ? flyGeometry(id) : kind === 'bobber' ? bobberGeometry(id) : merge(kind === 'rod' ? ROD(gear('rod', id)) : BAIT[id]());
 // Put a rod in the angler's hand.
 export function dressRod(player, rod) { player.joints.forEach((j, i) => { const m = j.children[0]; if (m?.isMesh) { m.geometry.dispose(); m.geometry = rodPart(rod, i); } }); }

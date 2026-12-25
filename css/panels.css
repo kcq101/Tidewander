@@ -117,3 +117,5 @@ article p { display: flex; align-items: center; gap: 10px; margin-top: 10px; fon
 .mark { position: absolute; width: 30px; margin: -15px 0 0 -15px; opacity: .95; } .mark svg { display: block; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff); }
 @media (max-width: 380px) { #tabs button { height: 58px; } #tabs svg, #tabs img { width: 42px; height: 42px; } }
 body:has(#card.show) #left .pill, body:has(#card.show) #purse { opacity: 0; }
+#hop i { position: absolute; right: -10px; top: -8px; width: 44px; height: 44px; padding: 7px; border-radius: 50%; background: var(--sea); color: var(--cream); }
+.map.river { width: 66%; margin-inline: auto; }

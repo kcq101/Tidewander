@@ -8,6 +8,8 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Angler:** the right thumb walks and the left turns the camera. Press the angler, pull back and let go to cast; land just ahead of a shadow for a quick bite. Tap when the bobber plunges. In the fight, the right thumb reels and the left leans the rod against the way the fish runs. Blue is the fish's strength; red means let go.
 
+**River:** walk west past the marsh, or step up to the balloon on the beach. Up here the rod carries a fly, and the current carries the fly. Fish face upstream and rest behind boulders, so drop the fly above one and let it drift past its nose: the dots show the drift, gold when it will pass a fish. In Angler the line swings while you aim; let go when the rings turn green for a soft landing. A splashy one scares fish that are close. A beaver buys fish and sells flies. When mayflies dance over a pool, everything there is hungry.
+
 **Boat:** walk to the rowboat by the dock and press the big boat button. Steer like walking, fish over the side, and press the feet button near land to hop out. The pelican sells two faster boats. Going to the shop from sea brings you and the boat home.
 
 **Out there:** a boardwalk with a Ferris wheel, a sandbar, Gull Island, a shipwreck and deep water. A day lasts about nine minutes; tap the sun or moon to skip ahead. Hour and rain change what bites. Circling gulls mean a feeding frenzy. The heart shows the fish the pelican will pay extra for.
@@ -24,8 +26,10 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 | Fish: size, rarity, fight, colors, shape | `js/data/fish.js` |
 | Where fish live, plants, props, colors of the bay | `js/data/biomes.js` |
 | Who you play as: shapes and colors of the otter, duckling and frog | `js/data/characters.js` |
+| The river valley: its course, rapids, boulders, plants, and where its fish live | `js/data/river.js` |
+| How hard fly fishing is | `fly` in `js/config.js` |
 | Length of a day, light and weather | `js/data/sky.js` |
-| Rods, bait, bobbers and boats: prices and what they do | `js/data/gear.js` |
+| Rods, bait, flies, bobbers and boats: prices and what they do | `js/data/gear.js` |
 | What a fish sells for | `coins` in `js/data/fish.js` |
 | Where the shop stands, and place names in the journal | `shop` and `places` in `js/data/biomes.js` |
 

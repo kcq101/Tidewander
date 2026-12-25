@@ -1,6 +1,9 @@
 // Draws the bay: land in chunks near the player, scattered plants, placed props and the water.
 import * as THREE from 'three';
 import { SHORE } from './data/biomes.js';
+import { RIVER } from './data/river.js';
+import { inland, rocks } from './river.js';
+import { riverWater, valleyColor } from './riverwater.js';
 import { sample, height, surface, exposure, platformAt, obstacles } from './terrain.js';
 import { PROPS, geometry, material, deck } from './props.js';
 import { U, smooth, noise, seeded, hash, noiseTexture, paintTexture, lerp } from './util.js';
@@ -19,7 +22,7 @@ export class World {
     const sun = this.sun = new THREE.DirectionalLight(L.sun, L.sunPower); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 17, bottom: -15, near: 1, far: 60 });
     sun.shadow.bias = -.0012; sun.shadow.normalBias = .04; sun.shadow.radius = 2.5; sun.shadow.intensity = .72; scene.add(sun, sun.target);
-    this.place(); this.water = this.makeWater(); scene.add(this.water);
+    this.place(); this.water = this.makeWater(); scene.add(this.water, ...riverWater(this.water.material.uniforms));
   }
   groundMaterial() {
     const map = paintTexture([256, 256], (c, w, h) => { // brush dabs
@@ -37,6 +40,7 @@ export class World {
     return m;
   }
   color(s, x, z, out) {
+    if (s.valley) return valleyColor(s, x, z, out);
     const { h, d, marsh, patch } = s, n = noise(x * .6, z * .6), c = out;
     c.copy(G.sand).lerp(G.sandWarm, smooth(.35, .75, n) * .7);
     c.lerp(G.dune, smooth(10, 15, d)); c.lerp(G.scrub, smooth(17, 26, d + patch * 6 - 3) * (1 - marsh * .5));
@@ -48,9 +52,12 @@ export class World {
   build(cx, cz) {
     const grp = new THREE.Group(), x0 = cx * SIZE, z0 = cz * SIZE, n = STEP + 1, k = SIZE / STEP;
     const pos = new Float32Array(n * n * 3), nor = pos.slice(), col = pos.slice(), uv = new Float32Array(n * n * 2), idx = [], c = new THREE.Color(), v = new THREE.Vector3();
+    // Up in the valley the shape costs more to work out, so slopes come from the grid itself.
+    const W = n + 2, grid = x0 < -36 ? Float32Array.from({ length: W * W }, (_, o) => height(x0 + (o % W - 1) * k, z0 + (Math.floor(o / W) - 1) * k)) : null;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const o = j * n + i, x = x0 + i * k, z = z0 + j * k, s = sample(x, z); pos.set([x, s.h, z], o * 3);
-      v.set(height(x - .3, z) - height(x + .3, z), .6, height(x, z - .3) - height(x, z + .3)).normalize().toArray(nor, o * 3);
+      if (grid) { const q = (j + 1) * W + i + 1; v.set(grid[q - 1] - grid[q + 1], 2 * k, grid[q - W] - grid[q + W]).normalize().toArray(nor, o * 3); }
+      else v.set(height(x - .3, z) - height(x + .3, z), .6, height(x, z - .3) - height(x, z + .3)).normalize().toArray(nor, o * 3);
       this.color(s, x, z, c).toArray(col, o * 3); uv.set([x * .11, z * .11], o * 2);
       if (i < STEP && j < STEP) idx.push(o, o + n, o + 1, o + 1, o + n, o + n + 1);
     }
@@ -60,9 +67,11 @@ export class World {
     // plants and small things, by rule
     const r = seeded(Math.floor(hash(cx, cz) * 1e9)), lists = {}; grp.solids = [];
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3();
-    for (const rule of SHORE.scatter) for (let i = Math.floor(rule.per * SIZE * SIZE + r()); i--;) {
+    const wild = inland(x0 + SIZE / 2, z0 + SIZE / 2), mixed = x0 < -36 && x0 > -80;
+    for (const [rules, valley] of [[SHORE.scatter, false], [RIVER.scatter, true]]) if (mixed || valley === wild > .5) for (const rule of rules) for (let i = Math.floor(rule.per * SIZE * SIZE + r()); i--;) {
       const x = x0 + r() * SIZE, z = z0 + r() * SIZE, a = r(), b = r(), s = sample(x, z);
-      if (Object.entries(rule.where).some(([f, q]) => s[f] < q[0] || s[f] > q[1])) continue;
+      if (!!s.valley !== valley || Object.entries(rule.where).some(([f, q]) => s[f] < q[0] || s[f] > q[1])) continue;
+      if (rule.solid && valley && RIVER.open.some(([ox, oz, or]) => Math.hypot(x - ox, z - oz) < or)) continue;
       if (platformAt(x, z, .25) || obstacles.some(o => o.fixed && Math.hypot(x - o.x, z - o.z) < o.r + .2)) continue;
       const sc = lerp(...rule.scale, b);
       M.compose(P.set(x, s.h, z), Q.setFromAxisAngle(UP, a * 6.283), S.setScalar(sc)); (lists[rule.prop] ??= []).push(M.clone());
@@ -89,12 +98,13 @@ export class World {
   }
   place() {
     const add = (g, name) => { const m = new THREE.Mesh(g, material(name)); m.castShadow = m.receiveShadow = true; this.scene.add(m); return m; };
-    for (const p of SHORE.platforms) if (p.wood) add(deck(p), 'deck');
-    for (const p of SHORE.props) {
+    for (const p of [...SHORE.platforms, ...RIVER.platforms]) if (p.wood) add(deck(p), 'deck');
+    for (const p of [...SHORE.props, ...RIVER.props]) {
       const [x, z] = p.at, m = add(geometry(p.prop), p.prop); m.position.set(x, p.y ?? surface(x, z), z); m.rotation.y = p.turn || 0;
       if (p.block) obstacles.push({ x, z, r: p.block, fixed: true });
     }
     for (const p of SHORE.floats) { const m = add(geometry(p.prop), p.prop); m.position.set(p.at[0], 0, p.at[1]); m.rotation.y = p.turn; this.floats.push(m); }
+    { const L = rocks.map((o, i) => new THREE.Matrix4().compose(new THREE.Vector3(o.x, o.lvl - .1, o.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 2.4), new THREE.Vector3(o.r * 1.12, o.r * (1 + (i % 3) * .18), o.r * 1.12))), m = new THREE.InstancedMesh(geometry('boulder'), material('boulder'), L.length); L.forEach((k, i) => m.setMatrixAt(i, k)); m.castShadow = m.receiveShadow = true; this.scene.add(m); }
     // the jetty: a flat path of stone with boulders tumbling off both sides
     const J = SHORE.platforms.find(p => p.id === 'jetty').rect, r = seeded(21), L = [], e = new THREE.Euler(), M = new THREE.Matrix4(), q = new THREE.Quaternion();
     const rock = (x, y, z, s, sy = 1) => L.push(M.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(sy < 1 ? 0 : r() * .5, r() * 6.28, sy < 1 ? 0 : r() * .5)), new THREE.Vector3(s, s * sy, s)).clone());
@@ -151,8 +161,7 @@ export class World {
   }
   update(p) {
     this.stream(p);
-    const f = this.sunFrom || SHORE.light.sunFrom, s = this.sun, q = 30 / 1024 * 4, x = Math.round(p.x / q) * q, z = Math.round((p.z - 4) / q) * q;
-    s.target.position.set(x, 0, z); s.position.set(x + f[0] * 1.6, f[1] * 1.6, z + f[2] * 1.6);
+    const f = this.sunFrom || SHORE.light.sunFrom, s = this.sun, q = 30 / 1024 * 4, x = Math.round(p.x / q) * q, z = Math.round((p.z - 4) / q) * q, y = p.x < -44 ? Math.round(p.y * 2) / 2 : 0; s.target.position.set(x, y, z); s.position.set(x + f[0] * 1.6, y + f[1] * 1.6, z + f[2] * 1.6);
     const t = U.time.value; this.floats.forEach((m, i) => { m.position.y = -.08 + .09 * Math.sin(t * 1.2 + i * 2); m.rotation.z = .07 * Math.sin(t + i); m.rotation.x = .05 * Math.sin(t * .8 + i * 3); });
   }
 }

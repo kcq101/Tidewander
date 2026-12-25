@@ -1,6 +1,6 @@
 // Every object in the bay, built from simple shapes. Swap any of these for a model later.
 import * as THREE from 'three';
-import { box, cyl, ball, cone, blob, merge, seeded, U } from './util.js';
+import { box, cyl, ball, cone, blob, merge, seeded, thin, U } from './util.js';
 
 const WOOD = 0xb58a5e, WOOD2 = 0x9c744c, WHITE = 0xfbf3e3, RED = 0xe0523f, TEAL = 0x3fa7a0, NAVY = 0x35566f;
 const r = seeded(7), j = (a, b) => a + r() * (b - a);
@@ -57,6 +57,22 @@ export const PROPS = {
   pebble: { make: () => blob(.16, 0xa8a49b, { scale: [1.2, .55, 1], at: [0, .03, 0] }) },
   rock: { cast: 1, make: () => { const g = new THREE.IcosahedronGeometry(.95, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = .86 + .28 * Math.abs(Math.sin(x * 5 + y * 3) * Math.cos(z * 4 + y)); p.setXYZ(i, x * s, y * s * .8, z * s); } g.computeVertexNormals(); return merge([blobColor(g)]); } },
 
+  // the river valley
+  meadowGrass: { grass: 1, make: () => blades(9, .72, .36, 0x7ba348, 0xe3d774, .045, .42) },
+  reeds: { grass: 1, make: () => blades(9, 1.15, .24, 0x5f8f3f, 0xbfd06a, .045, .22) },
+  fern: { grass: .4, make: () => blades(9, .62, .1, 0x3f7f45, 0x8cc05a, .12, 1.15) },
+  flowers: { grass: .7, make: () => merge([blades(4, .4, .22, 0x6f9c46, 0x9dbb5a, .04, .3), ...Array.from({ length: 6 }, (_, i) => { const t = i * 1.05 + r() * .5, d = .1 + r() * .28; return ball(.075, [0xffffff, 0xffd34d, 0xff9fc0][i % 3], { at: [Math.cos(t) * d, .34 + r() * .16, Math.sin(t) * d], scale: [1, .55, 1], shade: 0 }, 6); })]) },
+  fireweed: { grass: .6, make: () => merge([blades(5, .7, .16, 0x5f8f4a, 0x9bb050, .05, .3), ...[[0, 0, .95], [.17, .06, .78], [-.13, .12, .84]].map(([x, z, y]) => cone(.095, .56, 0xd65fa6, { at: [x, y, z], shade: .1 }, 5))]) },
+  spruce: { grass: .04, cast: 1, make: () => merge([cyl(.12, .22, 1.2, 0x6f5140, { at: [0, .5, 0] }, 6), cone(1.2, 1.5, 0x2f6658, { at: [0, 1.5, 0], shade: .45 }, 8), cone(.98, 1.4, 0x377362, { at: [.04, 2.35, 0], shade: .45 }, 8), cone(.72, 1.25, 0x43836b, { at: [-.03, 3.2, 0], shade: .4 }, 8), cone(.42, 1.1, 0x569677, { at: [0, 4, 0], shade: .35 }, 8)]) },
+  birch: { grass: .07, cast: 1, make: () => merge([cyl(.07, .11, 2.5, 0xf4efe6, { at: [0, 1.2, 0], rot: [0, 0, .05], shade: .05 }, 6), ...[.5, 1.05, 1.5].map((y, i) => box(.15, .05, .14, 0x4a4340, { at: [-y * .05 + .02, y, .04 * (i % 2)], shade: 0 })), ...[[0, 2.75, 0, .72, 0xf2c040], [.45, 2.35, .15, .5, 0xe8a838], [-.45, 2.4, -.1, .52, 0xf6d05c], [.05, 3.3, -.05, .48, 0xf9dc78]].map(([x, y, z, s, c]) => blob(s, c, { at: [x, y, z], scale: [1, .9, 1], shade: .3 }))]) },
+  boulder: { cast: 1, make: () => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = .84 + .26 * Math.abs(Math.sin(x * 4 + y * 3) * Math.cos(z * 3.4 + y)); p.setXYZ(i, x * s, y * s * .78, z * s); } g.computeVertexNormals(); const n = blobColor(g, 0x6b6c78, 0xb9bcc2), c = n.attributes.color; for (let i = 0; i < p.count; i++) if (p.getY(i) > .52 && Math.sin(p.getX(i) * 7 + p.getZ(i) * 5) > -.2) c.setXYZ(i, .32, .47, .16); return merge([n]); } },
+  mushroom: { make: () => merge([[0, 0, .3, .17], [.2, .08, .2, .11], [-.13, .14, .16, .09]].flatMap(([x, z, h, s]) => [cyl(s * .32, s * .42, h, 0xfbf1df, { at: [x, h / 2, z], shade: .1 }, 6), ball(s, 0xe0523f, { at: [x, h, z], scale: [1, .62, 1], shade: .1 }, 9), ...[0, 2.1, 4.2].map(a => ball(s * .17, 0xffffff, { at: [x + Math.cos(a) * s * .55, h + s * .5, z + Math.sin(a) * s * .55], shade: 0 }, 5))])) },
+  cabin: { cast: 1, make: () => { const L = [box(4.4, .3, 3.6, 0x8d8781, { at: [0, .1, 0] })]; for (let i = 0; i < 6; i++) { const y = .42 + i * .34, c = i % 2 ? 0x9b6d46 : 0x8a5f3c; for (const s of [-1, 1]) L.push(cyl(.18, .18, 4.5, c, { at: [0, y, s * 1.5], rot: [0, 0, 1.5708], shade: 0 }, 7), cyl(.18, .18, 3.4, c, { at: [s * 1.95, y, 0], rot: [1.5708, 0, 0], shade: 0 }, 7)); } L.push(box(3.9, 2, 2.9, 0x6f4c31, { at: [0, 1.3, 0] })); for (const s of [1, -1]) for (let i = 0; i < 4; i++) L.push(box(5, .12, .68, [0x3f7f6a, 0x397462][i % 2], { at: [0, 2.35 + i * .36, s * (1.95 - i * .5)], rot: [s * .62, 0, 0], shade: .05 })); for (const s of [1, -1]) L.push(cone(1.55, 1.3, 0x8a5f3c, { at: [s * 1.9, 2.85, 0], scale: [.12, 1, 1.05] }, 4)); L.push(box(.8, 1.45, .1, 0xc9503c, { at: [-.7, 1.05, 1.72] }), box(.95, .75, .1, 0xffd98a, { at: [.85, 1.35, 1.72], shade: 0 }), box(.07, .8, .13, WHITE, { at: [.85, 1.35, 1.73] }), box(.95, .07, .13, WHITE, { at: [.85, 1.35, 1.73] }), box(.7, 1.9, .7, 0x9a948f, { at: [1.3, 3.4, -.5] }), box(.85, .15, .85, 0x7d7873, { at: [1.3, 4.35, -.5] })); return merge(L); } },
+  campfire: { cast: 1, make: () => merge([...Array.from({ length: 8 }, (_, i) => blob(.17, 0x8f8d96, { at: [Math.cos(i * .785) * .55, .06, Math.sin(i * .785) * .55] }, 0)), ...[0, 1, 2].map(i => cyl(.08, .08, .95, 0x7a5236, { at: [0, .16, 0], rot: [1.3, i * 1.05, 0] }, 6)), cone(.26, .75, 0xff8a2e, { at: [0, .5, 0], shade: 0 }, 7), cone(.15, .5, 0xffe06a, { at: [.03, .45, .1], shade: 0 }, 6)]) },
+  logSeat: { cast: 1, make: () => merge([cyl(.27, .3, 1.8, 0x8a6244, { at: [0, .25, 0], rot: [0, 0, 1.5708] }, 9), ...[-1, 1].map(s => cyl(.24, .24, .03, 0xe7c89a, { at: [s * .91, .25, 0], rot: [0, 0, 1.5708], shade: 0 }, 9))]) },
+  bigLog: { cast: 1, make: () => merge([cyl(.34, .45, 5, 0x7a5f4a, { at: [0, .3, 0], rot: [0, 0, 1.53] }, 9), cyl(.32, .32, .04, 0xe0c398, { at: [-2.5, .4, 0], rot: [0, 0, 1.53], shade: 0 }, 9), cyl(.06, .12, 1.1, 0x7a5f4a, { at: [.8, .8, .2], rot: [.5, 0, -.4] }, 5), ...[-1.4, -.2, 1.3].map(x => blob(.27, 0x6f9c4a, { at: [x, .62, .05], scale: [1.6, .35, 1] }))]) },
+  tent: { cast: 1, make: () => { const L = []; for (const s of [-1, 1]) L.push(box(.06, 2.05, 2.7, s > 0 ? 0xf08a3c : 0xf5a552, { at: [s * .66, .82, 0], rot: [0, 0, s * .68], shade: .12 })); L.push(cone(1.28, 1.5, 0x7a4a2a, { at: [0, .75, -1.2], scale: [1, 1, .06] }, 4), box(1.1, .05, 2.2, 0x3f8fc6, { at: [0, .05, .1] }), cyl(.04, .04, 1.75, WHITE, { at: [0, .85, 1.35] }, 5)); return merge(L); } },
+  signpost: { cast: 1, make: () => merge([cyl(.08, .1, 2, WOOD2, { at: [0, .95, 0] }, 6), box(1.2, .42, .1, 0xf3dfb6, { at: [.12, 1.65, .06], rot: [0, 0, .04] }), cone(.17, .28, 0x4f8f94, { at: [-.12, 1.66, .13], scale: [1, 1, .2], shade: 0 }, 3), cone(.12, .2, 0x7fb9b2, { at: [.1, 1.63, .14], scale: [1, 1, .2], shade: 0 }, 3), box(.34, .08, .04, 0xe0523f, { at: [.47, 1.66, .13], shade: 0 })]) },
   shack: { cast: 1, make: () => merge([...house(3.4, 1.9, 2.6, 0x7fb9b2, [0xd9694c, 0xc85d43], 0xf0c052),
     box(1.9, .6, .08, 0xfff3d6, { at: [0, 2.35, 1.85], rot: [-.5, 0, 0], shade: 0 }), ball(.2, 0x37718e, { at: [-.1, 2.38, 1.92], scale: [1.9, .9, .3], shade: 0 }), cone(.17, .3, 0x37718e, { at: [.42, 2.38, 1.92], rot: [0, 0, 1.57], scale: [1, 1, .3], shade: 0 }),
     ...[0, 1, 2].map(i => ball(.15, [RED, 0xf5c94c, WHITE][i], { at: [-1.76, 1.2 - i * .02, -.7 + i * .5] })), box(.8, .45, .5, 0x5f93b5, { at: [2.1, .25, .8] }), box(.84, .1, .54, WHITE, { at: [2.1, .5, .8] })]) },
@@ -88,7 +104,7 @@ function booth(a, b) {
   for (let i = 0; i < 6; i++) L.push(box(.43, .07, 1.75, i % 2 ? a : WHITE, { at: [-1.08 + i * .43, 2.32, .1], rot: [.22, 0, 0], shade: 0 }));
   for (let i = 0; i < 5; i++) L.push(ball(.15, [a, b, 0x8fe3d2, b, a][i], { at: [-.8 + i * .4, 1.16, .2], shade: .1 }, 8)); return merge(L);
 }
-function blobColor(g) { const n = g.attributes.position, c = new Float32Array(n.count * 3), a = new THREE.Color(0x6d6a68), b = new THREE.Color(0xbdb4a8), k = new THREE.Color(); for (let i = 0; i < n.count; i++) { k.copy(a).lerp(b, THREE.MathUtils.clamp(n.getY(i) * .7 + .5, 0, 1)); k.toArray(c, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }
+function blobColor(g, lo = 0x6d6a68, hi = 0xbdb4a8) { const n = g.attributes.position, c = new Float32Array(n.count * 3), a = new THREE.Color(lo), b = new THREE.Color(hi), k = new THREE.Color(); for (let i = 0; i < n.count; i++) { k.copy(a).lerp(b, THREE.MathUtils.clamp(n.getY(i) * .7 + .5, 0, 1)); k.toArray(c, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }
 function hull(len, wide, deep, out, inside) {
   const p = [], c = [], A = new THREE.Color(out), B = new THREE.Color(inside), n = 12, R = 7;
   const at = (i, k, s) => { const t = i / n * 2 - 1, w = wide * Math.pow(Math.max(0, 1 - Math.abs(t) ** 2.4), .6) * s + .001, a = k / R * Math.PI; return [Math.cos(a) * w, deep * (1 + .35 * t * t) - Math.sin(a) * deep * 1.1 * s, t * len / 2]; };
@@ -133,11 +149,12 @@ function sway(mat, amount) {
         off += dp / max(l, .1) * smoothstep(1.25, .2, l) * min(hh, 1.) * .75 * ${amount.toFixed(2)};
         vec3 local = vec3(off.x, -length(off) * .4, off.y) * mat3(instanceMatrix); transformed += local / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz); }
       #endif`);
+    thin(s);
   };
   mat.customProgramCacheKey = () => 'sway' + amount; return mat;
 }
 const mats = {};
 export const material = n => {
   const g = PROPS[n]?.grass || 0;
-  return mats[g] ??= g ? sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), g) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  return mats[g] ??= g ? sway(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), g) : Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { onBeforeCompile: thin });
 };

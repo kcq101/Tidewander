@@ -12,7 +12,7 @@ export class Pictures {
     return this.cache[id] ??= this.shoot(() => { const m = this.fishModel(id), u = m.userData; u.puff(0); u.hue(0xffffff); u.blink(1); u.swim(.6, .05); m.position.set(0, 0, 0); m.rotation.set(0, .12, 0); m.scale.setScalar(1); return m; }, .57, .6);
   }
   gear(kind, id) {
-    return this.cache[kind + id] ??= this.shoot(() => { const m = new THREE.Mesh(gearGeometry(kind, id), this.paint); if (kind === 'bobber') { m.rotation.set(.3, -.55, 0); m.position.y = -.17; } return m; }, kind === 'bobber' ? .52 : .78, 1);
+    return this.cache[kind + id] ??= this.shoot(() => { const m = new THREE.Mesh(gearGeometry(kind, id), this.paint); if (kind === 'fly') { m.rotation.set(.65, -.7, 0); m.position.y = -.08; } if (kind === 'bobber') { m.rotation.set(.3, -.55, 0); m.position.y = -.17; } return m; }, kind === 'bobber' ? .52 : kind === 'fly' ? .62 : .78, 1);
   }
   // Draw on black, then on white: where the two differ is see-through.
   shoot(make, half, tall) {

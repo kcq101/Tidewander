@@ -29,10 +29,12 @@ export class Ui {
   purse(s, bump) { $('#purse').innerHTML = ART.coin + `<b>${s.coins}</b>`; const e = $('#shopBtn em'); e.textContent = s.basket.length || ''; $('#wish').innerHTML = ART.heart + `<svg viewBox="0 5 100 50" style="--c:${FISH[s.wish].paint.side}"><path d="${outline(s.wish)}"/></svg>`; if (bump) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } }
   sky(phase, rain) { const k = phase + (rain ? 1 : 0); if (k === this.skyNow) return; this.skyNow = k; $('#sky').innerHTML = ART[phase] + (rain ? `<i>${ART.rain}</i>` : ''); $('#sky').setAttribute('aria-label', `It is ${phase}. Skip ahead`); }
   // The big button that hops in or out of the boat.
-  hop(kind) { if (kind === this.hopNow) return; this.hopNow = kind; const e = $('#hop'); e.classList.toggle('show', !!kind); if (kind) { e.innerHTML = kind === 'in' ? ART.boat : ART.feet; e.setAttribute('aria-label', kind === 'in' ? 'Get in the boat' : 'Hop out'); } }
-  // Gulls at the edge of the screen, toward a feeding frenzy.
-  point(at, w, h) {
-    const e = $('#point'); e.classList.toggle('show', !!at); if (!at) return; if (!e.firstChild) e.innerHTML = ART.gulls + '<i></i>';
+  hop(kind) { if (kind === this.hopNow) return; this.hopNow = kind; const e = $('#hop'); e.classList.toggle('show', !!kind); if (kind) { e.innerHTML = { in: ART.boat, out: ART.feet, up: ART.balloon + `<i>${ART.mountain}</i>`, down: ART.balloon + `<i>${ART.waves}</i>` }[kind]; e.setAttribute('aria-label', { in: 'Get in the boat', out: 'Hop out', up: 'Fly to the mountain river', down: 'Fly to the bay' }[kind]); } }
+  // Whose shop is near: the pelican's by the bay, the beaver's up the river.
+  keeper(where) { $('#shopBtn').innerHTML = (where === 'river' ? ART.beaver : ART.pelican) + `<em>${$('#shopBtn em').textContent}</em>`; }
+  // Gulls (or mayflies) at the edge of the screen, toward a feeding frenzy.
+  point(at, w, h, icon = 'gulls') {
+    const e = $('#point'); if (this.pointIcon !== icon) { this.pointIcon = icon; e.innerHTML = ''; } e.classList.toggle('show', !!at); if (!at) return; if (!e.firstChild) e.innerHTML = ART[icon] + '<i></i>';
     const cx = w / 2, cy = h * .5, dx = at.x - cx, dy = at.y - cy, k = Math.min(1, (w / 2 - 44) / Math.max(1, Math.abs(dx)), (h / 2 - (dy < 0 ? 172 : 90)) / Math.max(1, Math.abs(dy))); e.style.transform = `translate(${cx + dx * k}px, ${cy + dy * k}px)`; e.lastChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad) translateX(40px)`;
   }
   center(sel) { const r = $(sel).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }
