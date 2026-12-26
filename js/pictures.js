@@ -14,9 +14,11 @@ export class Pictures {
   gear(kind, id) {
     return this.cache[kind + id] ??= this.shoot(() => { const m = new THREE.Mesh(gearGeometry(kind, id), this.paint); if (kind === 'fly') { m.rotation.set(.65, -.7, 0); m.position.y = -.08; } if (kind === 'bobber') { m.rotation.set(.3, -.55, 0); m.position.y = -.17; } return m; }, kind === 'bobber' ? .52 : kind === 'fly' ? .62 : .78, 1);
   }
+  // Several pictures at once: the game is redrawn a single time, at the end.
+  batch(fn) { const redraw = this.redraw; let shot = false; this.redraw = () => { shot = true; }; try { fn(); } finally { this.redraw = redraw; } if (shot) redraw(); }
   // Draw on black, then on white: where the two differ is see-through.
   shoot(make, half, tall) {
-    const { r, scene, cam } = this, cv = r.domElement, w = Math.min(cv.width, 384), h = Math.round(w * tall), k = r.getPixelRatio(), size = r.getSize(new THREE.Vector2()), auto = r.shadowMap.needsUpdate, obj = make(), out = document.createElement('canvas'); out.width = w; out.height = h; const c = out.getContext('2d', { willReadFrequently: true });
+    const { r, scene, cam } = this, cv = r.domElement, w = Math.floor(Math.min(cv.width, cv.height / tall, 384)), h = Math.round(w * tall), k = r.getPixelRatio(), size = r.getSize(new THREE.Vector2()), auto = r.shadowMap.needsUpdate, obj = make(), out = document.createElement('canvas'); out.width = w; out.height = h; const c = out.getContext('2d', { willReadFrequently: true });
     Object.assign(cam, { left: -half, right: half, top: half * tall, bottom: -half * tall }); cam.updateProjectionMatrix(); scene.add(obj); r.shadowMap.needsUpdate = false; r.setViewport(0, 0, w / k, h / k);
     const [a, b] = [0x000000, 0xffffff].map(bg => { scene.background = new THREE.Color(bg); r.render(scene, cam); c.drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h); return c.getImageData(0, 0, w, h); });
     for (let i = 0; i < a.data.length; i += 4) { const al = 255 - (b.data[i] - a.data[i] + b.data[i + 1] - a.data[i + 1] + b.data[i + 2] - a.data[i + 2]) / 3; for (let j = 0; j < 3; j++) a.data[i + j] = al > 4 ? Math.min(255, a.data[i + j] * 255 / al) : 0; a.data[i + 3] = al > 4 ? al : 0; }

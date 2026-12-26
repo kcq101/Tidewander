@@ -10,6 +10,8 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Angler:** the right thumb walks and the left turns the camera. In fishing mode, pull back anywhere on the right half and let go to cast; land just ahead of a shadow for a quick bite. Tap when the bobber plunges. In the fight, the right thumb reels and the left leans the rod against the way the fish runs. Blue is the fish's strength; red means let go.
 
+**Tackle:** the round button above **fish**, wearing a picture of your lure, or T on a keyboard. It opens a tray with every rod, lure and bobber you own; a tap puts one to use, on foot, in the boat or in the middle of fishing. The river shows flies, still water shows bait. Tap the world to close it.
+
 **Jump:** the **jump** button in the bottom corner, or J on a keyboard. It aims for the next stone, dock or far bank ahead, and hops in place when there is only deep water. Tapping a nearby stone jumps to it. Five lines of stepping stones cross the river (`crossings` in `js/data/river.js`).
 
 **The view:** low behind you while you walk or sail, so the horizon shows. It rises when you stand near fish, and more when you cast. Drag up or down with the looking thumb to set your own angle.

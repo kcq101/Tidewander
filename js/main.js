@@ -18,6 +18,7 @@ import { Ui, ICON } from './ui.js';
 import { Start } from './start.js';
 import { Save, settings as store } from './save.js';
 import { Keeper, Shop } from './shop.js';
+import { Tackle } from './tackle.js';
 import { Book } from './book.js';
 import { Sky } from './sky.js';
 import { Boat } from './boat.js';
@@ -86,7 +87,8 @@ const pics = new Pictures(renderer, id => fishing.model(id), () => draw());
 const closed = () => { input.enabled = playing; ui.purse(save); document.body.classList.remove('panel'); still = 0; };
 const atlas = new Atlas({ audio, ui, player, boat, where: () => room.now ? { x: DOOR.out[0], z: DOOR.out[1] } : player.pos, onOpen: () => { if (free()) panel(atlas); }, onClose: () => closed() });
 const book = new Book({ audio, ui, pics, atlas, onClose: closed, onSwitch: leave }), shop = new Shop({ audio, ui, pics, keeper, onClose: closed, onGear: () => { fishing.equip(); boat.equip(save.gear('boat')); }, onSold: () => fx.sparkle(keeper.at.x, keeper.at.y + 1.6, keeper.at.z + .6, 26, [0xdcb56a, 0xf6e6bd], 3.4) });
-const start = new Start({ audio, onPlay: play }), free = () => playing && !balloons.trip && !book.open && !atlas.open && !shop.open && !talk.open && !games.open && !tale.busy && !['reel', 'bite', 'land', 'show'].includes(fishing.state);
+const tackle = new Tackle({ audio, pics, lure: () => fishing.wild ? 'fly' : 'bait', onGear: () => fishing.equip(), onClose: closed });
+const start = new Start({ audio, onPlay: play }), free = () => playing && !balloons.trip && !book.open && !atlas.open && !shop.open && !tackle.open && !talk.open && !games.open && !tale.busy && !['reel', 'bite', 'land', 'show'].includes(fishing.state);
 function panel(p) { fishing.cancel(); input.reset(); input.enabled = false; goTo = null; document.body.classList.add('panel'); p.show(save); }
 // ---- the lake village: conversations, games, the tavern's room and the story
 const hush = () => { stopFishing(); input.reset(); input.enabled = false; goTo = null; player.speed = 0; document.body.classList.add('panel'); }, calmed = () => { if (!talk.open && !games.open) closed(); };
@@ -123,6 +125,10 @@ function swapMode() {
   const w = waterNear(); if (!w) return ui.toast('easy', 'No water in reach'); ready = true; player.face(w.x, w.z);
   const to = Math.atan2(player.pos.x - w.x, player.pos.z - w.z); if (Math.abs(angleTo(view.yaw, to)) > .5) view.yaw = to; view.tilt = 0; // turn to the water, unless it is already in view
 }
+// Changing rod or lure on the spot. A line in the water comes in first; fishing mode stays as it was.
+const canTackle = () => canFish() && !aiming, openTackle = () => { if (canTackle()) panel(tackle); };
+input.through($('#tackleBtn'), openTackle); $('#tackleBtn').onclick = e => { if (!e.detail) openTackle(); }; canvas.addEventListener('pointerdown', () => tackle.hide());
+addEventListener('keydown', e => { if (e.repeat || !playing) return; if (e.code === 'KeyT') tackle.open ? tackle.hide() : openTackle(); else if (e.code === 'Escape') tackle.hide(); });
 // The closest castable water in any direction, starting with straight ahead.
 function waterNear() {
   const P = player.pos, seen = nearWater(P); if (seen) return seen; const far = reach();
@@ -227,7 +233,7 @@ player.onStep = side => {
 
 // ---- camera: low behind the angler while exploring, so the horizon shows, and high over the water to fish.
 // It is kept as a point to look at, a direction, a steepness and a distance; each eases on its own, so a big turn swings round and never cuts through.
-const cam = { x: 0, y: 0, z: 0, yaw: 0, pitch: .6, dist: 12, fov: 0, lift: 0 }, eye = new THREE.Vector3(); let snap = true, drift = 0, calm = 0, baseFov = 50;
+const cam = { x: 0, y: 0, z: 0, yaw: 0, pitch: .6, dist: 12, fov: 0, lift: 0 }, eye = new THREE.Vector3(); let snap = true, slide = 0, drift = 0, calm = 0, baseFov = 50;
 const lining = () => fishing.state !== 'idle' && fishing.state !== 'sad' || aiming && !!aim3.target, range = () => lining() ? VIEW.fishRange : VIEW.range;
 function aim(dt) {
   const P = player.pos, tall = camera.aspect < .8, D = tall ? 1 : .86, shown = fishing.state === 'show' || fishing.state === 'land', busy = lining(), held = !!input.finger('look');
@@ -257,6 +263,8 @@ function aim(dt) {
   const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); let need = cam.pitch; for (let i = 2; i <= 6; i++) { const r = cam.dist * i / 6, gx = cam.x + s * r, gz = cam.z + c * r; need = Math.max(need, Math.atan2(Math.max(surface(gx, gz), level(gx, gz)) + .7 - cam.y, r)); }
   const lift = Math.min(1.1, need - cam.pitch); cam.lift = damp(cam.lift, lift, lift > cam.lift ? 9 : 1.5, dt); const a = cam.pitch + cam.lift, h = Math.cos(a) * cam.dist; eye.set(cam.x + s * h, cam.y + Math.sin(a) * cam.dist, cam.z + c * h);
   U.thin.value.set(cam.dist * .35, cam.dist * .7); if (Math.abs(camera.fov - baseFov - cam.fov) > .01) { camera.fov = baseFov + cam.fov; camera.updateProjectionMatrix(); sky.scale.value = size.h * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+  // the tackle tray covers part of the screen: slide the picture over, so the rod being changed stays in sight
+  const by = tackle.open ? 1 : 0; if (Math.abs(slide - by) > .001) { slide = Math.abs(slide - by) < .004 ? by : damp(slide, by, 9, dt); } if (slide) camera.setViewOffset(size.w, size.h, tall ? 0 : size.w * .2 * slide, tall ? size.h * .24 * slide : 0, size.w, size.h); else if (camera.view?.enabled) camera.clearViewOffset();
   camera.position.copy(eye); camera.lookAt(cam.x, cam.y, cam.z); camera.updateMatrixWorld();
 }
 const v = new THREE.Vector3(), screen = (x, y, z) => { v.set(x, y, z).project(camera); if (v.z > 1) return { x: -999, y: -999 }; /* behind the camera */ return { x: (v.x + 1) / 2 * size.w, y: (1 - v.y) / 2 * size.h }; };
@@ -265,7 +273,7 @@ const v = new THREE.Vector3(), screen = (x, y, z) => { v.set(x, y, z).project(ca
 let still = 0;
 function hints(dt) {
   const s = fishing.state, P = player.pos; still = playing && s === 'idle' && !input.stick('walk') && !goTo && !aiming && boat.speed < .5 ? still + dt : 0;
-  if (!playing || shop.open || talk.open || games.open || room.now) return ui.hint(null);
+  if (!playing || shop.open || tackle.open || talk.open || games.open || room.now) return ui.hint(null);
   if (s === 'idle' && still > 1.5 && !save.sold && save.basket.length > 2) return ui.hint('tap', ui.center('#shopBtn'));
   if (s === 'bite' && ui.ask) return ui.hint('tap', screen(fishing.target.x, level(fishing.target.x, fishing.target.z) + .1, fishing.target.z));
   if (s === 'reel') return ui.hint(!rules().twoThumb && !input.reeling && (learned.holds < 6 || fishing.idle > 1.2) ? 'press' : null);
@@ -301,10 +309,10 @@ function stepInside(dt) {
   if ((landT -= dt) < 0) { landT = .2; ui.hop(free() ? tale.near(player.pos)?.kind : null); } ui.stick(input.finger('walk')?.drag ? input.finger('walk') : null); ui.ring(null); ui.point(null); ui.sky(sky.phase, sky.rain > .4); hints(dt); audio.night = 0; audio.rain = sky.rain * .3; audio.update(U.time.value, 40, 0, { near: 0, fast: 0 });
 }
 function step(dt) {
-  if (playing) atlas.update(dt, !!balloons.trip || fishing.busy); if (room.now) { ui.jump(false); ui.rod(false, false); return stepInside(dt); } tale.update(dt); games.update(dt);
+  if (playing) atlas.update(dt, !!balloons.trip || fishing.busy); if (room.now) { ui.jump(false); ui.rod(false, false); ui.tackle(false); return stepInside(dt); } tale.update(dt); games.update(dt);
   U.time.value += dt; walk(dt); boat.update(dt, player); balloons.update(dt); roam(!balloons.trip ? inland(player.pos.x, player.pos.z) > .5 : wild); if (!fishing.busy) fishing.roam(wild && !lakeside(player.pos.x, player.pos.z)); /* flies for the river, bait for still water */ sky.wild = damp(sky.wild, wild ? 1 : 0, .8, dt); U.fade.value = damp(U.fade.value, !playing || shop.open || tale.showing || balloons.trip || ['show', 'land'].includes(fishing.state) ? 0 : 1, 6, dt); if ((landT -= dt) < 0) { landT = .25; landAt = boat.aboard && free() ? boat.landing() : null; const it = playing && free() && !aiming && ['idle', 'wait'].includes(fishing.state) ? tale.near(player.pos, boat.aboard) : null; ui.hop(it ? it.kind : !playing || !free() || aiming || fishing.state !== 'idle' ? null : boat.aboard ? (landAt && boat.speed < 7 ? 'out' : null) : boat.near(player.pos) ? 'in' : balloons.near(player.pos) ? (wild ? 'down' : 'up') : null); } const near = toShop(); if (near > 3.4) shopArmed = true; else if (near < 1.3 && shopArmed && free() && fishing.state === 'idle') { shopArmed = false; player.face(keeper.at.x, keeper.at.z); player.speed = 0; panel(shop); } keeper.update(U.time.value, dt, player.pos); player.sail = boat.aboard ? boat.speed : 0; player.stowed = talk.open; player.helm = boat.spec.id === 'cruiser'; player.notice(fishing, view.now, playing ? shoal.nearest(player.pos.x, player.pos.z, 9) : null); player.update(dt); U.player.value.copy(player.pos);
   const lean = fishing.state === 'reel' && rules().twoThumb ? input.stick('lean') : null; player.side = fishing.state === 'reel' && rules().twoThumb ? leanSide() : 0; fishing.update(dt, input.reeling && playing, lean, view.now); shoal.update(dt); critters.update(dt); village.update(dt, player.pos); sky.update(dt); sea.update(dt, player.pos, boat.aboard, boat.spec.finder, playing); wildlife.update(dt, wild || sky.wild > .05, sky.night, sea.now?.hatch ? sea.now : null, sky.scale.value); audio.night = sky.night; audio.rain = sky.rain; fx.update(dt); world.update(player.pos, view.now); aim(dt);
-  placeSwap(); ui.jump(canJump()); ui.rod(canFish(), ready);
+  placeSwap(); ui.jump(canJump()); ui.rod(canFish(), ready); ui.tackle(canTackle(), fishing.wild ? 'fly' : 'bait', fishing.bait, pics);
   const e = fishing.end; ui.place(screen(player.pos.x, player.pos.y + 1, player.pos.z), screen(e.x, e.y + .7, e.z)); ui.stick(input.finger('walk')?.drag ? input.finger('walk') : null); ui.pads(fishing.state === 'reel' && rules().twoThumb ? ui.reeling : null, CONTROLS.walkSide, fishing.landed || 0); ui.ring(playing && rules().split && s0() ? screen(player.pos.x, player.pos.y + .9, player.pos.z) : null); hints(dt);
   ui.sky(sky.phase, sky.rain > .4); if (playing) save.time = sky.t; { const n = playing && !shop.open && ['idle', 'wait', 'cast'].includes(fishing.state) ? sea.now : null, far = n && Math.hypot(n.x - player.pos.x, n.z - player.pos.z); let at = null; if (n && far > 9) { const c = Math.cos(view.now), q = Math.sin(view.now), dx = n.x - player.pos.x, dz = n.z - player.pos.z; at = { x: size.w / 2 + (dx * c - dz * q) * 32, y: size.h / 2 + (dx * q + dz * c) * 32 }; } ui.point(at, size.w, size.h, n?.hatch ? 'fly' : 'gulls'); if (n && !n.told) { n.told = true; ui.toast(n.hatch ? 'fly' : 'gulls', '!'); } }
   audio.update(U.time.value, Math.max(0, player.pos.z - shoreZ(player.pos.x)), smooth(8, 20, player.pos.z), wild ? river() : null);
@@ -321,4 +329,4 @@ canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 await Promise.race([player.ready, new Promise(r => setTimeout(r, 9000))]); world.stream(player.pos, true); step(.016); renderer.compile(scene, camera); draw(); document.body.classList.add('ready');
 requestAnimationFrame(t => { last = t; loop(t); });
 // A handle for testing from the console.
-window.game = { swapMode, get ready() { return ready; }, jump, landing, atlas, route, canStand, tale, tavern, talk, games, inside, outside, meet, view, keepers, village, balloons, wildlife, roam, get wild() { return wild; }, sky, boat, sea, hop, goHome, get landAt() { return landAt; }, get save() { return save; }, play, leave, book, shop, get keeper() { return keeper; }, goShop, get goTo() { return goTo; }, view, aim: aim3, DIFFICULTY, find: findCast, surface, world, player, fishing, shoal, critters, input, ui, audio, renderer, camera, scene, Q, step, draw, begin, screen, pause: p => { running = !p; if (!p) { last = performance.now(); requestAnimationFrame(loop); } } };
+window.game = { tackle, swapMode, get ready() { return ready; }, jump, landing, atlas, route, canStand, tale, tavern, talk, games, inside, outside, meet, view, keepers, village, balloons, wildlife, roam, get wild() { return wild; }, sky, boat, sea, hop, goHome, get landAt() { return landAt; }, get save() { return save; }, play, leave, book, shop, get keeper() { return keeper; }, goShop, get goTo() { return goTo; }, view, aim: aim3, DIFFICULTY, find: findCast, surface, world, player, fishing, shoal, critters, input, ui, audio, renderer, camera, scene, Q, step, draw, begin, screen, pause: p => { running = !p; if (!p) { last = performance.now(); requestAnimationFrame(loop); } } };

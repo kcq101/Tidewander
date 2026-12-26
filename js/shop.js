@@ -12,6 +12,12 @@ import { ball, box, cone, cyl, merge, damp } from './util.js';
 const STATS = { rod: [['reel', 'Reels faster'], ['reach', 'Casts farther'], ['line', 'Stronger line']], boat: [['speed', 'Goes faster'], ['gulls', 'Finds feeding frenzies farther away']] };
 const $ = s => document.querySelector(s);
 
+// What a piece of gear does, in pictures.
+export function about(kind, g) {
+  return g.shows ? `<div class="pips">${STATS[kind].map(([a, t], i) => `<div title="${t}">${ART[a]}${[1, 2, 3, 4].map(n => `<u class="${n <= g.shows[i] ? 'on' : ''}"></u>`).join('')}</div>`).join('')}</div>`
+    : kind === 'bait' || kind === 'fly' ? `<div class="likes">${g.big ? '<svg viewBox="0 5 100 50" class="huge"><path d="' + outline('striped_bass') + '"/></svg><span>Calls big fish</span>' : g.likes.length ? g.likes.map(id => `<svg viewBox="0 5 100 50" style="--c:${FISH[id].paint.side}"><path d="${outline(id)}"/></svg>`).join('') + '<span>Calls these fish</span>' : '<span>For any fish</span>'}</div>` : '<div class="likes"><span>Just for fun</span></div>';
+}
+
 export class Keeper {
   constructor(scene, where = 'shore') {
     this.where = where; const S = (where === 'river' ? RIVER : SHORE).shop, [x, z] = S.at, mat = new THREE.MeshLambertMaterial({ vertexColors: true }), y = surface(x, z), add = (L, p) => { const m = new THREE.Mesh(merge(L), mat); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
@@ -65,8 +71,7 @@ export class Shop {
   }
   gearTab(kind) {
     const s = this.save, g = GEAR[kind].find(q => q.id === this.pick[kind]), own = s.owned[kind].includes(g.id), on = s.using[kind] === g.id, can = s.coins >= g.price;
-    const says = g.shows ? `<div class="pips">${STATS[kind].map(([a, t], i) => `<div title="${t}">${ART[a]}${[1, 2, 3, 4].map(n => `<u class="${n <= g.shows[i] ? 'on' : ''}"></u>`).join('')}</div>`).join('')}</div>`
-      : kind === 'bait' || kind === 'fly' ? `<div class="likes">${g.big ? '<svg viewBox="0 5 100 50" class="huge"><path d="' + outline('striped_bass') + '"/></svg><span>Calls big fish</span>' : g.likes.length ? g.likes.map(id => `<svg viewBox="0 5 100 50" style="--c:${FISH[id].paint.side}"><path d="${outline(id)}"/></svg>`).join('') + '<span>Calls these fish</span>' : '<span>For any fish</span>'}</div>` : '<div class="likes"><span>Just for fun</span></div>';
+    const says = about(kind, g);
     const act = on ? `<button class="big done" disabled>${ART.check}<b>Using it</b></button>` : own ? `<button class="big go" data-use="${g.id}">${ART.check}<b>Use it</b></button>` : `<button class="big ${can ? 'go' : 'wait'}" data-buy="${g.id}" aria-label="Buy ${g.name} for ${g.price} coins"><s style="width:${Math.min(100, s.coins / g.price * 100)}%"></s><b>${can ? 'Buy' : `${s.coins} /`}</b><span class="price">${ART.coin}${g.price}</span></button>`;
     return `<div class="look"><img src="${this.pics.gear(kind, g.id)}" alt=""><div><header><h2>${g.name}</h2></header>${says}</div></div>
       <div class="row">${this.goods(kind).map(q => { const o = s.owned[kind].includes(q.id); return `<button data-pick="${q.id}" class="${q.id === g.id ? 'on' : ''} ${o ? 'own' : ''}" aria-label="${q.name}"><img src="${this.pics.gear(kind, q.id)}" alt="">${s.using[kind] === q.id ? `<em>${ART.check}</em>` : ''}${o ? '' : `<span class="price">${ART.coin}${q.price}</span>`}</button>`; }).join('')}</div>${act}`;
