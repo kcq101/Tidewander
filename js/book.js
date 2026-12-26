@@ -24,9 +24,14 @@ export class Book {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const X = MAP.x + i / k, Z = MAP.z + j / k, p = platformAt(X, Z), h = height(X, Z), d = Z - shoreZ(X), l = level(X, Z), s = X < -44 ? sample(X, Z) : null; if (s?.valley && !p) { im.data.set([...(h < l - .8 ? P.mid : h < l ? P.low : s.alt > 10 ? P.snow : s.q > 5 ? P.cliff : s.q > 1.5 ? P.hill : P.meadow), 255], (j * W + i) * 4); continue; } (p ? (p.wood ? P.wood : P.rock) : h < -2 ? P.deep : h < -.8 ? P.mid : h < 0 ? P.low : X < -17 && d > 5 && Z > -30 ? P.marsh : d > 20 ? P.scrub : d > 12 ? P.dune : P.sand).forEach((v, n) => { im.data[(j * W + i) * 4 + n] = v; }); im.data[(j * W + i) * 4 + 3] = 255; }
     x.putImageData(im, 0, 0); return this.urls[name] = c.toDataURL();
   }
+  // A map on its own, with where you are, and lines drawn on it: [[from, to], ...]
+  chart(name, lines = []) {
+    const M = MAPS[name], P = this.where(), at = ([x, z]) => `${(x - M.x).toFixed(1)} ${(z - M.z).toFixed(1)}`, here = P && P.x > M.x && P.x < M.x + M.w && P.z > M.z && P.z < M.z + M.d;
+    return `<div class="map ${name}"><img src="${this.map(name)}" alt="Map of the ${AREA[name]}">${lines.length ? `<svg viewBox="0 0 ${M.w} ${M.d}">${lines.map(([a, b]) => `<path d="M${at(a)}L${at(b)}" stroke="#a8482f" stroke-width="1" stroke-dasharray="3 2"/>`).join('')}<circle cx="${lines[0][0][0] - M.x}" cy="${lines[0][0][1] - M.z}" r="4" fill="none" stroke="#a8482f" stroke-width="1.4"/></svg>` : ''}${PLACES.filter(p => p.mark && markArea(p) === name).map(p => `<i class="mark" style="${pct(M, ...p.mark)}">${ART[p.id]}</i>`).join('')}${here ? `<i class="here" style="${pct(M, P.x, P.z)}"></i>` : ''}</div>`;
+  }
   draw() {
-    const s = this.save, b = BADGES[s.badge], ids = Object.keys(FISH); $('#who2').innerHTML = b ? b.art : ART.back; $('#who2').style.setProperty('--b', b?.color || ''); $('#bookBack').hidden = !this.page; $('#who2').hidden = !!this.page;
-    $('#bookCount').innerHTML = this.page ? '' : `<b>${s.species}</b> / ${ids.length}${s.golds ? `<i>${medalArt(3)}${s.golds}</i>` : ''}`; $('#pages').innerHTML = this.page ? this.one(this.page) : `<div class="grid">${ids.map(id => this.cell(id)).join('')}</div>`; $('#pages').scrollTop = 0;
+    const s = this.save, b = BADGES[s.badge], ids = Object.keys(FISH); $('#who2').innerHTML = b ? b.art : ART.back; $('#who2').style.setProperty('--b', b?.color || ''); $('#bookBack').hidden = !this.page; $('#who2').hidden = $('#notesBtn').hidden = !!this.page;
+    $('#bookCount').innerHTML = this.page ? '' : `<b>${s.species}</b> / ${ids.length}${s.golds ? `<i>${medalArt(3)}${s.golds}</i>` : ''}`; $('#pages').innerHTML = this.page === 'notes' ? this.notes() + `<article class="notes"><header><h2>The lake</h2></header>${this.chart('lake')}</article>` : this.page ? this.one(this.page) : `<div class="grid">${ids.map(id => this.cell(id)).join('')}</div>`; $('#pages').scrollTop = 0;
   }
   cell(id) {
     const sp = FISH[id], r = this.save.fish[id];
@@ -48,6 +53,7 @@ export class Book {
     if ('close' in b.dataset) { this.audio.tap(); return this.hide(); }
     if (b.id === 'bookBack') { this.page = null; this.audio.page(); return this.draw(); }
     if (b.id === 'who2') { this.audio.tap(); this.hide(); return this.onSwitch(); }
+    if (b.id === 'notesBtn') { this.page = 'notes'; this.audio.page(); return this.draw(); }
     if (b.dataset.fish) { this.page = b.dataset.fish; this.audio.page(); this.draw(); }
   }
 }

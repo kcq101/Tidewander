@@ -38,6 +38,8 @@ export const BOBBERS = [
   { id: 'duck', name: 'Mallard Decoy', price: 12 },
   { id: 'ladybug', name: 'Ladybug', price: 18 },
   { id: 'whale', name: 'Carved Whale', price: 25 },
+  { id: 'bell', name: 'Bell-Metal Bobber', price: 0, secret: true },
+  { id: 'owl', name: 'Ilse\'s Owl', price: 0, secret: true },
 ];
 // Boats. prop: the model in js/props.js. finder: how far away it notices a feeding frenzy.
 export const BOATS = [
@@ -47,5 +49,5 @@ export const BOATS = [
 ];
 export const GEAR = { rod: RODS, bait: BAITS, fly: FLIES, bobber: BOBBERS, boat: BOATS };
 // What each shop sells.
-export const STOCK = { shore: ['rod', 'bait', 'bobber', 'boat'], river: ['rod', 'fly', 'bait', 'boat'] };
+export const STOCK = { shore: ['rod', 'bait', 'bobber', 'boat'], river: ['rod', 'fly', 'bait', 'bobber', 'boat'] };
 export const gear = (kind, id) => GEAR[kind].find(g => g.id === id) || GEAR[kind][0];

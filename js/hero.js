@@ -95,7 +95,7 @@ export class Hero {
     this.mixer.update(dt);
 
     const e = 1 - Math.exp(-fast * dt), G = this.grip; G.x += (grip[0] - G.x) * e; G.y += (grip[1] - G.y) * e; G.z += (grip[2] - G.z) * e;
-    P.rod.position.copy(G); P.rodPitch += (rod - P.rodPitch) * e; this.tilt = lerp(this.tilt ?? tilt, tilt, e); P.rod.rotation.set(P.rodPitch, 0, P.sideNow * .95 + this.tilt); P.rod.visible = p !== 'show';
+    P.rod.position.copy(G); P.rodPitch += (rod - P.rodPitch) * e; this.tilt = lerp(this.tilt ?? tilt, tilt, e); P.rod.rotation.set(P.rodPitch, 0, P.sideNow * .95 + this.tilt); P.rod.visible = !P.stowed && (p !== 'show');
     this.lean = lerp(this.lean, lean, e); this.look.x = damp(this.look.x, hx - lean * .6, 8, dt); this.look.y = damp(this.look.y, hy, 6, dt); this.w.L = damp(this.w.L, left, 14, dt);
     this.w.sit = damp(this.w.sit, sit ? 1 : 0, 9, dt); if (sit) this.seat = sit; this.sink = damp(this.sink || 0, sink, 10, dt); this.rock = damp(this.rock || 0, rock, 10, dt);
     P.body.rotation.set(this.rock, 0, rz + P.sideNow * .12); P.body.position.y = hop + this.sink; if (!this.rigged) return;

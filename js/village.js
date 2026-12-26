@@ -10,7 +10,8 @@ import { lakeWater, mistBank, tarnFall } from './lakewater.js';
 import { LEVEL, shut } from './lake.js';
 import { surface, height, level, obstacles, platformAt } from './terrain.js';
 import { Person } from './people.js';
-import { U, damp, rand } from './util.js';
+import { RINGS } from './data/tale.js';
+import { U, damp, rand, tint, ball, box, merge } from './util.js';
 
 const FLAME = 0xffb45a;
 // Soft lights that don't wait for dusk: [x, y, z, size, color]. Each can be turned up or down.
@@ -35,6 +36,9 @@ export class Village {
     const [cx, cz] = LAKE.tarn;
     this.lights = new Lights(scene, [...this.beacons.map(b => [...b.fire, 4.6, FLAME]), ...[[cx - 7, cz - 3], [cx + 7.4, cz + 1], [cx - 6, cz + 5], [cx + 4.5, cz - 5.5], [cx + 1, cz + 6], [cx - 1.5, cz - 1]].map(([x, z], i) => [x, LEVEL + .35, z, 3.4, i % 2 ? 0x5fd8d0 : 0x8fb6ff])], sky.scale);
     this.people = {}; for (const [id, p] of Object.entries(PEOPLE)) if (!p.room) { const [x, z] = p.at, q = new Person(p.look).put(x, surface(x, z), z, p.turn); scene.add(q.root); obstacles.push({ x, z, r: .55, fixed: true }); this.people[id] = Object.assign(q, { id, x, z, name: p.name }); }
+    // the round window in the chapel: three rings, a bead in each. The stone door is locked with the same pattern.
+    const C = LAKE.props.find(p => p.prop === 'chapel').at, cy = surface(...C); { const L = []; [[1.3, 0x8b877e, 0x7fd0e4], [.88, 0x77736c, 0xffc560], [.47, 0xa09c92, 0xff6f4a]].forEach(([r, c, b], i) => { const a = RINGS.want[i] * Math.PI / 4; L.push(tint(new THREE.TorusGeometry(r, .075, 6, 32), c, { shade: 0 }), ball(.15, b, { at: [Math.sin(a) * r, Math.cos(a) * r, 0], shade: 0 }, 12)); }); for (let i = 0; i < 4; i++) L.push(box(.05, 2.9, .05, 0x55524d, { rot: [0, 0, i * Math.PI / 4], shade: 0 })); const m = new THREE.Mesh(merge(L), material('mill')); m.castShadow = true; m.position.set(C[0], cy + 2.95, C[1] - 3); scene.add(m); }
+    for (const [x, z, r] of [...[-3, -2, -1, 0, 1, 2, 3].map(x => [x, -3, .5]), ...[-2, -.9, .2, 1.3, 2.3].flatMap(z => [[-3, z, .45], [3, z, .45]]), [3.7, -3.9, 1.3]]) obstacles.push({ x: C[0] + x, z: C[1] + z, r, fixed: true });
     this.box = add('strongbox', 0, -20, 0); this.box.visible = false;
   }
   light(ids) { this.beacons.forEach((b, i) => this.lights.set(i, ids.includes(b.id) ? 1 : 0)); }
@@ -43,6 +47,6 @@ export class Village {
     for (let i = 4; i < 10; i++) this.lights.set(i, shut.door ? 0 : .8 + .2 * Math.sin(U.time.value * .8 + i)); this.lights.update(dt);
     const k = this.mist.material.uniforms.k; k.value = damp(k.value, shut.mist ? 1 : 0, .7, dt); this.mist.visible = k.value > .01;
     this.door.position.y = damp(this.door.position.y, this.doorY - (shut.door ? 0 : 5.2), .8, dt);
-    for (const p of Object.values(this.people)) if (Math.hypot(P.x - p.x, P.z - p.z) < 45) p.update(dt, P);
+    for (const p of Object.values(this.people)) if (p.root.visible = Math.hypot(P.x - p.x, P.z - p.z) < 60) p.update(dt, P);
   }
 }

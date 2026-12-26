@@ -137,6 +137,7 @@ export class Fishing {
       if (this.t < .4) { this.end.copy(this.tip); this.end.y -= .35; } else { if (!this.thrown) { this.thrown = true; this.a.copy(this.tip); this.bobber.visible = true; } const e = 1 - (1 - f) ** 1.6; B.set(lerp(this.a.x, T.x, e), lerp(this.a.y, T.y + .1, e) + Math.sin(f * Math.PI) * (1.6 + T.d * .12), lerp(this.a.z, T.z, e)); this.end.copy(B); }
       this.sag = -.25;
       if (f >= 1 && this.wild) { this.set('wait'); this.player.setPose('wait'); this.lure = 99; this.wiggle = this.soft ? .2 : .8; this.quick = !!this.luck; if (this.luck) { this.luck = 0; this.fx.sparkle(T.x, T.y + .4, T.z, 10, [0xe6cd92, 0xffffff], 2); } this.soft ? this.fx.ripple(T.x, T.z, 1) : this.fx.splash(T.x, T.z, .35); this.audio.plop(this.soft ? .25 : .6); this.fly.land(T, this.soft); }
+      else if (f >= 1 && this.snag?.(T)) this.cancel();
       else if (f >= 1) { this.set('wait'); this.player.setPose('wait'); this.audio.plop(); this.fx.splash(T.x, T.z, .55); this.lure = rand(.5, 1.3); this.wiggle = .8; let near = this.shoal.nearest(T.x, T.z, 7.5, this.bait); this.quick = false; this.lure *= this.bait.wait * (this.lamp?.() ? .5 : 1); /* the Keeper's Lantern draws them in the dark */
         if (this.hot?.(T.x, T.z)) { this.lure = .1; this.quick = true; } // they bite at anything in a frenzy
         if (this.luck) { this.luck = 0; this.lure = .15; this.quick = true; this.fx.sparkle(T.x, T.y + .4, T.z, 10, [0xe6cd92, 0xffffff], 2); }
