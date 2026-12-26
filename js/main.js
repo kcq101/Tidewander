@@ -174,7 +174,7 @@ function aim(dt) {
   let x, y, z, yaw = view.yaw, pitch, dist, fov = 0, k = 2.6, turn = held ? 16 : 5;
   if (!playing) { drift += dt; x = P.x + .9 + Math.sin(drift * .12) * .6; y = P.y + 1.3; z = P.z - 1; yaw = .12 + Math.sin(drift * .1) * .1; pitch = .2; dist = tall ? 12.5 : 10; fov = VIEW.low.fov; k = 1.2; turn = 1.2; }
   else if (shop.open) { x = keeper.at.x + (tall ? -.7 : 3.4); y = keeper.at.y - (tall ? 2.1 : 0); z = keeper.at.z + (tall ? .6 : 0); yaw = 0; pitch = .6; dist = 9.9; k = turn = 4; }
-  else if (shown) { x = P.x; y = P.y + (tall ? 1.25 : 1.9); z = P.z; yaw = 0; pitch = tall ? .385 : .32; dist = 7.4; k = turn = 4; }
+  else if (shown) { x = P.x; y = P.y + (tall ? 1.25 : 1.9); z = P.z; yaw = 0; pitch = tall ? .33 : .32; dist = tall ? clamp(2.9 + fishing.big(fishing.catch) * 1.5, 5.4, 7.4) : 6.6; /* close enough to see a smile, far enough for the whole fish */ k = turn = 4; }
   else {
     // behind the shoulder: the camera swings round to follow, unless a thumb turned it a moment ago
     if (!busy && !aiming) view.yaw += trail(dt, moving); else follow.rate = follow.t = 0;

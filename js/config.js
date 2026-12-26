@@ -10,6 +10,9 @@ export const CHARACTER = {
   look: 'angler',
   model: 'assets/angler.glb',
   height: 2.35,                 // world units
+  // Where the painted mouth and eyes are on the model at rest, two units tall, facing you: [x, y]. size: half the width of the
+  // patch each is drawn on. Use `face: null` for a model whose face should be left alone.
+  face: { mouth: [-.001, 1.541], size: .07, eyes: [[-.0785, 1.6375], [.0765, 1.6375]], eye: .047, skin: 0xfdc297 },
   // How far each clip carries the body in one full cycle (two steps), in world units, and how far into a cycle the run clip
   // starts compared with the walk. With these right, a planted foot stays where it is. Measured from the feet of angler.glb.
   gait: { walk: 1.47, run: 3.6, runLag: .24 },

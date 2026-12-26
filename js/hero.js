@@ -2,6 +2,7 @@
 // The clips move the legs. Everything to do with fishing is posed here, by reaching the hands to the rod.
 import * as THREE from 'three';
 import { CHARACTER, MOVE } from './config.js';
+import { Face, MOODS, joy } from './face.js';
 import { clamp, damp, lerp, smooth } from './util.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
@@ -25,6 +26,7 @@ export class Hero {
     this.mixer = new THREE.AnimationMixer(m); this.clips = {};
     for (const k of ['idle', 'walk', 'run']) { const f = g.animations.find(q => q.name.toLowerCase().includes(k)); if (f) this.clips[k] = this.mixer.clipAction(f).play(); }
     const B = this.bones; this.rigged = !!(B.RightArm && B.RightForeArm && B.RightHand && B.LeftArm && B.LeftForeArm && B.LeftHand);
+    let skin; m.traverse(o => { if (o.isSkinnedMesh) skin ??= o; }); if (CHARACTER.face && skin && B.Head) this.face = new Face(m, skin, B.Head);
     this.fingers = { L: this.curls('Left'), R: this.curls('Right') };
     this.w = { L: 0, sit: 0 }; this.grip = new THREE.Vector3(-.24, 1.18, .25); this.handL = new THREE.Vector3(.3, 1, .1); this.lean = 0; this.look = { x: 0, y: 0 };
   }
@@ -70,6 +72,16 @@ export class Hero {
   }
   bend(o, rx, ry, rz = 0) { if (!o) return; this.turn(o, this.t1.setFromEuler(this.eul.set(rx, ry, rz)).premultiply(this.facing).multiply(this.t2.copy(this.facing).invert())); }
 
+  // What the face shows, from what is going on.
+  mood(P) {
+    const p = P.pose, pt = P.poseT, M = MOODS;
+    if (p === 'show') return P.thrill === null ? M.oh : joy(P.thrill, pt);
+    if (p === 'shrug') return M.oops;
+    if (P.startleT < .5 && (p === 'wait' || p === 'reel')) return M.oh;
+    if (p === 'reel') return P.fighting ? M.brave : M.keen; if (p === 'wait' || p === 'aim' || p === 'cast') return M.keen;
+    if (P.antic === 'wave') return M.glad; if (P.antic === 'stretch' && P.anticT > .5 && P.anticT < 2) return M.yawn; if (P.antic === 'sit') return M.content; if (P.sail > 6) return M.glad;
+    return P.regret > 0 ? M.sheepish : P.afterglow > 0 ? M.glad : M.calm;
+  }
   // How much of the run is mixed into the walk at this share of full speed.
   jog(w) { return clamp((w - .27) / .73, 0, 1); }
   // How far the legs move on, so the feet keep pace with the ground: radians, two steps to a turn.
@@ -94,9 +106,11 @@ export class Hero {
     if (p === 'wait') { grip = [-.08, 1.04, .28]; rod = 1 + Math.sin(t * 1.3) * .02; tilt = 0; left = 1; fist = .8; hx = .12; hy = Math.sin(t * .5) * .12; lean = .04; }
     if (p === 'reel') { grip = [-.08, 1.08 + P.bend * .07, .29 - P.bend * .06]; rod = .62 - P.bend * .3; tilt = 0; left = 1; fist = .9; rock = -.07 - P.bend * .16; lean = .1; rz = Math.sin(t * 5) * .03 * P.bend; hx = .05; sink = -.05 * P.bend; }
     if (p === 'aim') { const k = P.draw || 0; grip = [-.26, 1.2 + k * .28, .24 - k * .26]; rod = -.55 - k * .75; tilt = .2; lean = -.04 - k * .12; left = 1; L = [.32, 1.12, .32]; hx = .08; }
-    if (p === 'show') { const b = Math.sin(pt * 3.2); left = 1; L = [.38, 1.95, .26]; fist = .15; hop = Math.sin(clamp(pt * 2.6, 0, 1) * Math.PI) * .14; hx = -.22; rz = b * .025; }
+    if (p === 'show') { const b = Math.sin(pt * 3.2); left = 1; L = [.38, 1.95, .26]; fist = .15; hop = Math.sin(clamp(pt * 2.6, 0, 1) * Math.PI) * .14; hx = -.22; rz = b * .025 * (.6 + (P.thrill ?? .3) * 1.4); }
     if (p === 'shrug') { left = smooth(0, .2, pt) * smooth(1, .75, pt); L = [.48, 1.12, .3]; fist = 0; hy = Math.sin(pt * 9) * .35 * (1 - pt); hx = .15; }
     if (P.startleT < .5 && (p === 'wait' || p === 'reel')) { const k = Math.sin(P.startleT * 2 * Math.PI); rod -= .5 * k; rock = -.1 * k; hop = .05 * k; }
+
+    this.face?.update(dt, this.mood(P), p === 'shrug' || P.startleT < .5 ? 20 : p === 'show' ? 12 : 7);
 
     // ---- the clips: feet keep time with the footsteps you hear
     const cyc = P.phase / (Math.PI * 2), A = this.clips; if (A.idle) A.idle.setEffectiveWeight(1 - walk);
