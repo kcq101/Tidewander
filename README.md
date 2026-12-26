@@ -54,6 +54,7 @@ A naturalist's field journal: dark sea-ink controls with thin lines and brass, p
 | The songs for the shore and the river, and how loud they are | `MUSIC` in `js/config.js` |
 | How loud everything but the songs is | `EFFECTS` in `js/config.js` |
 | How hard fly fishing is | `fly` in `js/config.js` |
+| The picture and words shown when the link is shared | `assets/share.jpg` (1200 x 630) and the `og:` lines in `index.html` |
 | Menu colors and type | the `:root` block at the top of `css/style.css` |
 | Color grade over the whole world | `js/grade.js` |
 | Length of a day, light and weather | `js/data/sky.js` |
