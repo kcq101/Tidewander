@@ -22,15 +22,19 @@ export const CHARACTER = {
 // The songs, by place. Volume 0 turns them off; the sea, birds and fishing sounds stay.
 export const MUSIC = {
   songs: { shore: 'assets/music/coastal-field-exploration.mp3', river: 'assets/music/misty-fireside.mp3' },
-  volume: .32,
+  volume: .45,
   duck: .4,                     // how much of it is left while a catch is celebrated
   fade: 3,                      // seconds to change from one song to the other
 };
 
+// Every other sound: fishing, footsteps, the sea, birds. Lower it to let the songs through.
+export const EFFECTS = { volume: .8 };
+
 export const MOVE = { speed: 5.4, turn: 12, wade: -0.34, maxStep: 0.72 };
 
-// Two thumbs. In Angler the screen is split: one side walks (and reels), the other looks (and leans the rod).
-// In Easy the first thumb walks from anywhere and a second thumb looks.
+// The game starts in walking mode, where nothing casts. The button on the right swaps to fishing mode, where the feet stay put.
+// Two thumbs. In Angler the screen is split: one side walks (or pulls back to cast, and reels), the other looks (and leans the rod).
+// In Easy the first thumb walks from anywhere and a second thumb looks; in fishing mode every thumb looks and a tap casts.
 export const CONTROLS = {
   walkSide: 'right',            // 'right' or 'left'
   look: { speed: .0052, ease: .75, rest: 1.6 }, // speed: radians per pixel; ease = how quickly the tilt drifts back while walking; rest = seconds the camera stays where you turned it
@@ -41,6 +45,7 @@ export const VIEW = {
   low: { pitch: .22, dist: 9.4, ahead: 0, up: 2.75, fov: 6 },     // walking and boating
   steep: { pitch: .85, dist: 20, ahead: 2.9, up: .7, fov: 0 },    // casting, waiting and fighting
   read: .38,                    // pitch when standing still with fish close by, so you can pick a target
+  ready: .6,                    // pitch in fishing mode, before a cast
   range: [.03, 1.02],           // how far a thumb can tilt it
   fishRange: [.61, 1.05],       // and while a line is out
   // Swinging round behind you. It waits until you have kept to a new course for `after` seconds, more than `slack` radians

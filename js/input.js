@@ -1,23 +1,27 @@
 // Thumbs. Each finger gets one job when it lands and keeps it until it lifts:
-//   walk, look, aim (pull back to cast), reel, lean (the rod), or used (already spent).
+//   walk, look, aim (pull back to cast), line (a line is out: tap to wiggle it, pull back to cast again), reel, lean (the rod),
+//   or used (already spent).
 // `roleFor` decides which, so the rules for each mode live in one place, in main.js.
 export class Input {
   constructor(el) {
     this.enabled = false; this.fingers = new Map(); this.keys = new Set(); this.space = false;
     this.roleFor = () => 'walk'; this.onTap = () => {}; this.onDrag = () => {}; this.onLook = () => {}; this.onAimEnd = () => {};
-    el.addEventListener('pointerdown', e => {
+    // button: what a tap does, when the finger lands on a button that lets drags through to the game.
+    const down = (e, button) => {
       if (!this.enabled) return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {}
-      this.fingers.set(e.pointerId, { role: this.roleFor(e.clientX, e.clientY), ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), drag: false });
-    });
+      this.fingers.set(e.pointerId, { role: this.roleFor(e.clientX, e.clientY), ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), drag: false, button });
+    };
+    el.addEventListener('pointerdown', e => down(e)); this.through = (b, tap) => b.addEventListener('pointerdown', e => down(e, tap));
     el.addEventListener('pointermove', e => {
       const f = this.fingers.get(e.pointerId); if (!f) return; const mx = e.clientX - f.x, my = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY;
-      if (!f.drag && Math.hypot(f.x - f.ox, f.y - f.oy) > 14) { f.drag = true; if (f.role === 'walk') this.onDrag(); }
+      if (!f.drag && Math.hypot(f.x - f.ox, f.y - f.oy) > 14) { f.drag = true; if (f.role === 'walk' || f.role === 'line') this.onDrag(f); }
       if (f.drag && f.role === 'look') this.onLook(mx, my);
       const R = { walk: 58, lean: 52 }[f.role], dx = f.x - f.ox, dy = f.y - f.oy, d = Math.hypot(dx, dy); if (R && f.drag && d > R) { f.ox += dx * (1 - R / d); f.oy += dy * (1 - R / d); }
     });
     const up = (e, cancelled) => {
       const f = this.fingers.get(e.pointerId); if (!f) return; this.fingers.delete(e.pointerId);
-      if (f.role === 'aim') this.onAimEnd(f, cancelled); else if (!cancelled && !f.drag && (f.role === 'walk' || f.role === 'look') && performance.now() - f.t < 1200) this.onTap(f.x, f.y);
+      if (f.button && !f.drag) { if (f.role === 'aim') this.onAimEnd(f, true); if (!cancelled) f.button(); }
+      else if (f.role === 'aim') this.onAimEnd(f, cancelled); else if (!cancelled && !f.drag && ['walk', 'look', 'line'].includes(f.role) && performance.now() - f.t < 1200) this.onTap(f.x, f.y);
     };
     el.addEventListener('pointerup', e => up(e)); el.addEventListener('pointercancel', e => up(e, true));
     for (const n of ['contextmenu', 'selectstart', 'dblclick', 'gesturestart']) document.addEventListener(n, e => e.preventDefault());
