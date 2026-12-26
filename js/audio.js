@@ -28,7 +28,14 @@ export class Audio {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(F).connect(g).connect(this.out); s.start(t, rand(2)); s.stop(t + dur + .02);
   }
   mallet(n, vol = .16, at = 0, echo = .5) { const f = note(n); this.tone(f, { dur: .9, vol, at, echo }); this.tone(f * 3.98, { dur: .16, vol: vol * .28, at }); }
-  step(kind) { if (kind === 'water') this.hush({ f: 900, to: 1700, dur: .2, vol: .3 }); else if (kind === 'wood') { this.tone(rand(130, 165), { type: 'triangle', dur: .09, vol: .22, to: 85 }); this.hush({ f: 700, dur: .05, vol: .12 }); } else this.hush({ f: rand(1500, 2100), dur: .1, vol: .1, q: .5 }); }
+  // Footsteps stay low and soft, under the music and the sea. k: 0 a stroll, 1 a run.
+  step(kind, k = 1) {
+    const v = (.6 + .4 * k) * rand(.8, 1.1), low = (f, to, dur, vol, attack = .015) => this.hush({ type: 'lowpass', q: .3, f: f * rand(.9, 1.1), to, dur, vol: vol * v, attack });
+    if (kind === 'water') { low(430, 210, .26, .15, .045); this.tone(rand(95, 115), { dur: .13, vol: .03 * v, to: 62, attack: .02 }); }
+    else if (kind === 'wood') { this.tone(rand(98, 118), { dur: .11, vol: .095 * v, to: 66, attack: .008 }); low(360, 200, .07, .07, .008); }
+    else if (kind === 'stone') { this.tone(rand(120, 138), { dur: .07, vol: .05 * v, to: 80, attack: .006 }); low(520, 260, .06, .07, .006); }
+    else low(560, 260, .13, .1);
+  }
   gull(vol = .5) { const f = rand(1050, 1300); for (let i = 0, n = 2 + Math.random() * 3 | 0; i < n; i++) this.tone(f * (1 - i * .03), { type: 'sawtooth', at: i * .24, dur: .2, to: f * .66, vol: .022 * vol, attack: .04, echo: .8 }); }
   cast() { this.hush({ f: 500, to: 2600, dur: .32, vol: .3, at: .28, attack: .12 }); for (let i = 0; i < 9; i++) this.tone(1500 - i * 60, { type: 'square', at: .4 + i * .05, dur: .02, vol: .02 }); }
   plop(k = 1) { this.tone(420, { dur: .16, to: 900, vol: .22 * k }); this.hush({ f: 1200, to: 500, dur: .28, vol: .3 * k }); }
