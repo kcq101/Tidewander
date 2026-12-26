@@ -116,7 +116,7 @@ export class World {
     }
     for (const L of Object.values(still)) add(merge(L), 'deck');
     for (const p of SHORE.floats) { const m = add(geometry(p.prop), p.prop); m.position.set(p.at[0], 0, p.at[1]); m.rotation.y = p.turn; this.floats.push(m); }
-    { const L = rocks.map((o, i) => new THREE.Matrix4().compose(new THREE.Vector3(o.x, o.lvl - .1, o.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 2.4), new THREE.Vector3(o.r * 1.12, o.r * (1 + (i % 3) * .18), o.r * 1.12))), m = new THREE.InstancedMesh(geometry('boulder'), material('boulder'), L.length); L.forEach((k, i) => m.setMatrixAt(i, k)); m.castShadow = m.receiveShadow = true; this.scene.add(m); }
+    { const L = rocks.map((o, i) => new THREE.Matrix4().compose(new THREE.Vector3(o.x, o.lvl - .1, o.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 2.4), new THREE.Vector3(o.r * 1.12, o.tall, o.r * 1.12))), m = new THREE.InstancedMesh(geometry('boulder'), material('boulder'), L.length); L.forEach((k, i) => m.setMatrixAt(i, k)); m.castShadow = m.receiveShadow = true; this.scene.add(m); }
     // the jetty: a flat path of stone with boulders tumbling off both sides
     const J = SHORE.platforms.find(p => p.id === 'jetty').rect, r = seeded(21), L = [], e = new THREE.Euler(), M = new THREE.Matrix4(), q = new THREE.Quaternion();
     const rock = (x, y, z, s, sy = 1) => L.push(M.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(sy < 1 ? 0 : r() * .5, r() * 6.28, sy < 1 ? 0 : r() * .5)), new THREE.Vector3(s, s * sy, s)).clone());

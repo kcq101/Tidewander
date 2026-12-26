@@ -18,6 +18,8 @@ export const RIVER = {
     [6.4, -.2, 1], [6.85, .45, .7], [7.35, -.45, .7], [7.75, .35, .75], [8.05, -.3, .8], [8.3, .45, .65], [8.55, -.15, .7],
     [9.45, .3, .9], [9.9, -.4, .7], [10.45, .4, .7], [10.7, -.3, .65], [11.35, .1, .9], [11.75, -.5, .6], [12.15, .4, .6], [12.6, -.35, .7], [13.3, .35, .7],
   ],
+  // Stepping stones: [course point, how far apart, radius]. A line of three from bank to bank, close enough to jump. Any boulder will hold you too.
+  crossings: [[3.35, .52, .85], [5.3, .52, .85], [8.25, .52, .85], [10.3, .54, .95], [12.45, .52, .85]],
   // Flat, open places where the valley floor is wider: [x, z, radius]
   clearings: [[-49, 0, 9], [-88, 8, 12], [-72, -6, 5], [-104, -20, 5], [-71, -52, 5], [-104, -71, 5], [-83, -100, 4], [-101, -101, 4]],
   light: { haze: 0xc3d9ea, sky: 0xbcd6ff, bounce: 0xb9c48c },

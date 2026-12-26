@@ -7,6 +7,7 @@ import { LOOKS, face } from './data/characters.js';
 import { Hero, HERO_ANTICS } from './hero.js';
 import { cyl, box, merge, damp, angleTo, clamp, rand, smooth } from './util.js';
 import { canStand, surface, level } from './terrain.js';
+import { rise } from './leap.js';
 
 const NECK = .94, HIP = .3, SHOULDER = [.335, .86];
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -18,7 +19,7 @@ export class Character {
   constructor(scene) {
     this.root = new THREE.Group(); scene.add(this.root);
     this.pos = this.root.position; this.heading = 0; this.want = 0; this.speed = 0; this.pace = 0; this.phase = 0; this.pose = 'idle'; this.poseT = 0; this.t = 0;
-    this.bend = 0; this.rodPitch = -.5; this.onStep = () => {};
+    this.bend = 0; this.rodPitch = -.5; this.onStep = this.onLand = () => {}; this.air = null; this.thud = 0; // air: a jump under way. thud: knees still bent from landing
     this.still = 2; this.antic = null; this.anticT = 0; this.nextAntic = 2.6; this.blinkT = 1.5; this.startleT = 9; this.camYaw = 0; this.glance = null; this.joy = 1; this.sail = 0; this.thrill = null; this.afterglow = this.regret = 0; // thrill: how exciting this catch is, 0 to 1, or null before it is known
     this.sway = { x: 0, v: 0 }; this.lift = { x: 0, v: 0 }; this.squash = { x: 0, v: 0 };
     this.body = new THREE.Group(); this.root.add(this.body);
@@ -64,6 +65,7 @@ export class Character {
   }
   // dir: {x, z, power 0..1}. Slides along edges instead of sticking. Returns false when blocked.
   move(dir, dt) {
+    if (this.air) { this.speed = dir ? this.speed : damp(this.speed, 0, 3, dt); this.pace = 0; return true; }
     if (!dir || dir.power < .05) { this.speed = damp(this.speed, 0, 11, dt); this.pace = this.speed; return true; }
     this.want = Math.atan2(dir.x, dir.z); const about = Math.abs(angleTo(this.heading, this.want)); this.speed = damp(this.speed, MOVE.speed * dir.power * (1 - .5 * smooth(.7, 2.4, about)), 8, dt); // slow into a sharp turn
     const y = surface(this.pos.x, this.pos.z), wade = y - level(this.pos.x, this.pos.z) < -.02 ? .72 : 1, step = this.speed * dt * wade; this.pace = this.speed * wade;
@@ -73,6 +75,16 @@ export class Character {
       if (canStand(nx, nz, y) && canStand(nx + Math.sin(a) * .12, nz + Math.cos(a) * .12, y)) { this.pos.x = nx; this.pos.z = nz; return Math.abs(off) < 1; }
     }
     this.speed = this.pace = 0; return false;
+  }
+  // Jump along a worked-out arc (js/leap.js), or straight up when there is nowhere to land.
+  leap(to) {
+    const P = this.pos, x = to?.x ?? P.x, z = to?.z ?? P.z, y0 = P.y, y1 = to?.y ?? surface(P.x, P.z), d = Math.hypot(x - P.x, z - P.z); this.rest(); if (d > .1) this.heading = this.want = Math.atan2(x - P.x, z - P.z);
+    this.air = { x0: P.x, z0: P.z, y0, x1: x, z1: z, y1, d, x: P.x, z: P.z, H: rise(y0, y1, d), T: .5 + d * .045, t: 0, s: 0 }; this.squash.v += 1.6;
+  }
+  fly(dt) {
+    const A = this.air, P = this.pos; if (P.x !== A.x || P.z !== A.z) { this.air = null; return; } // someone carried them off
+    A.t += dt; const s = A.s = Math.min(1, A.t / A.T); P.x = A.x = A.x0 + (A.x1 - A.x0) * s; P.z = A.z = A.z0 + (A.z1 - A.z0) * s; P.y = A.y0 + (A.y1 - A.y0) * s + 4 * A.H * s * (1 - s); this.floor = A.y0 + (A.y1 - A.y0) * s;
+    if (s === 1) { this.air = null; this.thud = 1; this.squash.v -= 1.8; this.onLand(); }
   }
   face(x, z) { this.want = Math.atan2(x - this.pos.x, z - this.pos.z); }
   update(dt) {
@@ -90,8 +102,8 @@ export class Character {
     }
     const a = this.antic, at = this.anticT, last = this.heading;
     this.heading += angleTo(this.heading, this.want) * (1 - Math.exp(-(a ? 6 : MOVE.turn) * dt)); this.root.rotation.y = this.heading;
-    this.pos.y = damp(this.pos.y, surface(this.pos.x, this.pos.z), 16, dt);
-    const was = Math.floor(this.phase / Math.PI); this.phase += this.heroic && this.hero ? this.hero.stride(dt, this.pace) : dt * (6 + w * 8.5) * (w > .05 ? 1 : 0);
+    this.thud = damp(this.thud, 0, 9, dt); if (this.air) this.fly(dt); else { this.pos.y = damp(this.pos.y, surface(this.pos.x, this.pos.z), 16, dt); this.floor = this.pos.y; }
+    const was = Math.floor(this.phase / Math.PI); this.phase += this.air ? 0 : this.heroic && this.hero ? this.hero.stride(dt, this.pace) : dt * (6 + w * 8.5) * (w > .05 ? 1 : 0);
     const stepped = Math.floor(this.phase / Math.PI) !== was; if (w > .08 && stepped) this.onStep(Math.floor(this.phase / Math.PI) % 2 ? 1 : -1);
 
     if (this.heroic) { this.sideNow = damp(this.sideNow, p === 'reel' ? this.side || 0 : 0, 12, dt); this.joints.forEach((j, i) => j.rotation.x = this.bend * (.1 + i * .045)); this.bank = damp(this.bank || 0, clamp(angleTo(last, this.heading) / Math.max(dt, .001), -4, 4) * w * -.035, 6, dt); this.hero?.update(dt, this, clamp(this.pace / MOVE.speed, 0, 1)); return; }
@@ -111,6 +123,7 @@ export class Character {
       if (a === 'sit') { sink = -.27 * k; legL = (-1.42 + Math.sin(t * 3) * .16) * k; legR = (-1.42 - Math.sin(t * 3) * .16) * k; armL = -.25; out = .5; hz = Math.sin(t * 1.5) * .09; hy = Math.sin(t * .4) * .3; glad = Math.sin(t * .45) > .55; }
     }
     if (sailing) { if (!this.helm) { sink = -.27; legL = legR = -1.42; } /* the cruiser is steered standing, to see over the cabin */ hop = 0; hy = Math.sin(t * .6) * .3; hx = -.08; rz = Math.sin(t * 1.7) * .05; glad = this.sail > 7; wow = glad; if (glad) { armL = 0; out = 2.1 + Math.sin(t * 9) * .15; } }
+    if (this.air) { const k = Math.sin(this.air.s * Math.PI), j = this.air.d > .3 ? 1 : 0; legL = j ? -.9 * k : -.5 * k; legR = j ? .8 * k : -.5 * k; armL = -.4; out = .4 + 1.5 * k; hop = 0; lean = .12 * j; glad = wow = k > .3; }
     if (p === 'cast') { const k = clamp(pt / .28, 0, 1), f = clamp((pt - .28) / .16, 0, 1), e = smooth(1, .5, pt); rod = -.4 - k * .75 + f * 2.5; armR = -1 - k * 1.3 + f * 1.25; armL = -.8 - f * .5; out = .5 + f * .5; lean = -.2 * k + .46 * f * e; hop = Math.sin(f * Math.PI) * .16; sq = -.1 * k * (1 - f); spin = (k - f) * .5; wow = pt > .28 && pt < .9; }
     if (p === 'wait') { rod = 1.02 + Math.sin(t * 1.3) * .02; armR = -1.05; armL = -.6; lean = .04; hx = .1 + Math.sin(t * 1.1) * .03; hz = Math.sin(t * .8) * .1; rz = Math.sin(t * 1.6) * .025; legL = -Math.max(0, Math.sin(t * 5)) * .16 * smooth(1.5, 2.5, pt); }
     if (p === 'reel') { rod = .62 - this.bend * .3; armR = -1.15 - this.bend * .2; armL = -1.2 + Math.sin(t * 16) * .3 * (this.reeling ? 1 : .1); lean = -.1 - this.bend * .2; rz = Math.sin(t * 5) * .035 * this.bend; legL = -.35; legR = .3; hop = this.fighting ? Math.abs(Math.sin(t * 11)) * .05 : 0; hz = this.fighting ? Math.sin(t * 13) * .08 : 0; wow = this.fighting; wide = this.fighting ? 1.18 : 1; }

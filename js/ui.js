@@ -22,7 +22,7 @@ export class Ui {
     this.audio = audio; $('#title').textContent = document.title = GAME.title;
     $('#sound').innerHTML = ICON.sound; $('#mode').innerHTML = ICON.easy; $('#prevLook').innerHTML = $('#nextLook').innerHTML = ARROW; $('#hand').innerHTML = HAND;
     $('#pickEasy i').innerHTML = ICON.easy; $('#pickAngler i').innerHTML = ICON.angler; $('#padReel').innerHTML = REEL; $('#padLean s').innerHTML = ARROW; this.arc = $('#gauge .fill'); this.tire = $('#gauge .tire'); this.tireLen = this.tire.getTotalLength(); this.tire.style.strokeDasharray = this.tireLen; this.len = this.arc.getTotalLength(); this.arc.style.strokeDasharray = this.len;
-    $('#bookBtn').innerHTML = ART.book; $('#notesBtn').innerHTML = ART.notes; $('#shopBtn').innerHTML = ART.pelican + '<em></em>'; $('#keep i').innerHTML = ART.basket; $('#letGo').innerHTML = `<i>${ART.waves}</i>`; $('#erase').innerHTML = ART.eraser; for (const b of document.querySelectorAll('[data-close]')) b.innerHTML = ART.close; for (const b of document.querySelectorAll('#startBack, #bookBack')) b.innerHTML = ART.back;
+    $('#bookBtn').innerHTML = ART.book; $('#jump').innerHTML = ART.jump; $('#notesBtn').innerHTML = ART.notes; $('#shopBtn').innerHTML = ART.pelican + '<em></em>'; $('#keep i').innerHTML = ART.basket; $('#letGo').innerHTML = `<i>${ART.waves}</i>`; $('#erase').innerHTML = ART.eraser; for (const b of document.querySelectorAll('[data-close]')) b.innerHTML = ART.close; for (const b of document.querySelectorAll('#startBack, #bookBack')) b.innerHTML = ART.back;
     for (const b of document.querySelectorAll('button')) b.addEventListener('pointerdown', e => e.stopPropagation());
   }
   // Coins in the purse, and how many fish are in the basket.
@@ -30,6 +30,7 @@ export class Ui {
   sky(phase, rain) { const k = phase + (rain ? 1 : 0); if (k === this.skyNow) return; this.skyNow = k; $('#sky').innerHTML = ART[phase] + (rain ? `<i>${ART.rain}</i>` : ''); $('#sky').setAttribute('aria-label', `It is ${phase}. Skip ahead`); }
   // The big button that hops in or out of the boat.
   hop(kind) { if (kind === this.hopNow) return; this.hopNow = kind; const e = $('#hop'); e.classList.toggle('show', !!kind); if (kind) { e.innerHTML = { talk: ART.talk, enter: ART.tavern, exit: ART.feet, bed: ART.inn, lantern: ART.flame, eye: ART.eye, stone: ART.stone, chest: ART.chest, in: ART.boat, out: ART.feet, up: ART.balloon + `<i>${ART.mountain}</i>`, down: ART.balloon + `<i>${ART.waves}</i>` }[kind]; e.setAttribute('aria-label', { talk: 'Talk', enter: 'Go into the tavern', exit: 'Go outside', bed: 'Rest at the inn', lantern: 'Light the beacon', eye: 'Look closer', stone: 'Look at the door', chest: 'Open the chest', in: 'Get in the boat', out: 'Hop out', up: 'Fly to the mountain river', down: 'Fly to the bay' }[kind]); } }
+  jump(on) { if (on !== this.jumpOn) { this.jumpOn = on; $('#jump').classList.toggle('show', on); } }
   // Whose shop is near: the pelican's by the bay, the beaver's up the river.
   keeper(where) { $('#shopBtn').innerHTML = (where === 'river' ? ART.beaver : ART.pelican) + `<em>${$('#shopBtn em').textContent}</em>`; }
   // Gulls (or mayflies) at the edge of the screen, toward a feeding frenzy.

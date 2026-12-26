@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DIFFICULTY, CONTROLS, VIEW } from './config.js';
+import { DIFFICULTY, CONTROLS, MOVE, VIEW } from './config.js';
 import { LOOKS } from './data/characters.js';
 import { SHORE } from './data/biomes.js';
 import './villageprops.js';
@@ -24,8 +24,9 @@ import { Boat } from './boat.js';
 import { SeaLife } from './sealife.js';
 import { Balloons } from './balloon.js';
 import { Atlas } from './atlas.js';
+import { landing } from './leap.js';
 import { Wildlife } from './wildlife.js';
-import { inland, lakeside, near as riverNear } from './river.js';
+import { inland, lakeside, near as riverNear, stoneAt } from './river.js';
 import { shore as lakeShore } from './lake.js';
 import { Pictures } from './pictures.js';
 import { Talk } from './talk.js';
@@ -112,7 +113,17 @@ function roam(on, now) {
   if (on && playing) { ui.toast('mountain', '!'); if (!save.hiked) { save.hiked = true; if (save.badge) save.write(); audio.fanfare(2); } }
 }
 let landAt = null, landT = 0;
-function hop() { if (!free() || aiming) return; const it = tale.near(player.pos, boat.aboard); if (it) { fishing.cancel(); goTo = null; landT = 0; return it.act(); } if (room.now) return; fishing.cancel(); goTo = null; const up = !boat.aboard && balloons.near(player.pos); if (up) balloons.board(up, player); else if (boat.aboard) { if (!landAt) return; boat.leave(player, landAt); audio.step('sand'); } else if (boat.near(player.pos)) { boat.board(player); audio.step('wood'); audio.splash(.3); const trip = player.pos.x < -50 ? 'rowed' : 'sailed'; if (!save[trip]) { save[trip] = true; if (save.badge) save.write(); } } landT = 0; }
+function hop() { if (!free() || aiming || player.air) return; const it = tale.near(player.pos, boat.aboard); if (it) { fishing.cancel(); goTo = null; landT = 0; return it.act(); } if (room.now) return; fishing.cancel(); goTo = null; const up = !boat.aboard && balloons.near(player.pos); if (up) balloons.board(up, player); else if (boat.aboard) { if (!landAt) return; boat.leave(player, landAt); audio.step('sand'); } else if (boat.near(player.pos)) { boat.board(player); audio.step('wood'); audio.splash(.3); const trip = player.pos.x < -50 ? 'rowed' : 'sailed'; if (!save[trip]) { save[trip] = true; if (save.badge) save.write(); } } landT = 0; }
+// Jump: to the next stone, up onto a dock, or just for fun. A press a moment too early waits for the landing.
+let eager = 0;
+const canJump = () => free() && !room.now && !boat.aboard && !aiming && !balloons.trip && ['idle', 'sad'].includes(fishing.state);
+function jump(toward) {
+  if (player.air) { eager = .25; return; } if (!canJump()) return; goTo = null; const stick = input.stick('walk'); let turn = typeof toward === 'number' ? toward : player.heading;
+  if (stick && typeof toward !== 'number') { const y = steer(stick), c = Math.cos(y), s = Math.sin(y); turn = Math.atan2(stick.x * c + stick.y * s, -stick.x * s + stick.y * c); }
+  player.leap(landing(player.pos, turn, stick ? 1.7 + 1.5 * clamp(player.speed / MOVE.speed, 0, 1) : 0)); audio.hush({ f: 420, to: 760, dur: .16, vol: .05, attack: .03 });
+}
+player.onLand = () => { const P = player.pos; player.onStep(1); if (!platformAt(P.x, P.z) && !stoneAt(P.x, P.z) && height(P.x, P.z) > level(P.x, P.z)) fx.puff(P.x, P.y, P.z); if (eager > 0) { eager = 0; jump(); } };
+{ const b = $('#jump'), off = () => b.classList.remove('down'); b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('down'); jump(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, off); addEventListener('keydown', e => { if (e.code === 'KeyJ' && !e.repeat && playing) jump(); }); document.body.classList.toggle('lefty', CONTROLS.walkSide === 'left'); }
 $('#hop').onclick = hop; $('#sky').onclick = () => { if (!playing || sky.skip) return; sky.next(); audio.mallet(4, .14); audio.mallet(8, .14, .15); audio.mallet(11, .14, .3); }; $('#wish').onclick = () => { if (!free()) return; panel(book); book.page = save.wish; book.draw(); };
 $('#bookBtn').onclick = () => { if (free()) panel(book); }; $('#shopBtn').onclick = () => { audio.tap(); goShop(); };
 $('#keep').onclick = () => fishing.release(true); $('#letGo').onclick = () => fishing.release(false);
@@ -126,7 +137,7 @@ const fightRole = x => !rules().twoThumb || walkSide(x) ? 'reel' : 'lean';
 input.roleFor = (x, y) => {
   audio.unlock(); const used = fishing.press(); if (used === 'hook') return fightRole(x); if (used) return fishing.state === 'reel' ? fightRole(x) : 'used'; if (x < 0) return 'used';
   if (!rules().split) return input.finger('walk') ? 'look' : 'walk';
-  const p = screen(player.pos.x, player.pos.y + .9, player.pos.z); if (!room.now && fishing.state === 'idle' && !input.finger('walk') && !input.finger('aim') && Math.hypot(x - p.x, y - p.y) < 58) { aiming = true; goTo = null; return 'aim'; }
+  const p = screen(player.pos.x, player.pos.y + .9, player.pos.z); if (!room.now && fishing.state === 'idle' && !player.air && !input.finger('walk') && !input.finger('aim') && Math.hypot(x - p.x, y - p.y) < 58) { aiming = true; goTo = null; return 'aim'; }
   const r = walkSide(x) ? 'walk' : 'look'; return input.finger(r) ? 'used' : r;
 };
 // The moment a fish is hooked or landed, fingers already down change jobs, so nobody has to lift and press again.
@@ -138,9 +149,11 @@ input.onAimEnd = (f, cancelled) => {
   if (t) { learnedAim.casts++; learned.tap = true; fishing.cast(t, true, aim3.soft); buzz(aim3.soft ? [15, 30, 15] : 20); } else if (!f.drag) input.onTap(f.x, f.y);
 };
 input.onTap = (x, y) => {
+  if (player.air) return;
   for (const q of folk()) { const S = screen(q.root.position.x, q.root.position.y + 1.3, q.root.position.z); if (Math.hypot(x - S.x, y - S.y) < 52 && Math.hypot(player.pos.x - q.x, player.pos.z - q.z) < 22) return meet(q); }
   if (room.now) { const p = pick(x, y); if (p) goTo = { x: p.x, z: p.z, t: 0, stuck: 0 }; return; }
   const p = pick(x, y), K = screen(keeper.at.x, keeper.at.y + 1.3, keeper.at.z); if (Math.hypot(x - K.x, y - K.y) < 56 && Math.hypot(player.pos.x - keeper.at.x, player.pos.z - keeper.at.z) < 25) return goShop(); const B = screen(boat.pos.x, boat.pos.y + .5, boat.pos.z); if (!boat.aboard && boat.near(player.pos) && Math.hypot(x - B.x, y - B.y) < 48) return hop(); if (fishing.twitch(p) || !p || (fishing.busy && fishing.state !== 'wait')) return;
+  { const o = stoneAt(p.x, p.z), P = player.pos; if (o && canJump() && o !== stoneAt(P.x, P.z) && Math.hypot(o.x - P.x, o.z - P.z) < 3.9) return jump(Math.atan2(o.x - P.x, o.z - P.z)); } // tap a stone to jump to it
   fx.mark(p.x, p.y + .12, p.z, 1.3, 2, .5);
   if (!tryCast(p)) { fishing.cancel(); goTo = { ...p, t: 0, stuck: 0 }; }
 };
@@ -177,13 +190,13 @@ function walk(dt) {
       if (l < .45 || goTo.t > 40) { goTo.way.shift(); if (!goTo.way.length || goTo.t > 40) goTo = null; else Object.assign(goTo, { x: goTo.way[0].x, z: goTo.way[0].z, stuck: 0 }); } else d = { x: dx / l, z: dz / l, power: 1 };
     } else if (tryCast(goTo)) return; else if (l < .25 || goTo.t > 12) goTo = null; else d = { x: dx / l, z: dz / l, power: Math.min(1, .3 + l * .5) };
   }
-  const free = boat.aboard ? boat.move(d, dt) : player.move(d, dt); if (boat.aboard) player.move(null, dt); if (d) walked += dt;
+  eager -= dt; const free = boat.aboard ? boat.move(d, dt) : player.move(d, dt); if (boat.aboard) player.move(null, dt); if (d) walked += dt;
   if (goTo) { goTo.stuck = free ? Math.max(0, goTo.stuck - dt) : goTo.stuck + dt; if (goTo.stuck > .35) { const g = goTo; goTo = null; if (g.way && g.tries < 4) { const way = route(player.pos, keeper.stand); if (way) goTo = { ...way[0], way, t: g.t, stuck: 0, tries: g.tries + 1 }; } else if (g.water) tryCast(g, true); } }
 }
 player.onStep = side => {
   if (room.now) return audio.step('wood', player.speed / 5.4);
   const P = player.pos, plat = platformAt(P.x, P.z), h = height(P.x, P.z), a = player.heading, x = P.x + Math.cos(a) * .15 * side, z = P.z - Math.sin(a) * .15 * side;
-  const l = level(P.x, P.z), kind = plat ? 'wood' : h < l + .02 ? 'water' : 'sand'; audio.step(plat && !plat.wood ? 'stone' : kind, player.speed / 5.4);
+  const l = level(P.x, P.z), kind = plat ? 'wood' : stoneAt(P.x, P.z) ? 'stone' : h < l + .02 ? 'water' : 'sand'; audio.step(plat && !plat.wood ? 'stone' : kind, player.speed / 5.4);
   if (kind === 'water') { fx.ripple(x, z, 1.1, .8); for (let i = 0; i < 3; i++) fx.drop(x, l + .1, z, (Math.random() - .5) * 2, 1.5 + Math.random() * 1.5, (Math.random() - .5) * 2, .05, 0xffffff, .5); }
   else if (kind === 'sand' && !wild && P.z - shoreZ(P.x) < 13) { fx.mark(x, h + .035, z, .42, 1, 7, a); if (player.speed > 4) fx.puff(x, h, z); }
 };
@@ -212,7 +225,7 @@ function aim(dt) {
       const e = aiming ? aim3.target : fishing.end, dx = e.x - P.x, dz = e.z - P.z, q = fishing.state === 'reel' ? .4 : fishing.wild ? .58 : .42; side = [dx * q, dz * q]; ahead -= dx * fx + dz * fz > 0 ? 2 : 1; zoom = .84 + clamp(Math.hypot(dx, dz) / 12, 0, 1) * .2; k = 2.2;
       if (fishing.state === 'reel') { yaw += clamp(angleTo(yaw, Math.atan2(-dx, -dz)), -1, 1) * .42; turn = 1.6; }
     } else side = [Math.sin(player.heading) * v * t * 1.2, Math.cos(player.heading) * v * t * 1.2];
-    x = P.x + fx * ahead + side[0]; y = P.y + lerp(L.up, S.up, t); z = P.z + fz * ahead + side[1]; dist = lerp(L.dist, S.dist, t) * zoom * D; fov = lerp(L.fov, S.fov, t); if (moving > 1 && !busy) k = 5; if (held) k = 14;
+    x = P.x + fx * ahead + side[0]; y = (player.floor ?? P.y) + lerp(L.up, S.up, t); z = P.z + fz * ahead + side[1]; dist = lerp(L.dist, S.dist, t) * zoom * D; fov = lerp(L.fov, S.fov, t); if (moving > 1 && !busy) k = 5; if (held) k = 14;
   }
   if (snap) { Object.assign(cam, { x, y, z, yaw, pitch, dist, fov, lift: 0 }); follow.hold = 0; snap = false; }
   for (const [n, v] of [['x', x], ['y', y], ['z', z]]) cam[n] = damp(cam[n], v, k, dt); const slow = held ? 14 : Math.min(k, 2.6); cam.pitch = damp(cam.pitch, pitch, slow, dt); cam.dist = damp(cam.dist, dist, slow, dt); cam.fov = damp(cam.fov, fov, slow, dt); { const by = angleTo(cam.yaw, yaw) * (1 - Math.exp(-turn * dt)); cam.yaw += by; if (view.rest < 0) follow.hold -= by; } view.now = cam.yaw;
@@ -263,10 +276,10 @@ function stepInside(dt) {
   if ((landT -= dt) < 0) { landT = .2; ui.hop(free() ? tale.near(player.pos)?.kind : null); } ui.stick(input.finger('walk')?.drag ? input.finger('walk') : null); ui.ring(null); ui.point(null); ui.sky(sky.phase, sky.rain > .4); hints(dt); audio.night = 0; audio.rain = sky.rain * .3; audio.update(U.time.value, 40, 0, { near: 0, fast: 0 });
 }
 function step(dt) {
-  if (playing) atlas.update(dt, !!balloons.trip || fishing.busy); if (room.now) return stepInside(dt); tale.update(dt); games.update(dt);
+  if (playing) atlas.update(dt, !!balloons.trip || fishing.busy); if (room.now) { ui.jump(false); return stepInside(dt); } tale.update(dt); games.update(dt);
   U.time.value += dt; walk(dt); boat.update(dt, player); balloons.update(dt); roam(!balloons.trip ? inland(player.pos.x, player.pos.z) > .5 : wild); if (!fishing.busy) fishing.roam(wild && !lakeside(player.pos.x, player.pos.z)); /* flies for the river, bait for still water */ sky.wild = damp(sky.wild, wild ? 1 : 0, .8, dt); U.fade.value = damp(U.fade.value, !playing || shop.open || tale.showing || balloons.trip || ['show', 'land'].includes(fishing.state) ? 0 : 1, 6, dt); if ((landT -= dt) < 0) { landT = .25; landAt = boat.aboard && free() ? boat.landing() : null; const it = playing && free() && !aiming && ['idle', 'wait'].includes(fishing.state) ? tale.near(player.pos, boat.aboard) : null; ui.hop(it ? it.kind : !playing || !free() || aiming || fishing.state !== 'idle' ? null : boat.aboard ? (landAt && boat.speed < 7 ? 'out' : null) : boat.near(player.pos) ? 'in' : balloons.near(player.pos) ? (wild ? 'down' : 'up') : null); } const near = toShop(); if (near > 3.4) shopArmed = true; else if (near < 1.3 && shopArmed && free() && fishing.state === 'idle') { shopArmed = false; player.face(keeper.at.x, keeper.at.z); player.speed = 0; panel(shop); } keeper.update(U.time.value, dt, player.pos); player.sail = boat.aboard ? boat.speed : 0; player.stowed = talk.open; player.helm = boat.spec.id === 'cruiser'; player.notice(fishing, view.now, playing ? shoal.nearest(player.pos.x, player.pos.z, 9) : null); player.update(dt); U.player.value.copy(player.pos);
   const lean = fishing.state === 'reel' && rules().twoThumb ? input.stick('lean') : null; player.side = fishing.state === 'reel' && rules().twoThumb ? leanSide() : 0; fishing.update(dt, input.reeling && playing, lean, view.now); shoal.update(dt); critters.update(dt); village.update(dt, player.pos); sky.update(dt); sea.update(dt, player.pos, boat.aboard, boat.spec.finder, playing); wildlife.update(dt, wild || sky.wild > .05, sky.night, sea.now?.hatch ? sea.now : null, sky.scale.value); audio.night = sky.night; audio.rain = sky.rain; fx.update(dt); world.update(player.pos, view.now); aim(dt);
-  placeSwap();
+  placeSwap(); ui.jump(canJump());
   const e = fishing.end; ui.place(screen(player.pos.x, player.pos.y + 1, player.pos.z), screen(e.x, e.y + .7, e.z)); ui.stick(input.finger('walk')?.drag ? input.finger('walk') : null); ui.pads(fishing.state === 'reel' && rules().twoThumb ? ui.reeling : null, CONTROLS.walkSide, fishing.landed || 0); ui.ring(playing && rules().split && s0() ? screen(player.pos.x, player.pos.y + .9, player.pos.z) : null); hints(dt);
   ui.sky(sky.phase, sky.rain > .4); if (playing) save.time = sky.t; { const n = playing && !shop.open && ['idle', 'wait', 'cast'].includes(fishing.state) ? sea.now : null, far = n && Math.hypot(n.x - player.pos.x, n.z - player.pos.z); let at = null; if (n && far > 9) { const c = Math.cos(view.now), q = Math.sin(view.now), dx = n.x - player.pos.x, dz = n.z - player.pos.z; at = { x: size.w / 2 + (dx * c - dz * q) * 32, y: size.h / 2 + (dx * q + dz * c) * 32 }; } ui.point(at, size.w, size.h, n?.hatch ? 'fly' : 'gulls'); if (n && !n.told) { n.told = true; ui.toast(n.hatch ? 'fly' : 'gulls', '!'); } }
   audio.update(U.time.value, Math.max(0, player.pos.z - shoreZ(player.pos.x)), smooth(8, 20, player.pos.z), wild ? river() : null);
@@ -283,4 +296,4 @@ canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 await Promise.race([player.ready, new Promise(r => setTimeout(r, 9000))]); world.stream(player.pos, true); step(.016); renderer.compile(scene, camera); draw(); document.body.classList.add('ready');
 requestAnimationFrame(t => { last = t; loop(t); });
 // A handle for testing from the console.
-window.game = { atlas, route, canStand, tale, tavern, talk, games, inside, outside, meet, view, keepers, village, balloons, wildlife, roam, get wild() { return wild; }, sky, boat, sea, hop, goHome, get landAt() { return landAt; }, get save() { return save; }, play, leave, book, shop, get keeper() { return keeper; }, goShop, get goTo() { return goTo; }, view, aim: aim3, DIFFICULTY, find: findCast, surface, world, player, fishing, shoal, critters, input, ui, audio, renderer, camera, scene, Q, step, draw, begin, screen, pause: p => { running = !p; if (!p) { last = performance.now(); requestAnimationFrame(loop); } } };
+window.game = { jump, landing, atlas, route, canStand, tale, tavern, talk, games, inside, outside, meet, view, keepers, village, balloons, wildlife, roam, get wild() { return wild; }, sky, boat, sea, hop, goHome, get landAt() { return landAt; }, get save() { return save; }, play, leave, book, shop, get keeper() { return keeper; }, goShop, get goTo() { return goTo; }, view, aim: aim3, DIFFICULTY, find: findCast, surface, world, player, fishing, shoal, critters, input, ui, audio, renderer, camera, scene, Q, step, draw, begin, screen, pause: p => { running = !p; if (!p) { last = performance.now(); requestAnimationFrame(loop); } } };
