@@ -4,9 +4,11 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Play:** https://kcq101.github.io/Tidewander/
 
-**Easy:** drag anywhere to walk, tap water to cast, press and hold to reel. A second thumb turns the camera.
+**Easy:** drag anywhere to walk, tap water to cast, press and hold to reel. A second thumb turns the camera, all the way round if you like.
 
 **Angler:** the right thumb walks and the left turns the camera. Press the angler, pull back and let go to cast; land just ahead of a shadow for a quick bite. Tap when the bobber plunges. In the fight, the right thumb reels and the left leans the rod against the way the fish runs. Blue is the fish's strength; red means let go.
+
+**The view:** low behind you while you walk or sail, so the horizon shows. It rises when you stand near fish, and more when you cast. Drag up or down with the looking thumb to set your own angle.
 
 **River:** walk west past the marsh, or step up to the balloon on the beach. Up here the rod carries a fly, and the current carries the fly. Fish face upstream and rest behind boulders, so drop the fly above one and let it drift past its nose: the dots show the drift, gold when it will pass a fish. In Angler the line swings while you aim; let go when the rings turn green for a soft landing. A splashy one scares fish that are close. A beaver buys fish and sells flies. When mayflies dance over a pool, everything there is hungry.
 
@@ -27,6 +29,8 @@ A naturalist's field journal: dark sea-ink controls with thin lines and brass, p
 | To change | Edit |
 |---|---|
 | Title, walking speed, difficulty, which thumb does what | `js/config.js` |
+| Camera height, distance and how it follows you | `VIEW` in `js/config.js` |
+| The skyline: peaks, islands, far lights, how far you can see | `js/data/horizon.js` |
 | Fish: size, rarity, fight, colors, shape | `js/data/fish.js` |
 | Where fish live, plants, props, colors of the bay | `js/data/biomes.js` |
 | Who you play as: the angler's file is `CHARACTER.model` in `js/config.js`; shapes and colors of the otter, duckling and frog are in | `js/data/characters.js` |
