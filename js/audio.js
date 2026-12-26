@@ -1,6 +1,7 @@
 // All sound except the songs (js/music.js) is made here, in code.
 import { rand, pick, clamp } from './util.js';
 import { Music } from './music.js';
+import { EFFECTS } from './config.js';
 const SCALE = [0, 2, 4, 7, 9], note = (n, base = 293.66) => base * 2 ** ((SCALE[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12);
 
 export class Audio {
@@ -9,7 +10,7 @@ export class Audio {
   unlock() {
     if (!this.on) return; if (this.c) { if (this.c.state !== 'running') this.c.resume(); this.music.wake(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.c = new A(); c.resume();
-    this.out = c.createGain(); this.out.gain.value = .9; const comp = c.createDynamicsCompressor(); this.out.connect(comp).connect(c.destination);
+    this.out = c.createGain(); this.out.gain.value = .9; const comp = c.createDynamicsCompressor(); const level = c.createGain(); level.gain.value = EFFECTS.volume; this.out.connect(comp).connect(level).connect(c.destination); // after the compressor, or it would only squeeze less
     this.echo = c.createDelay(1); this.echo.delayTime.value = .34; const fb = c.createGain(); fb.gain.value = .34; const lp = c.createBiquadFilter(); lp.frequency.value = 1700; this.echo.connect(lp).connect(fb).connect(this.echo); const wet = c.createGain(); wet.gain.value = .5; lp.connect(wet).connect(this.out);
     const n = c.sampleRate * 3, b = this.buf = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l = l * .82 + w * .18; d[i] = l * 1.9; }
     const bed = (type, f, q) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; const F = c.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(F).connect(g).connect(this.out); s.start(0, rand(2)); return { g: g.gain, f: F.frequency }; };

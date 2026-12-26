@@ -4,11 +4,13 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Play:** https://kcq101.github.io/Tidewander/
 
-**Easy:** drag anywhere to walk, tap water to cast, press and hold to reel. A second thumb turns the camera, all the way round if you like.
+**Walk or fish:** the game starts in walking mode, where nothing casts. The **fish** button on the right (F on a keyboard) plants your feet, lifts the camera and turns you to the water; the same button, now gold and reading **walk**, reels in and lets you walk again. It stays in fishing mode after a catch.
 
-**Angler:** the right thumb walks and the left turns the camera. Press the angler, pull back and let go to cast; land just ahead of a shadow for a quick bite. Tap when the bobber plunges. In the fight, the right thumb reels and the left leans the rod against the way the fish runs. Blue is the fish's strength; red means let go.
+**Easy:** drag anywhere to walk. In fishing mode, tap water to cast, then press and hold to reel. A second thumb turns the camera, all the way round if you like.
 
-**Jump:** the button in the bottom corner, or J on a keyboard. It aims for the next stone, dock or far bank ahead, and hops in place when there is only deep water. Tapping a nearby stone jumps to it. Five lines of stepping stones cross the river (`crossings` in `js/data/river.js`).
+**Angler:** the right thumb walks and the left turns the camera. In fishing mode, pull back anywhere on the right half and let go to cast; land just ahead of a shadow for a quick bite. Tap when the bobber plunges. In the fight, the right thumb reels and the left leans the rod against the way the fish runs. Blue is the fish's strength; red means let go.
+
+**Jump:** the **jump** button in the bottom corner, or J on a keyboard. It aims for the next stone, dock or far bank ahead, and hops in place when there is only deep water. Tapping a nearby stone jumps to it. Five lines of stepping stones cross the river (`crossings` in `js/data/river.js`).
 
 **The view:** low behind you while you walk or sail, so the horizon shows. It rises when you stand near fish, and more when you cast. Drag up or down with the looking thumb to set your own angle.
 
@@ -18,7 +20,7 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Lowbell Harbor:** the balloon lands here. Tap a villager, or walk up and press the button, to talk. The tavern has a room to walk into, with darts and a stones game; the inn lets you pick when to wake. Maren, in the tavern, starts the story of the keeper's lantern. Clues are kept on the notes page of the journal.
 
-**Boat:** walk to the rowboat by the dock and press the big boat button. Steer like walking, fish over the side, and press the feet button near land to hop out. The pelican sells two faster boats. Going to the shop from sea brings you and the boat home.
+**Boat:** walk to the rowboat by the dock and press the big boat button. Steer like walking, press **fish** to cast over the side, and press the feet button near land to hop out. The pelican sells two faster boats. Going to the shop from sea brings you and the boat home.
 
 **Out there:** a boardwalk with a Ferris wheel, a sandbar, Gull Island, a shipwreck and deep water. A day lasts about nine minutes; tap the sun or moon to skip ahead. Hour and rain change what bites. Circling gulls mean a feeding frenzy. The heart shows the fish the pelican will pay extra for.
 
@@ -48,6 +50,7 @@ A naturalist's field journal: dark sea-ink controls with thin lines and brass, p
 | What villagers say, the story, puzzle answers | `js/data/tale.js` |
 | The map: what can be found on it, how far you see | `js/data/map.js` |
 | The songs for the shore and the river, and how loud they are | `MUSIC` in `js/config.js` |
+| How loud everything but the songs is | `EFFECTS` in `js/config.js` |
 | How hard fly fishing is | `fly` in `js/config.js` |
 | Menu colors and type | the `:root` block at the top of `css/style.css` |
 | Color grade over the whole world | `js/grade.js` |
