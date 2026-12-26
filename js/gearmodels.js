@@ -52,6 +52,6 @@ const FLY = {
 const cache = {};
 export const flyGeometry = id => cache['fly' + id] ??= merge((FLY[id] || FLY.fuzzy)());
 export const bobberGeometry = id => cache[id] ??= merge((BOBBER[id] || BOBBER.classic)());
-export const gearGeometry = (kind, id) => kind === 'boat' ? geometry(gear('boat', id).prop).clone().rotateY(1.05).rotateX(.3).scale(...Array(3).fill({ rowboat: .5, skiff: .4 }[id] ?? .32)).translate(0, -.14, 0) : kind === 'fly' ? flyGeometry(id) : kind === 'bobber' ? bobberGeometry(id) : merge(kind === 'rod' ? ROD(gear('rod', id)) : BAIT[id]());
+export const gearGeometry = (kind, id) => kind === 'boat' ? geometry(gear('boat', id).prop).clone().rotateY(1.05).rotateX(.3).scale(...Array(3).fill({ rowboat: .5, skiff: .38 }[id] ?? .275)).translate(0, -.14, 0) : kind === 'fly' ? flyGeometry(id) : kind === 'bobber' ? bobberGeometry(id) : merge(kind === 'rod' ? ROD(gear('rod', id)) : BAIT[id]());
 // Put a rod in the angler's hand.
 export function dressRod(player, rod) { player.joints.forEach((j, i) => { const m = j.children[0]; if (m?.isMesh) { m.geometry.dispose(); m.geometry = rodPart(rod, i); } }); }
