@@ -19,7 +19,7 @@ export class Character {
     this.root = new THREE.Group(); scene.add(this.root);
     this.pos = this.root.position; this.heading = 0; this.want = 0; this.speed = 0; this.pace = 0; this.phase = 0; this.pose = 'idle'; this.poseT = 0; this.t = 0;
     this.bend = 0; this.rodPitch = -.5; this.onStep = () => {};
-    this.still = 2; this.antic = null; this.anticT = 0; this.nextAntic = 2.6; this.blinkT = 1.5; this.startleT = 9; this.camYaw = 0; this.glance = null; this.joy = 1; this.sail = 0;
+    this.still = 2; this.antic = null; this.anticT = 0; this.nextAntic = 2.6; this.blinkT = 1.5; this.startleT = 9; this.camYaw = 0; this.glance = null; this.joy = 1; this.sail = 0; this.thrill = null; this.afterglow = this.regret = 0; // thrill: how exciting this catch is, 0 to 1, or null before it is known
     this.sway = { x: 0, v: 0 }; this.lift = { x: 0, v: 0 }; this.squash = { x: 0, v: 0 };
     this.body = new THREE.Group(); this.root.add(this.body);
     this.sideNow = 0; this.buildRod(); this.wear(CHARACTER.look); this.ready = this.loadModel();
@@ -76,7 +76,7 @@ export class Character {
   }
   face(x, z) { this.want = Math.atan2(x - this.pos.x, z - this.pos.z); }
   update(dt) {
-    this.t += dt; this.poseT += dt; this.startleT += dt;
+    this.t += dt; this.poseT += dt; this.startleT += dt; this.afterglow -= dt; this.regret -= dt;
     const p = this.pose, pt = this.poseT, t = this.t, w = clamp(this.speed / MOVE.speed, 0, 1);
 
     // Left alone it looks for something to do: first a wave, then other antics, and after a while it sits down.

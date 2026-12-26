@@ -199,7 +199,7 @@ function aim(dt) {
   else if (talk.open && talk.body) { const q = talk.body, off = angleTo(0, Math.atan2(P.x - q.x, P.z - q.z)); const s = room.now && Math.abs(off - .8) < Math.abs(off + .8) ? -.8 : .8; /* from the side, so nobody stands in front; indoors, never through a wall */ yaw = off + s * (room.now ? 1 : 1.05); if (room.now) yaw = clamp(Math.abs(off) < .15 ? off + (q.x < 0 ? .8 : -.8) : yaw, -1, 1); x = lerp(q.x, P.x, .3); z = lerp(q.z, P.z, .3); y = q.root.position.y + (tall ? .55 : 1.2); if (!tall) { x += Math.cos(yaw) * 1.7; z -= Math.sin(yaw) * 1.7; } /* the card covers the right half */ pitch = .13; dist = tall ? 6.4 : 5.6; k = turn = 3.4; }
   else if (tale.showing?.wait < 0) { ({ x, y, z, yaw, pitch, dist } = tale.showing); k = 1.6; turn = 1.8; }
   else if (room.now) { x = clamp(P.x, -3.9, 3.9) * (tall ? 1 : .6); y = 1.45; z = clamp(P.z, -2.2, 2) - .5; yaw = clamp(view.yaw = clamp(view.yaw, -.5, .5), -.5, .5); pitch = clamp(.32 + view.tilt, .12, .75); dist = tall ? 8.8 : 8; k = held ? 14 : 3.4; }
-  else if (shown) { x = P.x; y = P.y + (tall ? 1.25 : 1.9); z = P.z; yaw = 0; pitch = tall ? .385 : .32; dist = 7.4; k = turn = 4; }
+  else if (shown) { x = P.x; y = P.y + (tall ? 1.25 : 1.9); z = P.z; yaw = 0; pitch = tall ? .33 : .32; dist = tall ? clamp(2.9 + fishing.big(fishing.catch) * 1.5, 5.4, 7.4) : 6.6; /* close enough to see a smile, far enough for the whole fish */ k = turn = 4; }
   else {
     // behind the shoulder: the camera swings round to follow, unless a thumb turned it a moment ago
     if (!busy && !aiming) view.yaw += trail(dt, moving); else follow.rate = follow.t = 0;
