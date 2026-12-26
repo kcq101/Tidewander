@@ -72,6 +72,8 @@ export const ART = {
   flame: svg(`${line('M32 6q4 12 12 19 7 7 5 17-3 15-17 15T15 43q-1-8 5-14 2 6 6 7Q23 18 32 6z', 4)}`),
   chest: svg(`${line('M8 28q0-14 12-14h24q12 0 12 14v24H8zM8 30h48', 4)}${line('M28 26h8v10h-8z', 3.6)}`),
   stone: svg(`${line('M14 56V26q0-17 18-17t18 17v30z', 4)}<circle cx="32" cy="34" r="10" fill="none" stroke="currentColor" stroke-width="3.500"/><circle cx="32" cy="34" r="3" fill="currentColor"/>`),
+  whole: svg(line('M8 22V8h14M42 8h14v14M56 42v14H42M22 56H8V42')),
+  here: svg(line('M32 14a18 18 0 1 0 .1 0zM32 4v12M32 48v12M4 32h12M48 32h12') + solid('M32 26a6 6 0 1 0 .1 0z')),
   eye: svg(`${line('M5 32Q18 14 32 14t27 18Q46 50 32 50T5 32z', 4)}<circle cx="32" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="4"/>`),
   notes: svg(`${line('M14 8h28l10 10v38H14zM42 8v10h10M22 28h22M22 37h22M22 46h13', 3.8)}`),
   hint: svg(`${line('M23 42q-9-6-9-16Q14 9 32 9t18 17q0 10-9 16v6H23zM25 56h14', 4)}`),

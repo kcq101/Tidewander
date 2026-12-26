@@ -20,6 +20,8 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Out there:** a boardwalk with a Ferris wheel, a sandbar, Gull Island, a shipwreck and deep water. A day lasts about nine minutes; tap the sun or moon to skip ahead. Hour and rain change what bites. Circling gulls mean a feeding frenzy. The heart shows the fish the pelican will pay extra for.
 
+**Map:** the small round map in the corner opens the big one. It starts blank. Land seen from afar is sketched in ink, land you have been near is painted, and places get their picture and name once you find them. A dashed question mark is a place seen but not visited. Drag to move, pinch to zoom, tap a mark for its name.
+
 **Players:** three save slots, each with an animal emblem, kept on the device in the browser's storage. To erase one, tap the eraser on the title screen, then press and hold the slot.
 
 **Shop:** tap the pelican button to walk there. Sell fish for coins; rods, bait and bobbers are bought once and kept. Letting a fish go brings the next bite sooner.
@@ -42,6 +44,7 @@ A naturalist's field journal: dark sea-ink controls with thin lines and brass, p
 | The lake: its shape, islands, village buildings, fish and place names | `js/data/lake.js` |
 | The villagers: looks and where they stand | `js/data/village.js` |
 | What villagers say, the story, puzzle answers | `js/data/tale.js` |
+| The map: what can be found on it, how far you see | `js/data/map.js` |
 | The songs for the shore and the river, and how loud they are | `MUSIC` in `js/config.js` |
 | How hard fly fishing is | `fly` in `js/config.js` |
 | Menu colors and type | the `:root` block at the top of `css/style.css` |
