@@ -126,7 +126,7 @@ export class Character {
 
     const q = 1 - Math.exp(-(p === 'cast' ? 34 : 13) * dt), A = this.arms, ease = (o, k, v, r = q) => o[k] += (v - o[k]) * r;
     ease(A[1].rotation, 'x', armR); ease(A[0].rotation, 'x', armL); ease(A[0].rotation, 'z', -out, Math.min(1, q * 1.6)); ease(A[1].rotation, 'z', outR); A.forEach((m, i) => ease(m.scale, 'y', !i && reachL || reach));
-    this.rod.visible = p !== 'show'; this.rodPitch += (rod - this.rodPitch) * q;
+    this.rod.visible = p !== 'show' && !this.stowed; this.rodPitch += (rod - this.rodPitch) * q;
     // side: the rod leans left or right while fighting a fish
     this.sideNow = damp(this.sideNow || 0, p === 'reel' ? this.side || 0 : 0, 12, dt); this.rod.rotation.x = this.rodPitch; this.rod.rotation.z = this.sideNow * .95 - (p === 'reel' ? 0 : .2); rz += this.sideNow * .2; this.joints.forEach((j, i) => j.rotation.x = this.bend * (.1 + i * .045));
     ease(this.legs[0].rotation, 'x', legL, w > .05 ? 1 : q); ease(this.legs[1].rotation, 'x', legR, w > .05 ? 1 : q);

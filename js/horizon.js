@@ -10,6 +10,9 @@ const F = SKYLINE.far, TILE = 64;
 // Plants are laid out per 16-unit chunk from a seed, so the far trees stand exactly where the near ones will.
 export const chunkSeed = (cx, cz) => seeded(Math.floor(hash(cx, cz) * 1e9));
 
+// The land climbs gently behind the map, starting farther out where the lake lies.
+const swell = (x, z) => smooth(...(x < -46 ? [112, 132] : [66, 110]), z) * (4 + 14 * noise(x * .03, z * .03));
+
 export class Horizon {
   constructor(scene, world) {
     this.scene = scene; this.world = world; this.near = { value: new THREE.Vector4() }; this.haze = { value: SKYLINE.haze };
@@ -19,7 +22,7 @@ export class Horizon {
   land() {
     const { x: [x0, x1], z: [z0, z1], step: k } = F, W = Math.round((x1 - x0) / k) + 1, D = Math.round((z1 - z0) / k) + 1, pos = [], col = [], uv = [], idx = [], c = new THREE.Color();
     for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
-      const x = x0 + i * k, z = z0 + j * k, s = sample(x, z); let h = s.h + smooth(66, 110, z) * (4 + 14 * noise(x * .03, z * .03));
+      const x = x0 + i * k, z = z0 + j * k, s = sample(x, z); let h = s.h + swell(x, z);
       if (s.valley && s.t > 0 && s.t < k * .75) h = Math.min(h, s.h - .8); // banks stay below the river's surface
       pos.push(x, h - .12, z); this.world.color(s, x, z, c); col.push(c.r, c.g, c.b); uv.push(x * .11, z * .11);
     }
@@ -33,7 +36,7 @@ export class Horizon {
       const r = chunkSeed(cx, cz), list = this.world.rules(cx, cz);
       for (const [rule, valley] of list) for (let i = Math.floor(rule.per * S * S + r()); i--;) {
         const x = cx * S + r() * S, z = cz * S + r() * S; r(); const b = r(); if (rule.prop !== 'spruce' && rule.prop !== 'pine') continue;
-        const s = sample(x, z); if (!this.world.grows(rule, valley, s, x, z)) continue; const y = s.h + smooth(66, 110, z) * (4 + 14 * noise(x * .03, z * .03)), sc = lerp(...rule.scale, b);
+        const s = sample(x, z); if (!this.world.grows(rule, valley, s, x, z)) continue; const y = s.h + swell(x, z), sc = lerp(...rule.scale, b);
         (tiles[rule.prop + Math.floor(x / TILE) + ',' + Math.floor(z / TILE)] ??= []).push(M.compose(P.set(x, y, z), Q, V.setScalar(sc)).clone());
       }
     }

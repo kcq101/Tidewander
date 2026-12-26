@@ -288,6 +288,118 @@ export const FISH = {
     },
     paint: { back: '#d99a1e', side: '#ffd34d', belly: '#fff2b0', fin: '#f28c2e', eye: '#ffffff', band: '#ee5a3a', spots: { count: 16, color: '#5a4320' } },
   },
+  // ---- the mountain lake
+  yellow_perch: {
+    name: 'Yellow Perch', rarity: 1, size: [5, 15], coins: [2, 7], speed: 0.8,
+    active: { dawn: 1.3, day: 1.4, dusk: 1.2, night: 0.3, rain: 1 },
+    shadow: { row: 6, stretch: 1 },
+    fight: { style: 'headshake', pull: 1.08, reel: 1.2, rest: [1.4, 2.2], run: [.8, 1.3], weave: 0.5, flip: 0 },
+    reveal: 'flourish',
+    body: {
+      top: [[0, .015], [.05, .05], [.16, .11], [.3, .152], [.5, .138], [.7, .092], [.88, .048], [1, .042]],
+      bottom: [[0, .025], [.05, .055], [.16, .095], [.34, .118], [.52, .112], [.7, .08], [.88, .045], [1, .04]],
+      thick: .56, tail: { len: .15, spread: .12, fork: .3 },
+      fins: [
+        { on: 'top', from: .26, to: .56, h: .12, kind: 'spiny' }, { on: 'top', from: .6, to: .8, h: .085, kind: 'soft' },
+        { on: 'bottom', from: .64, to: .78, h: .09, kind: 'soft' }, { on: 'bottom', from: .3, to: .39, h: .09, kind: 'soft' }, { on: 'side', from: .29, len: .12 }],
+    },
+    paint: { back: '#5b6a2c', side: '#d9b13c', belly: '#fbf0cc', fin: '#d9702e', eye: '#f2d066', bars: { count: 6, color: '#3c4a20' } },
+  },
+  walleye: {
+    name: 'Walleye', rarity: 2, size: [12, 32], coins: [9, 24], speed: 0.8,
+    active: { dawn: 1.8, day: 0.3, dusk: 2.2, night: 1.7, rain: 1.8 },
+    shadow: { row: 0, stretch: 1.25 },
+    fight: { style: 'bulldog', pull: 1.18, reel: 0.95, rest: [1.4, 2.3], run: [1.3, 2], weave: 0.4, flip: 0 },
+    reveal: 'gleam',
+    body: {
+      top: [[0, .018], [.05, .05], [.16, .088], [.34, .112], [.52, .105], [.7, .08], [.88, .047], [1, .042]],
+      bottom: [[0, .025], [.05, .052], [.16, .08], [.34, .1], [.52, .094], [.7, .072], [.88, .044], [1, .04]],
+      thick: .64, teeth: true, tail: { len: .15, spread: .125, fork: .4 },
+      fins: [
+        { on: 'top', from: .28, to: .52, h: .105, kind: 'spiny' }, { on: 'top', from: .58, to: .78, h: .09, kind: 'soft' },
+        { on: 'bottom', from: .62, to: .76, h: .08, kind: 'soft' }, { on: 'bottom', from: .28, to: .37, h: .08, kind: 'soft' }, { on: 'side', from: .27, len: .12 }],
+    },
+    paint: { back: '#4d4a24', side: '#b8963c', belly: '#f6efd8', fin: '#a88a44', eye: '#cfe6e2', flecks: { color: '#5a4c1e' } },
+  },
+  burbot: {
+    name: 'Burbot', rarity: 2, size: [14, 36], coins: [10, 26], speed: 0.45,
+    active: { dawn: 0.6, day: 0.08, dusk: 0.9, night: 2.8, rain: 1.5 },
+    shadow: { row: 9, stretch: 1.3 },
+    fight: { style: 'spinner', pull: 1.12, reel: 0.95, rest: [1.6, 2.4], run: [1.1, 1.7], weave: 0.7, flip: 0 },
+    reveal: 'chameleon',
+    body: {
+      top: [[0, .03], [.05, .062], [.16, .092], [.3, .1], [.5, .084], [.7, .064], [.88, .042], [1, .03]],
+      bottom: [[0, .035], [.05, .062], [.16, .09], [.32, .112], [.5, .088], [.7, .06], [.88, .038], [1, .028]],
+      thick: .9, tail: { len: .09, spread: .065, fork: -.6 }, barbels: [[.055, .085]],
+      fins: [
+        { on: 'top', from: .32, to: .4, h: .05, kind: 'soft' }, { on: 'top', from: .44, to: .98, h: .062, kind: 'fringe' }, { on: 'bottom', from: .5, to: .98, h: .055, kind: 'fringe' }, { on: 'side', from: .24, len: .13 }],
+    },
+    paint: { back: '#4a3f26', side: '#94793c', belly: '#eadfb8', fin: '#7d6534', eye: '#e8d48a', spots: { count: 60, color: '#33290f', ring: '#a98c4a' } },
+  },
+  northern_pike: {
+    name: 'Northern Pike', rarity: 3, size: [20, 52], coins: [14, 40], speed: 0.7,
+    active: { dawn: 1.6, day: 1.1, dusk: 1.3, night: 0.3, rain: 1.4 },
+    shadow: { row: 2, stretch: 1.3 },
+    fight: { style: 'sprinter', pull: 1.32, reel: 0.8, rest: [1.6, 2.6], run: [1.5, 2.4], weave: 0.9, flip: 1.5 },
+    reveal: 'chomp',
+    body: {
+      top: [[0, .012], [.06, .02], [.14, .036], [.22, .07], [.36, .088], [.6, .088], [.76, .074], [.9, .042], [1, .036]],
+      bottom: [[0, .022], [.06, .034], [.14, .05], [.22, .072], [.36, .088], [.6, .086], [.76, .068], [.9, .04], [1, .034]],
+      thick: .72, teeth: true, tail: { len: .13, spread: .12, fork: .45 },
+      fins: [
+        { on: 'top', from: .74, to: .9, h: .1, kind: 'soft' }, { on: 'bottom', from: .75, to: .89, h: .09, kind: 'soft' },
+        { on: 'bottom', from: .5, to: .57, h: .065, kind: 'soft' }, { on: 'side', from: .27, len: .09 }],
+    },
+    paint: { back: '#3d5a34', side: '#6f8f4a', belly: '#f2eed2', fin: '#b0713c', eye: '#f0c84a', flecks: { color: '#e6e8ac' } },
+  },
+  lake_trout: {
+    name: 'Lake Trout', rarity: 3, size: [16, 44], coins: [14, 40], speed: 0.7,
+    active: { dawn: 1.4, day: 0.8, dusk: 1.4, night: 0.9, rain: 1.3 },
+    shadow: { row: 0, stretch: 1.3 },
+    fight: { style: 'bulldog', pull: 1.3, reel: 0.72, rest: [1.5, 2.3], run: [2, 3], weave: 0.4, flip: 0 },
+    reveal: 'gleam',
+    body: {
+      top: [[0, .02], [.05, .055], [.16, .098], [.34, .125], [.52, .118], [.7, .088], [.88, .05], [1, .044]],
+      bottom: [[0, .03], [.05, .06], [.16, .1], [.34, .126], [.52, .118], [.7, .086], [.88, .048], [1, .042]],
+      thick: .62, teeth: true, tail: { len: .16, spread: .135, fork: .55 },
+      fins: [
+        { on: 'top', from: .42, to: .56, h: .095, kind: 'soft' }, { on: 'top', from: .8, to: .86, h: .045, kind: 'soft' },
+        { on: 'bottom', from: .68, to: .8, h: .08, kind: 'soft' }, { on: 'bottom', from: .47, to: .55, h: .07, kind: 'soft' }, { on: 'side', from: .28, len: .12 }],
+    },
+    paint: { back: '#33463f', side: '#6d8478', belly: '#eceadb', fin: '#a8743f', eye: '#e8cf80', spots: { count: 70, color: '#d8dcc0', ring: '#5c7468' } },
+  },
+  arctic_char: {
+    name: 'Arctic Char', rarity: 3, size: [12, 32], coins: [20, 52], speed: 1.0,
+    active: { dawn: 1.2, day: 1, dusk: 1.2, night: 1.3, rain: 1.1 },
+    shadow: { row: 0, stretch: 1.25 },
+    fight: { style: 'sprinter', pull: 1.3, reel: 0.85, rest: [1.2, 1.9], run: [1.5, 2.3], weave: 0.9, flip: 1.3 },
+    reveal: 'flourish',
+    body: {
+      top: [[0, .02], [.05, .058], [.16, .1], [.34, .128], [.52, .12], [.7, .088], [.88, .048], [1, .042]],
+      bottom: [[0, .032], [.05, .062], [.16, .1], [.34, .128], [.52, .12], [.7, .086], [.88, .046], [1, .04]],
+      thick: .6, tail: { len: .16, spread: .135, fork: .35 },
+      fins: [
+        { on: 'top', from: .42, to: .56, h: .1, kind: 'soft' }, { on: 'top', from: .8, to: .86, h: .045, kind: 'soft' },
+        { on: 'bottom', from: .68, to: .8, h: .085, kind: 'soft' }, { on: 'bottom', from: .47, to: .55, h: .075, kind: 'soft' }, { on: 'side', from: .28, len: .125 }],
+    },
+    paint: { back: '#2f4d5c', side: '#cf6a3a', belly: '#f08a3c', fin: '#d8552c', eye: '#f6e6a8', spots: { count: 36, color: '#f6cfa0' } },
+  },
+  lake_sturgeon: {
+    name: 'Lake Sturgeon', rarity: 4, size: [40, 84], coins: [60, 140], speed: 0.4,
+    active: { dawn: 1.1, day: 0.7, dusk: 1.3, night: 1.6, rain: 1.3 },
+    shadow: { row: 8, stretch: 1.25 },
+    fight: { style: 'bulldog', pull: 1.3, reel: 0.55, rest: [1.8, 2.8], run: [2.2, 3.4], weave: 0.35, flip: 0 },
+    reveal: 'gleam',
+    body: {
+      top: [[0, .006], [.06, .024], [.14, .062], [.24, .092], [.38, .098], [.58, .084], [.78, .054], [.92, .03], [1, .026]],
+      bottom: [[0, .014], [.06, .032], [.14, .058], [.26, .074], [.42, .076], [.6, .066], [.78, .044], [.92, .028], [1, .024]],
+      thick: .82, tail: { len: .16, spread: .12, fork: .62 }, barbels: [[.075, .05], [.095, .05]],
+      fins: [
+        { on: 'top', from: .18, to: .74, h: .026, kind: 'spiny' }, { on: 'top', from: .77, to: .88, h: .08, kind: 'sweep' }, { on: 'bottom', from: .78, to: .87, h: .065, kind: 'soft' },
+        { on: 'bottom', from: .62, to: .69, h: .055, kind: 'soft' }, { on: 'side', from: .24, len: .13 }],
+    },
+    paint: { back: '#4a4a40', side: '#7d7a64', belly: '#efe8d2', fin: '#5f5c4c', eye: '#d8c890', stripes: { count: 2, color: '#c9c2a0' } },
+  },
 };
 // Medals for size, judged against the biggest of its kind: bronze, silver, gold.
 export const MEDALS = [.35, .65, .9];

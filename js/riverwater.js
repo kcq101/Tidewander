@@ -6,12 +6,13 @@ import { U, smooth, noise } from './util.js';
 
 const G = Object.fromEntries(Object.entries(RIVER.ground).map(([k, v]) => [k, new THREE.Color(v)]));
 // s comes from terrain.js sample()
+const PATH = new THREE.Color(0xa8946f);
 export function valleyColor(s, x, z, c) {
   const { t, q, alt, patch, h } = s, n = noise(x * .5, z * .5), m = noise(x * .17 + 20, z * .17);
   c.copy(G.grass).lerp(G.grassWarm, smooth(.35, .8, n) * .55 + smooth(.55, .8, m) * .3).lerp(G.moss, smooth(.5, .2, m) * .55 + smooth(-2, 3, q) * .25);
   c.lerp(G.rock, smooth(2.2, 6, q + (n - .5) * 5) * .85); c.lerp(G.rockWarm, smooth(5, 10, alt) * smooth(.45, .7, m) * .6);
   c.lerp(G.snow, smooth(10.5, 13.5, alt + (n - .5) * 3 + patch * 1.5));
-  c.lerp(G.gravel, smooth(1.7, .5, t + (n - .5) * 1.6)); c.lerp(G.wet, smooth(.45, -.1, t) * .8); c.lerp(G.bed, smooth(-.3, -1.6, t));
+  if (s.worn) c.lerp(PATH, s.worn * .85); c.lerp(G.gravel, smooth(1.7, .5, t + (n - .5) * 1.6)); c.lerp(G.wet, smooth(.45, -.1, t) * .8); c.lerp(G.bed, smooth(-.3, -1.6, t));
   return c;
 }
 

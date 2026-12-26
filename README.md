@@ -12,6 +12,10 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **River:** walk west past the marsh, or step up to the balloon on the beach. Up here the rod carries a fly, and the current carries the fly. Fish face upstream and rest behind boulders, so drop the fly above one and let it drift past its nose: the dots show the drift, gold when it will pass a fish. In Angler the line swings while you aim; let go when the rings turn green for a soft landing. A splashy one scares fish that are close. A beaver buys fish and sells flies. When mayflies dance over a pool, everything there is hungry.
 
+**Mountain lake:** the river feeds Bell Lake, with a rowboat waiting at the village dock. Seven more fish, islands, a mist-covered cove and a tarn behind a stone door. In still water the line carries bait again.
+
+**Lowbell Harbor:** the balloon lands here. Tap a villager, or walk up and press the button, to talk. The tavern has a room to walk into, with darts and a stones game; the inn lets you pick when to wake. Maren, in the tavern, starts the story of the keeper's lantern. Clues are kept on the notes page of the journal.
+
 **Boat:** walk to the rowboat by the dock and press the big boat button. Steer like walking, fish over the side, and press the feet button near land to hop out. The pelican sells two faster boats. Going to the shop from sea brings you and the boat home.
 
 **Out there:** a boardwalk with a Ferris wheel, a sandbar, Gull Island, a shipwreck and deep water. A day lasts about nine minutes; tap the sun or moon to skip ahead. Hour and rain change what bites. Circling gulls mean a feeding frenzy. The heart shows the fish the pelican will pay extra for.
@@ -35,6 +39,9 @@ A naturalist's field journal: dark sea-ink controls with thin lines and brass, p
 | Where fish live, plants, props, colors of the bay | `js/data/biomes.js` |
 | Who you play as: the angler's file is `CHARACTER.model` in `js/config.js`; shapes and colors of the otter, duckling and frog are in | `js/data/characters.js` |
 | The river valley: its course, rapids, boulders, plants, and where its fish live | `js/data/river.js` |
+| The lake: its shape, islands, village buildings, fish and place names | `js/data/lake.js` |
+| The villagers: looks and where they stand | `js/data/village.js` |
+| What villagers say, the story, puzzle answers | `js/data/tale.js` |
 | The songs for the shore and the river, and how loud they are | `MUSIC` in `js/config.js` |
 | How hard fly fishing is | `fly` in `js/config.js` |
 | Menu colors and type | the `:root` block at the top of `css/style.css` |

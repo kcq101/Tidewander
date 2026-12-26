@@ -2,7 +2,7 @@
 export const SKYLINE = {
   haze: .74,                    // how far the distance fades on a clear day, 0 to 1
   fog: [55, 330],               // where haze begins and ends on a clear day
-  far: { x: [-236, 164], z: [-236, 116], step: 4, trees: { x: [-176, 128], z: [-192, 96] } }, // land drawn coarsely around the map
+  far: { x: [-236, 164], z: [-236, 136], step: 4, trees: { x: [-192, 128], z: [-192, 128] } }, // land drawn coarsely around the map
   center: [-20, -60], around: 200, rings: [150, 175, 200, 225, 250, 275, 300, 325, 350, 375, 400, 430, 465, 505, 560, 640],
   colors: { forest: 0x5f7f66, meadow: 0x8a9c68, rock: 0x8b8a96, snow: 0xf6f9ff, sand: 0xcdbb98 },
   // [x, z, radius, height, sharpness]

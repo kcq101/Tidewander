@@ -8,15 +8,20 @@ export const RODS = [
   { id: 'bamboo', name: 'Bamboo Rod', price: 15, reel: 1.2, reach: 1, forgive: 1.1, shows: [3, 2, 2], color: 0xd9b451, band: 0x4f9a5b },
   { id: 'seaglass', name: 'Sea Glass Rod', price: 60, reel: 1.15, reach: 3, forgive: 1.3, shows: [2, 4, 3], color: 0x4fc3b4, band: 0xfff3d6 },
   { id: 'starlight', name: 'Starlight Rod', price: 160, reel: 1.4, reach: 3.5, forgive: 1.45, shows: [4, 4, 4], color: 0x5a55b8, band: 0xffd34d },
+  { id: 'keeper', name: 'The Keeper\'s Rod', price: 0, secret: true, reel: 1.55, reach: 5, forgive: 1.8, shows: [4, 4, 4], color: 0x2f4f4a, band: 0xd9a441 },
 ];
 // Baits. likes: which fish come from farther away for it. wait: 1 is a normal wait for a bite, smaller is sooner.
+//        where: sold at that shop only; both shops sell the rest. secret (any gear): never sold, only found.
 //        big: how strongly the largest fish are drawn (0 = no difference).
 export const BAITS = [
   { id: 'worm', name: 'Nightcrawler', price: 0, likes: [], wait: 1, big: 0 },
-  { id: 'shrimp', name: 'Grass Shrimp', price: 10, likes: ['black_sea_bass', 'fluke', 'weakfish'], wait: .85, big: 0 },
-  { id: 'crab', name: 'Green Crab', price: 20, likes: ['puffer', 'tautog', 'toadfish'], wait: .8, big: 0 },
+  { id: 'shrimp', name: 'Grass Shrimp', price: 10, likes: ['black_sea_bass', 'fluke', 'weakfish'], where: 'shore', wait: .85, big: 0 },
+  { id: 'crab', name: 'Green Crab', price: 20, likes: ['puffer', 'tautog', 'toadfish'], where: 'shore', wait: .8, big: 0 },
   { id: 'spoon', name: 'Silver Spoon', price: 35, likes: ['bluefish', 'striped_bass', 'false_albacore'], wait: .75, big: 0 },
-  { id: 'squid', name: 'Fresh Squid', price: 55, likes: ['mahi', 'bluefin', 'weakfish'], wait: .75, big: 0 },
+  { id: 'squid', name: 'Fresh Squid', price: 55, likes: ['mahi', 'bluefin', 'weakfish'], where: 'shore', wait: .75, big: 0 },
+  { id: 'minnow', name: 'Shiner Minnow', price: 15, likes: ['yellow_perch', 'walleye', 'smallmouth'], where: 'river', wait: .8, big: 0 },
+  { id: 'crayfish', name: 'Lake Crayfish', price: 35, likes: ['burbot', 'lake_trout', 'smallmouth'], where: 'river', wait: .75, big: 0 },
+  { id: 'plug', name: 'Carved Plug', price: 60, likes: ['northern_pike', 'lake_trout', 'arctic_char'], where: 'river', wait: .75, big: 0 },
   { id: 'eel', name: 'Moon Eel', price: 90, likes: [], wait: .7, big: 1 },
 ];
 // Flies, for the river. The same fields as baits: a fly that a fish likes is taken more often.
@@ -33,6 +38,8 @@ export const BOBBERS = [
   { id: 'duck', name: 'Mallard Decoy', price: 12 },
   { id: 'ladybug', name: 'Ladybug', price: 18 },
   { id: 'whale', name: 'Carved Whale', price: 25 },
+  { id: 'bell', name: 'Bell-Metal Bobber', price: 0, secret: true },
+  { id: 'owl', name: 'Ilse\'s Owl', price: 0, secret: true },
 ];
 // Boats. prop: the model in js/props.js. finder: how far away it notices a feeding frenzy.
 export const BOATS = [
@@ -42,5 +49,5 @@ export const BOATS = [
 ];
 export const GEAR = { rod: RODS, bait: BAITS, fly: FLIES, bobber: BOBBERS, boat: BOATS };
 // What each shop sells.
-export const STOCK = { shore: ['rod', 'bait', 'bobber', 'boat'], river: ['rod', 'fly'] };
+export const STOCK = { shore: ['rod', 'bait', 'bobber', 'boat'], river: ['rod', 'fly', 'bait', 'bobber', 'boat'] };
 export const gear = (kind, id) => GEAR[kind].find(g => g.id === id) || GEAR[kind][0];

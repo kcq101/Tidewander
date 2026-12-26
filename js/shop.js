@@ -48,10 +48,12 @@ export class Shop {
   show(save) {
     this.save = save; this.open = true; for (const k in GEAR) this.pick[k] = save.using[k]; this.tabs = ['sell', ...STOCK[this.keeper.where]]; this.root.dataset.where = this.keeper.where; this.seen = save.coins; this.tab = 'sell'; this.draw(); this.root.classList.add('show'); this.audio.mallet(5, .15); this.audio.mallet(9, .15, .1); this.keeper.cheer();
   }
+  // What this shop puts on the counter, and anything of the kind you already have.
+  goods(kind) { return GEAR[kind].filter(g => this.save.owned[kind].includes(g.id) || !g.secret && (!g.where || g.where === this.keeper.where)); }
   hide() { if (!this.open) return; this.open = false; clearInterval(this.count); this.root.classList.remove('show'); this.onClose(); }
   icon(tab) { return tab === 'sell' ? ART.basket : `<img src="${this.pics.gear(tab, this.save.using[tab])}" alt="">`; }
   draw() {
-    const s = this.save; $('#tabs').innerHTML = this.tabs.map(t => `<button data-tab="${t}" class="${t === this.tab ? 'on' : ''}" aria-label="${{ sell: 'Sell fish', rod: 'Rods', bait: 'Bait', fly: 'Flies', bobber: 'Bobbers', boat: 'Boats' }[t] || t}">${this.icon(t)}${t !== 'sell' && GEAR[t].some(g => !s.owned[t].includes(g.id) && g.price <= s.coins) ? '<em></em>' : ''}</button>`).join('');
+    const s = this.save; $('#tabs').innerHTML = this.tabs.map(t => `<button data-tab="${t}" class="${t === this.tab ? 'on' : ''}" aria-label="${{ sell: 'Sell fish', rod: 'Rods', bait: 'Bait', fly: 'Flies', bobber: 'Bobbers', boat: 'Boats' }[t] || t}">${this.icon(t)}${t !== 'sell' && this.goods(t).some(g => !s.owned[t].includes(g.id) && g.price <= s.coins) ? '<em></em>' : ''}</button>`).join('');
     $('#shopBody').innerHTML = this.tab === 'sell' ? this.sellTab() : this.gearTab(this.tab); this.money(s.coins);
   }
   sellTab() {
@@ -67,7 +69,7 @@ export class Shop {
       : kind === 'bait' || kind === 'fly' ? `<div class="likes">${g.big ? '<svg viewBox="0 5 100 50" class="huge"><path d="' + outline('striped_bass') + '"/></svg><span>Calls big fish</span>' : g.likes.length ? g.likes.map(id => `<svg viewBox="0 5 100 50" style="--c:${FISH[id].paint.side}"><path d="${outline(id)}"/></svg>`).join('') + '<span>Calls these fish</span>' : '<span>For any fish</span>'}</div>` : '<div class="likes"><span>Just for fun</span></div>';
     const act = on ? `<button class="big done" disabled>${ART.check}<b>Using it</b></button>` : own ? `<button class="big go" data-use="${g.id}">${ART.check}<b>Use it</b></button>` : `<button class="big ${can ? 'go' : 'wait'}" data-buy="${g.id}" aria-label="Buy ${g.name} for ${g.price} coins"><s style="width:${Math.min(100, s.coins / g.price * 100)}%"></s><b>${can ? 'Buy' : `${s.coins} /`}</b><span class="price">${ART.coin}${g.price}</span></button>`;
     return `<div class="look"><img src="${this.pics.gear(kind, g.id)}" alt=""><div><header><h2>${g.name}</h2></header>${says}</div></div>
-      <div class="row">${GEAR[kind].map(q => { const o = s.owned[kind].includes(q.id); return `<button data-pick="${q.id}" class="${q.id === g.id ? 'on' : ''} ${o ? 'own' : ''}" aria-label="${q.name}"><img src="${this.pics.gear(kind, q.id)}" alt="">${s.using[kind] === q.id ? `<em>${ART.check}</em>` : ''}${o ? '' : `<span class="price">${ART.coin}${q.price}</span>`}</button>`; }).join('')}</div>${act}`;
+      <div class="row">${this.goods(kind).map(q => { const o = s.owned[kind].includes(q.id); return `<button data-pick="${q.id}" class="${q.id === g.id ? 'on' : ''} ${o ? 'own' : ''}" aria-label="${q.name}"><img src="${this.pics.gear(kind, q.id)}" alt="">${s.using[kind] === q.id ? `<em>${ART.check}</em>` : ''}${o ? '' : `<span class="price">${ART.coin}${q.price}</span>`}</button>`; }).join('')}</div>${act}`;
   }
   // Coins tick up one by one, so even a big sale can be watched.
   money(to) { const e = $('#shopCoins'), from = this.seen; this.seen = to; clearInterval(this.count); const set = n => { e.innerHTML = ART.coin + `<b>${n}</b>`; }; if (to <= from) return set(to); let i = 0; const n = Math.min(14, to - from); set(from); this.count = setInterval(() => { i++; set(Math.round(from + (to - from) * i / n)); this.audio.coin(i); if (i >= n) clearInterval(this.count); }, 65); }

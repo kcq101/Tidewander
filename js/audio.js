@@ -57,6 +57,8 @@ export class Audio {
   perfect() { [9, 11, 14].forEach((n, i) => this.mallet(n, .17, i * .06, .7)); }
   motor(k, pitch) { if (!this.c || (k === 0 && !this.k)) return; this.k = k; const t = this.c.currentTime; this.engine.gain.setTargetAtTime(k ? .05 + k * .05 : 0, t, .15); this.hum.setTargetAtTime((34 + k * 42) * pitch, t, .2); }
   cricket() { const f = 3900 + Math.random() * 500; for (let i = 0; i < 4; i++) this.tone(f, { at: i * .055, dur: .04, vol: .012, attack: .01 }); }
+  // A few soft syllables, pitched to whoever is speaking.
+  voice(w) { if (!w.id) return this.page(); const base = 150 + (w.id.charCodeAt(0) * 37 + w.id.length * 53) % 150; for (let i = 0; i < 4; i++) this.tone(base * rand(.9, 1.15), { type: 'triangle', at: i * .1, dur: .09, to: base * rand(.85, 1.1), vol: .075, attack: .015 }); }
   tap() { this.mallet(7, .1); }
   coin(i) { this.tone(1180 + i * 45, { type: 'triangle', dur: .12, vol: .1 }); this.tone(1770 + i * 60, { dur: .2, vol: .07, at: .03 }); }
   page() { this.hush({ f: 2600, to: 1300, dur: .2, vol: .16, q: .5 }); this.mallet(4, .07); }

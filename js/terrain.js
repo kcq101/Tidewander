@@ -3,6 +3,8 @@ import { SHORE } from './data/biomes.js';
 import { RIVER } from './data/river.js';
 import { MOVE } from './config.js';
 import { valley, lay, inland, levelAt, near, reach, rocks } from './river.js';
+import { LAKE } from './data/lake.js';
+import * as lake from './lake.js';
 import { clamp, lerp, smooth, noise } from './util.js';
 
 const { bounds } = SHORE, platforms = [...SHORE.platforms, ...RIVER.platforms];
@@ -12,7 +14,7 @@ const islands = [[-31.5, 6.6, 1.7], [-24.5, 12, 1.5], [-34, 11.5, 1.4]];
 
 const isleAt = (x, z) => { let h = -9; for (const [ix, iz, rx, rz, top] of SHORE.isles) h = Math.max(h, top - (top + 2.2) * (((x - ix) / rx) ** 2 + ((z - iz) / rz) ** 2)); return h; };
 export function sample(x, z) {
-  if (inland(x, z) > .5) { const { r, t, q } = lay(x, z), h = height(x, z); return { h, valley: true, t, q, v: r.v + r.slope * 3, alt: h - r.E, d: 99, marsh: 0, patch: noise(x * .22 + 40, z * .22 + 9) }; }
+  if (inland(x, z) > .5) { const { r, t, q, lake: L } = lay(x, z), h = height(x, z), I = L && t < 0 && h > lake.LEVEL + .05; return { h, valley: true, lake: L, t: I ? .6 + (h - lake.LEVEL) * 4 : t, q: I ? -3 : q, v: L ? 0 : r.v + r.slope * 3, worn: lake.worn(x, z), kept: lake.flat(x, z), alt: h - (L ? lake.LEVEL : r.E), d: 99, marsh: 0, patch: noise(x * .22 + 40, z * .22 + 9) }; }
   const d = z - shoreZ(x), marsh = smooth(-12.5, -19, x);
   const I = isleAt(x, z); if (I > .02) return { h: height(x, z), d: 8 + I * 6.5, marsh: 0, patch: noise(x * .22 + 40, z * .22 + 9) };
   return { h: height(x, z), d, marsh, patch: noise(x * .22 + 40, z * .22 + 9) };
@@ -47,16 +49,19 @@ export function platformAt(x, z, pad = 0) {
 }
 // While someone is aboard, the boat is the ground under their feet.
 export const ride = { on: false, x: 0, z: 0, y: .3 };
-export const surface = (x, z) => { if (ride.on && Math.abs(x - ride.x) < .6 && Math.abs(z - ride.z) < .6) return ride.y; const p = platformAt(x, z); return p ? p.y : height(x, z); };
-const clearOf = (x, z, r) => x < reach ? rocks.every(o => (x - o.x) ** 2 + (z - o.z) ** 2 > (o.r + r) ** 2) : SHORE.wrecks.every(w => (x - w[0]) ** 2 + (z - w[1]) ** 2 > (w[2] + r) ** 2);
-export const canFloat = (x, z) => x > SHORE.sea.x[0] && x < SHORE.sea.x[1] && z > SHORE.sea.z[0] && z < SHORE.sea.z[1] && height(x, z) < -.42 && !platformAt(x, z, .95) && !(x > 24 && x < 32 && z > -28 && z < 2) && clearOf(x, z, 1);
-export const castable = (x, z) => depth(x, z) > .4 && (x > reach || near(x, z).slope < .3) && clearOf(x, z, .1) && !platformAt(x, z, .45) && !(x > 25.2 && x < 30.8 && z > -26.5 && z < 0);
+// Indoors, a room stands in for the whole world: { surface, canStand }. Set by js/tavern.js.
+export const room = { now: null };
+export const surface = (x, z) => { if (room.now) return room.now.surface(x, z); if (ride.on && Math.abs(x - ride.x) < .6 && Math.abs(z - ride.z) < .6) return ride.y; const p = platformAt(x, z); return p ? p.y : height(x, z); };
+const clearOf = (x, z, r) => x < reach ? lake.clearOf(x, z, r) && rocks.every(o => (x - o.x) ** 2 + (z - o.z) ** 2 > (o.r + r) ** 2) : SHORE.wrecks.every(w => (x - w[0]) ** 2 + (z - w[1]) ** 2 > (w[2] + r) ** 2);
+export const canFloat = (x, z) => x < reach ? depth(x, z) > .42 && lake.sails(x, z) && !platformAt(x, z, .95) : x > SHORE.sea.x[0] && x < SHORE.sea.x[1] && z > SHORE.sea.z[0] && z < SHORE.sea.z[1] && height(x, z) < -.42 && !platformAt(x, z, .95) && !(x > 24 && x < 32 && z > -28 && z < 2) && clearOf(x, z, 1);
+export const castable = (x, z) => depth(x, z) > .4 && (x > reach || z > 30 || near(x, z).slope < .3) && clearOf(x, z, .1) && !platformAt(x, z, .45) && !(x > 25.2 && x < 30.8 && z > -26.5 && z < 0);
 
 export const obstacles = []; // {x, z, r}
 export function canStand(x, z, fromY, step = MOVE.maxStep) {
-  if (x < bounds.x[0] || x > bounds.x[1] || z < bounds.z[0] || z > bounds.z[1]) return false;
+  if (room.now) return room.now.canStand(x, z);
+  const B = LAKE.bounds; if ((x < bounds.x[0] || x > bounds.x[1] || z < bounds.z[0] || z > bounds.z[1]) && (x < B.x[0] || x > B.x[1] || z < B.z[0] || z > B.z[1])) return false;
   const y = surface(x, z);
-  if (x < reach && (inland(x, z) > .35 && (lay(x, z).q > 1.6 || z < -106.5) || near(x, z).slope > .5 && y < level(x, z))) return false; // valley walls and falls
+  if (x < -118 && lake.walled(x, z) || x < reach && (inland(x, z) > .35 && (lay(x, z).q > 1.6 || z < -106.5) || z < 30 && near(x, z).slope > .5 && y < level(x, z))) return false; // valley walls and falls
   if (y - level(x, z) < MOVE.wade || Math.abs(y - fromY) > step) return false;
   for (const o of obstacles) if ((x - o.x) ** 2 + (z - o.z) ** 2 < (o.r + .35) ** 2) return false;
   return true;
@@ -83,12 +88,13 @@ export function findCast(px, pz, x, z, range, near = 4.5) {
 }
 // A walkable way from one place to another, around water and over bridges: a list of points, or null.
 export function route(from, to) {
-  const easy = to.x < reach ? .46 : MOVE.maxStep, [x0, x1] = bounds.x, [z0, z1] = bounds.z, W = x1 - x0 + 1, D = z1 - z0 + 1, cell = new Map(), key = (i, j) => j * W + i;
+  const easy = to.x < reach ? .46 : MOVE.maxStep, B = LAKE.bounds, f = Math.floor, c = Math.ceil, far = 40; /* only look a little way around the two ends */
+  const x0 = Math.max(B.x[0], f(Math.min(from.x, to.x)) - far), x1 = Math.min(bounds.x[1], c(Math.max(from.x, to.x)) + far), z0 = Math.max(bounds.z[0], f(Math.min(from.z, to.z)) - far), z1 = Math.min(B.z[1], c(Math.max(from.z, to.z)) + far), W = x1 - x0 + 1, D = z1 - z0 + 1, cell = new Map(), key = (i, j) => j * W + i;
   const high = k => { if (!cell.has(k)) { const x = x0 + k % W, z = z0 + Math.floor(k / W), y = surface(x, z); cell.set(k, canStand(x, z, y) ? y : null); } return cell.get(k); };
   const clear = (a, b) => { const l = Math.hypot(b.x - a.x, b.z - a.z) || 1, n = Math.ceil(l / .25), sx = (b.z - a.z) / l * .35, sz = -(b.x - a.x) / l * .35; let y = surface(a.x, a.z); for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (!canStand(x, z, y, easy) || !canStand(x + sx, z + sz, y, easy) || !canStand(x - sx, z - sz, y, easy)) return false; y = surface(x, z); } return true; }; // with room to spare on both sides
   if (clear(from, to)) return [to];
-  const near = p => { let b = null, bd = 3; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const I = Math.round(p.x - x0) + i, J = Math.round(p.z - z0) + j; if (I < 0 || J < 0 || I >= W || J >= D) continue; const k = key(I, J), d = Math.hypot(x0 + I - p.x, z0 + J - p.z); if (d < bd && high(k) !== null) { bd = d; b = k; } } return b; };
-  const s = near(from), e = near(to); if (s === null || e === null) return null;
+  const close = p => { let b = null, bd = 3; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const I = Math.round(p.x - x0) + i, J = Math.round(p.z - z0) + j; if (I < 0 || J < 0 || I >= W || J >= D) continue; const k = key(I, J), d = Math.hypot(x0 + I - p.x, z0 + J - p.z); if (d < bd && high(k) !== null) { bd = d; b = k; } } return b; };
+  const s = close(from), e = close(to); if (s === null || e === null) return null;
   const cost = new Map([[s, 0]]), prev = new Map(), open = [[0, s]], ex = e % W, ez = Math.floor(e / W);
   while (open.length) {
     let b = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[b][0]) b = i; const [, k] = open.splice(b, 1)[0];
