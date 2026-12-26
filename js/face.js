@@ -34,7 +34,7 @@ export class Face {
         vec4 mouth(vec2 p, float px){
           float smile = uMouth.x, w = uMouth.y, open = uMouth.z, rnd = uMouth.w, t = p.x / w, e = sqrt(max(0., 1. - t * t));
           float mid = smile * (.36 * min(t * t, 1.4) - .17) * (.4 + w * .8), top = mid + open * mix(.1, .5, rnd) * e, low = mid - open * mix(.9, .5, rnd) * e;
-          vec4 c = vec4(uSkin, 1. - smoothstep(.72, 1., length(p / vec2(1., .72)))); float slope = 1. / sqrt(1. + pow(2. * smile * .36 * (.4 + w * .8) * t / w, 2.));
+          vec4 c = vec4(uSkin, 1. - smoothstep(.6, 1., length((p + vec2(0., .1)) / vec2(1., .56)))); float slope = 1. / sqrt(1. + pow(2. * smile * .36 * (.4 + w * .8) * t / w, 2.));
           float in_ = smoothstep(px, -px, max(p.y - top, low - p.y) * slope) * step(abs(t), 1.) * smoothstep(.02, .08, open);
           vec3 deep = mix(vec3(.16, .035, .04), vec3(.62, .17, .15), smoothstep(.1, -.12, (p.y - low) / max(open, .1) - .28 + t * t * .3)); // the tongue, then the dark
           deep = mix(deep, vec3(1.12, 1.05, .96), smoothstep(px, -px, top - .17 * min(1., open * 2.2) * (1. - t * t * .35) - p.y) * (1. - smoothstep(.1, .4, rnd)) * smoothstep(.12, .22, open)); // upper teeth
