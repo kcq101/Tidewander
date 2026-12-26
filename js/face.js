@@ -8,7 +8,7 @@ import { damp, lerp, smooth, rand, clamp } from './util.js';
 // side: one corner lifted on its own, for a half smile. lid: eyes closing. merry: cheeks pushing the eyes into smiling arcs.
 const mood = (smile, wide, open = 0, round = 0, lid = 0, merry = 0, side = 0) => ({ smile, wide, open, round, lid, merry, side });
 export const MOODS = {
-  calm: mood(.16, .46, 0, 0, 0, 0, .6), glad: mood(.85, .62, .3, 0, 0, .25), keen: mood(.28, .42), brave: mood(.02, .52, .2, 0, 0, .18), content: mood(.6, .5, 0, 0, .22, .1),
+  calm: mood(.12, .46, 0, 0, 0, 0, .45), glad: mood(.85, .62, .3, 0, 0, .25), keen: mood(.28, .42), brave: mood(.02, .52, .2, 0, 0, .18), content: mood(.6, .5, 0, 0, .22, .1),
   yawn: mood(0, .3, .62, .85, .8), oh: mood(0, .24, .42, 1), oops: mood(-.1, .27, .5, 1), sheepish: mood(-.42, .4),
 };
 // The catch, from a quiet smile (0) to pure delight (1). t: seconds of holding it up; at the very top the eyes laugh shut now and then.
@@ -32,8 +32,8 @@ export class Face {
       s.fragmentShader = `uniform vec4 uMouth; uniform float uSide; uniform vec2 uEyes; uniform vec3 uSkin; varying vec3 vAt;
         vec4 over(vec4 a, vec3 c, float k){ float o = k + a.a * (1. - k); return vec4(o > 0. ? (c * k + a.rgb * a.a * (1. - k)) / o : c, o); }
         vec4 mouth(vec2 p, float px){
-          float smile = uMouth.x, w = uMouth.y, open = uMouth.z, rnd = uMouth.w, t = (p.x - uSide * .28) / w, q = max(0., t + .45) / 1.45, e = sqrt(max(0., 1. - t * t));
-          float mid = smile * (.36 * min(t * t, 1.4) - .17) * (.4 + w * .8) + uSide * (.36 * q * q - .07), top = mid + open * mix(.1, .5, rnd) * e, low = mid - open * mix(.9, .5, rnd) * e;
+          float smile = uMouth.x, w = uMouth.y, open = uMouth.z, rnd = uMouth.w, t = (p.x - uSide * .37) / w, q = max(0., t + .45) / 1.45, e = sqrt(max(0., 1. - t * t));
+          float mid = smile * (.36 * min(t * t, 1.4) - .17) * (.4 + w * .8) + uSide * (.36 * q * q - .25), top = mid + open * mix(.1, .5, rnd) * e, low = mid - open * mix(.9, .5, rnd) * e;
           vec4 c = vec4(uSkin, 1. - smoothstep(.6, 1., length((p + vec2(0., .1)) / vec2(1., .56)))); float slope = 1. / sqrt(1. + pow(2. * smile * .36 * (.4 + w * .8) * t / w + uSide * .5 * q / w, 2.));
           float in_ = smoothstep(px, -px, max(p.y - top, low - p.y) * slope) * step(abs(t), 1.) * smoothstep(.02, .08, open);
           vec3 deep = mix(vec3(.16, .035, .04), vec3(.62, .17, .15), smoothstep(.1, -.12, (p.y - low) / max(open, .1) - .28 + t * t * .3)); // the tongue, then the dark
