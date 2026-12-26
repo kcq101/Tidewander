@@ -6,38 +6,42 @@ import { inland, rocks } from './river.js';
 import { riverWater, valleyColor } from './riverwater.js';
 import { sample, height, surface, exposure, platformAt, obstacles } from './terrain.js';
 import { PROPS, geometry, material, deck } from './props.js';
-import { U, smooth, noise, seeded, hash, noiseTexture, paintTexture, lerp } from './util.js';
+import { Horizon, chunkSeed } from './horizon.js';
+import { SKYLINE } from './data/horizon.js';
+import { U, smooth, noise, seeded, noiseTexture, paintTexture, lerp, merge } from './util.js';
 
 const SIZE = 16, STEP = 20, MAP = { x: -88, z: -144, w: 192, d: 192 };
 const G = Object.fromEntries(Object.entries(SHORE.ground).map(([k, v]) => [k, new THREE.Color(v)]));
 
 export class World {
   constructor(scene) {
-    this.scene = scene; this.chunks = new Map(); this.grass = 1; this.floats = [];
+    this.scene = scene; this.chunks = new Map(); this.grass = 1; this.floats = []; this.at = new THREE.Vector3();
     U.noise.value = noiseTexture();
     this.ground = this.groundMaterial();
     const L = SHORE.light;
-    scene.background = new THREE.Color(L.haze); scene.fog = new THREE.Fog(L.haze, 34, 66);
+    scene.background = new THREE.Color(L.haze); scene.fog = new THREE.Fog(L.haze, ...SKYLINE.fog);
     scene.add(this.hemi = new THREE.HemisphereLight(L.sky, L.bounce, L.fill));
     const sun = this.sun = new THREE.DirectionalLight(L.sun, L.sunPower); sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 17, bottom: -15, near: 1, far: 60 });
+    sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 18, bottom: -17, near: 1, far: 64 });
     sun.shadow.bias = -.0012; sun.shadow.normalBias = .04; sun.shadow.radius = 2.5; sun.shadow.intensity = .72; scene.add(sun, sun.target);
-    this.place(); this.water = this.makeWater(); scene.add(this.water, ...riverWater(this.water.material.uniforms));
+    this.place(); this.water = this.makeWater(); scene.add(this.water, this.openSea(), ...riverWater(this.water.material.uniforms)); this.horizon = new Horizon(scene, this);
   }
-  groundMaterial() {
-    const map = paintTexture([256, 256], (c, w, h) => { // brush dabs
+  // sink: the box, if any, inside which this ground drops out of sight because finer ground covers it
+  groundMaterial(sink) {
+    const map = this.dabs ??= paintTexture([256, 256], (c, w, h) => { // brush dabs
       c.fillStyle = '#efefef'; c.fillRect(0, 0, w, h); const r = seeded(3);
       for (let i = 0; i < 900; i++) { const v = 214 + r() * 41 | 0, x = r() * w, y = r() * h, a = -.5 + r() * .7, l = 8 + r() * 24; c.fillStyle = `rgba(${v},${v - 3},${v - 9},.38)`; for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { c.beginPath(); c.ellipse(x + ox, y + oy, l, 2 + l * .13, a, 0, 7); c.fill(); } }
     });
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, map });
     m.onBeforeCompile = s => {
       s.uniforms.uTime = U.time; s.uniforms.uNoise = U.noise;
-      s.vertexShader = 'varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = position.xz;');
+      s.vertexShader = 'varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = position.xz;' + (sink ? ' if (vW.x > uNear.x + 3. && vW.x < uNear.y - 3. && vW.y > uNear.z + 3. && vW.y < uNear.w - 3.) transformed.y -= 40.;' : ''));
+      if (sink) { s.uniforms.uNear = sink; s.vertexShader = 'uniform vec4 uNear;\n' + s.vertexShader; }
       s.fragmentShader = 'uniform float uTime; uniform sampler2D uNoise; varying vec2 vW;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         float cloud = smoothstep(.5, .66, texture2D(uNoise, vW * .011 + uTime * vec2(.0045, .0016)).r);
         diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .79, .92), cloud);`);
     };
-    return m;
+    m.customProgramCacheKey = () => 'ground' + !!sink; return m;
   }
   color(s, x, z, out) {
     if (s.valley) return valleyColor(s, x, z, out);
@@ -48,6 +52,13 @@ export class World {
     if (inland > 0) { const m = G.marsh.clone().lerp(G.marshGold, smooth(.3, .7, n)); c.lerp(m, inland); c.lerp(G.mud, inland * smooth(.24, .02, h)); }
     c.lerp(G.wet, smooth(.3, .04, h) * (1 - inland) * .85); c.lerp(G.seabed, smooth(-.05, -.6, h));
     return c;
+  }
+  // Which planting rules apply in a chunk, and whether one of them lets something grow at a spot.
+  rules(cx, cz) { const x0 = cx * SIZE, wild = inland(x0 + SIZE / 2, cz * SIZE + SIZE / 2), mixed = x0 < -36 && x0 > -80; return [[SHORE.scatter, false], [RIVER.scatter, true]].filter(([, valley]) => mixed || valley === wild > .5).flatMap(([rules, valley]) => rules.map(r => [r, valley])); }
+  grows(rule, valley, s, x, z) {
+    if (!!s.valley !== valley) return false; for (const f in rule.where) { const q = rule.where[f]; if (s[f] < q[0] || s[f] > q[1]) return false; }
+    if (rule.solid && valley && RIVER.open.some(([ox, oz, or]) => Math.hypot(x - ox, z - oz) < or)) return false;
+    return !platformAt(x, z, .25) && !obstacles.some(o => o.fixed && Math.hypot(x - o.x, z - o.z) < o.r + .2);
   }
   build(cx, cz) {
     const grp = new THREE.Group(), x0 = cx * SIZE, z0 = cz * SIZE, n = STEP + 1, k = SIZE / STEP;
@@ -65,14 +76,11 @@ export class World {
     for (const [a, b, m] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(a, new THREE.BufferAttribute(b, m));
     const land = new THREE.Mesh(g, this.ground); land.receiveShadow = true; grp.add(land);
     // plants and small things, by rule
-    const r = seeded(Math.floor(hash(cx, cz) * 1e9)), lists = {}; grp.solids = [];
+    const r = chunkSeed(cx, cz), lists = {}; grp.solids = [];
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3();
-    const wild = inland(x0 + SIZE / 2, z0 + SIZE / 2), mixed = x0 < -36 && x0 > -80;
-    for (const [rules, valley] of [[SHORE.scatter, false], [RIVER.scatter, true]]) if (mixed || valley === wild > .5) for (const rule of rules) for (let i = Math.floor(rule.per * SIZE * SIZE + r()); i--;) {
+    for (const [rule, valley] of this.rules(cx, cz)) for (let i = Math.floor(rule.per * SIZE * SIZE + r()); i--;) {
       const x = x0 + r() * SIZE, z = z0 + r() * SIZE, a = r(), b = r(), s = sample(x, z);
-      if (!!s.valley !== valley || Object.entries(rule.where).some(([f, q]) => s[f] < q[0] || s[f] > q[1])) continue;
-      if (rule.solid && valley && RIVER.open.some(([ox, oz, or]) => Math.hypot(x - ox, z - oz) < or)) continue;
-      if (platformAt(x, z, .25) || obstacles.some(o => o.fixed && Math.hypot(x - o.x, z - o.z) < o.r + .2)) continue;
+      if (!this.grows(rule, valley, s, x, z)) continue;
       const sc = lerp(...rule.scale, b);
       M.compose(P.set(x, s.h, z), Q.setFromAxisAngle(UP, a * 6.283), S.setScalar(sc)); (lists[rule.prop] ??= []).push(M.clone());
       if (rule.solid && z < SHORE.bounds.z[1] + 1) { const o = { x, z, r: rule.solid * sc * .7 }; obstacles.push(o); grp.solids.push(o); }
@@ -88,21 +96,24 @@ export class World {
   // One chunk a frame, nearest first, so walking never hitches.
   stream(p, all = false) {
     const pcx = Math.floor(p.x / SIZE), pcz = Math.floor(p.z / SIZE), want = [];
-    for (let i = -2; i <= 2; i++) for (let j = -3; j <= 2; j++) { const cx = pcx + i, cz = pcz + j; if (!this.chunks.has(cx + ',' + cz)) want.push([Math.hypot((cx + .5) * SIZE - p.x, (cz + .5) * SIZE - p.z + 5), cx, cz]); }
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const cx = pcx + i, cz = pcz + j; if (!this.chunks.has(cx + ',' + cz)) want.push([Math.hypot((cx + .5) * SIZE - p.x, (cz + .5) * SIZE - p.z), cx, cz]); }
     want.sort((a, b) => a[0] - b[0]);
     for (const [, cx, cz] of all ? want : want.slice(0, 1)) { const g = this.build(cx, cz); this.chunks.set(cx + ',' + cz, g); this.scene.add(g); }
     for (const [key, g] of this.chunks) {
       const [cx, cz] = key.split(',').map(Number);
-      if (Math.abs(cx - pcx) > 3 || cz - pcz > 3 || pcz - cz > 4) { this.scene.remove(g); g.children[0].geometry.dispose(); g.children.slice(1).forEach(m => m.dispose()); for (const o of g.solids) obstacles.splice(obstacles.indexOf(o), 1); this.chunks.delete(key); }
+      if (Math.abs(cx - pcx) > 2 || Math.abs(cz - pcz) > 2) { this.scene.remove(g); g.children[0].geometry.dispose(); g.children.slice(1).forEach(m => m.dispose()); for (const o of g.solids) obstacles.splice(obstacles.indexOf(o), 1); this.chunks.delete(key); }
     }
   }
+  // Things that never move are joined by neighborhood, so a whole boardwalk costs a draw or two.
   place() {
+    const still = {}, keep = (g, x, y, z, turn) => { g = g.clone(); g.rotateY(turn); g.translate(x, y, z); g.computeBoundingBox(); const b = g.boundingBox, k = Math.round((b.min.x + b.max.x) / 72) + ',' + Math.round((b.min.z + b.max.z) / 72); (still[k] ??= []).push(g); };
     const add = (g, name) => { const m = new THREE.Mesh(g, material(name)); m.castShadow = m.receiveShadow = true; this.scene.add(m); return m; };
-    for (const p of [...SHORE.platforms, ...RIVER.platforms]) if (p.wood) add(deck(p), 'deck');
+    for (const p of [...SHORE.platforms, ...RIVER.platforms]) if (p.wood) keep(deck(p), 0, 0, 0, 0);
     for (const p of [...SHORE.props, ...RIVER.props]) {
-      const [x, z] = p.at, m = add(geometry(p.prop), p.prop); m.position.set(x, p.y ?? surface(x, z), z); m.rotation.y = p.turn || 0;
+      const [x, z] = p.at; keep(geometry(p.prop), x, p.y ?? surface(x, z), z, p.turn || 0);
       if (p.block) obstacles.push({ x, z, r: p.block, fixed: true });
     }
+    for (const L of Object.values(still)) add(merge(L), 'deck');
     for (const p of SHORE.floats) { const m = add(geometry(p.prop), p.prop); m.position.set(p.at[0], 0, p.at[1]); m.rotation.y = p.turn; this.floats.push(m); }
     { const L = rocks.map((o, i) => new THREE.Matrix4().compose(new THREE.Vector3(o.x, o.lvl - .1, o.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 2.4), new THREE.Vector3(o.r * 1.12, o.r * (1 + (i % 3) * .18), o.r * 1.12))), m = new THREE.InstancedMesh(geometry('boulder'), material('boulder'), L.length); L.forEach((k, i) => m.setMatrixAt(i, k)); m.castShadow = m.receiveShadow = true; this.scene.add(m); }
     // the jetty: a flat path of stone with boulders tumbling off both sides
@@ -120,12 +131,12 @@ export class World {
     const W = SHORE.water, col = c => ({ value: new THREE.Color(c) });
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { uTime: U.time, uNoise: U.noise, uMap: { value: t }, cA: col(W.shallow), cB: col(W.mid), cC: col(W.deep), cF: col(W.foam), cM: col(W.marsh), cH: col(SHORE.light.haze), uTint: { value: new THREE.Vector3(1, 1, 1) }, uNight: { value: 0 }, uFog: { value: new THREE.Vector2(34, 66) } },
+      uniforms: { uTime: U.time, uNoise: U.noise, uMap: { value: t }, cA: col(W.shallow), cB: col(W.mid), cC: col(W.deep), cF: col(W.foam), cM: col(W.marsh), cH: col(SHORE.light.haze), uTint: { value: new THREE.Vector3(1, 1, 1) }, uNight: { value: 0 }, uFog: { value: new THREE.Vector2(...SKYLINE.fog) }, uFar: { value: .9 }, cS: col(0x9fc2dc) },
       vertexShader: `uniform float uTime; uniform sampler2D uMap; varying vec3 vP; varying vec2 vU; varying float vD;
         void main(){ vec3 p = position; vU = (p.xz - vec2(${MAP.x}., ${MAP.z}.)) / vec2(${MAP.w}., ${MAP.d}.);
-          float e = texture2D(uMap, vU).g; p.y = e * (.045 + .075 * sin(uTime * .75 + p.x * .13) + .05 * sin(uTime * 1.1 + p.z * .5 + p.x * .2));
+          vec2 k = min(vU, 1. - vU); float e = texture2D(uMap, vU).g * smoothstep(.004, .04, min(k.x, k.y)); /* flat at the edge, to meet the open sea */ p.y = e * (.045 + .075 * sin(uTime * .75 + p.x * .13) + .05 * sin(uTime * 1.1 + p.z * .5 + p.x * .2));
           vP = p; vec4 m = modelViewMatrix * vec4(p, 1.); vD = -m.z; gl_Position = projectionMatrix * m; }`,
-      fragmentShader: `uniform float uTime; uniform sampler2D uNoise, uMap; uniform vec3 cA, cB, cC, cF, cM, cH, uTint; uniform float uNight; uniform vec2 uFog; varying vec3 vP; varying vec2 vU; varying float vD;
+      fragmentShader: `uniform float uTime; uniform sampler2D uNoise, uMap; uniform vec3 cA, cB, cC, cF, cM, cH, uTint; uniform float uNight, uFar; uniform vec3 cS; uniform vec2 uFog; varying vec3 vP; varying vec2 vU; varying float vD;
         void main(){ vec2 m = texture2D(uMap, vU).rg; float e = m.g, depth = vP.y - m.r; vec2 p = vP.xz;
           vec4 a = texture2D(uNoise, p * vec2(.045, .075) + uTime * vec2(.006, .011)), b = texture2D(uNoise, p * vec2(.09, .16) + vec2(-uTime * .012, uTime * .016) + a.rg * .12);
           vec4 broad = texture2D(uNoise, p * .013);
@@ -146,12 +157,13 @@ export class World {
           float foam = max(max(roll, lace) * e, edge * mix(.35, 1., e));
           c = mix(c, cF, foam * .92);
           float al = max(smoothstep(0., .1, depth) * mix(.55, .95, smoothstep(.1, 1.7, depth)), foam * smoothstep(-.02, .03, depth));
+          float graze = 1. - normalize(cameraPosition - vP).y; graze *= graze; graze *= graze * graze; c = mix(c, mix(cS, vec3(1.), dab * .4), graze * .5 * smoothstep(.2, 1.5, depth) * (1. - foam)); // seen low, the sea takes the color of the sky
           c *= uTint;
           if (uNight > .01) { // starlight on the water
             vec2 g = p * 1.15 + a.rg * .5, i = floor(g), f = fract(g) - .5; float h = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5);
             float tw = step(.86, h) * smoothstep(.16, .02, length(f + (vec2(fract(h * 71.), fract(h * 37.)) - .5) * .6)) * (.5 + .5 * sin(uTime * (1.5 + h * 3.) + h * 90.));
-            c += vec3(.75, .85, 1.) * tw * uNight * smoothstep(.3, 1., depth) * .8; c += vec3(.02, .16, .18) * max(foam, dab * .6) * uNight; }
-          c = mix(toneMapping(c), cH, smoothstep(uFog.x, uFog.y, vD));
+            c += vec3(.75, .85, 1.) * tw * uNight * smoothstep(.3, 1., depth) * .8 * smoothstep(90., 30., vD); c += vec3(.02, .16, .18) * max(foam, dab * .6) * uNight; }
+          c = mix(toneMapping(c), cH, smoothstep(uFog.x, uFog.y, vD) * uFar);
           gl_FragColor = vec4(c, al);
           #include <colorspace_fragment>
         }`,
@@ -159,9 +171,18 @@ export class World {
     const g = new THREE.PlaneGeometry(MAP.w, MAP.d, 110, 110).rotateX(-Math.PI / 2).translate(MAP.x + MAP.w / 2, 0, MAP.z + MAP.d / 2);
     const mesh = new THREE.Mesh(g, mat); mesh.renderOrder = 1; mesh.frustumCulled = false; return mesh;
   }
-  update(p) {
-    this.stream(p);
-    const f = this.sunFrom || SHORE.light.sunFrom, s = this.sun, q = 30 / 1024 * 4, x = Math.round(p.x / q) * q, z = Math.round((p.z - 4) / q) * q, y = p.x < -44 ? Math.round(p.y * 2) / 2 : 0; s.target.position.set(x, y, z); s.position.set(x + f[0] * 1.6, y + f[1] * 1.6, z + f[2] * 1.6);
+  // The sea beyond the map, all the way out: flat panes to the north and east of the detailed one, in the same paint. West and south is land.
+  openSea() {
+    const X = [MAP.x - 1300, MAP.x, MAP.x + MAP.w, MAP.x + MAP.w + 1300], Z = [MAP.z - 1300, MAP.z, MAP.z + MAP.d, MAP.z + MAP.d + 1300], pos = [], idx = []; for (const z of Z) for (const x of X) pos.push(x, 0, z);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (j === 0 || j === 1 && i === 2) { const o = j * 4 + i; idx.push(o, o + 4, o + 1, o + 1, o + 4, o + 5); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, this.water.material); m.renderOrder = 1; m.frustumCulled = false; return m;
+  }
+  // The ground covered in detail: x from, x to, z from, z to
+  get near() { const cx = Math.floor(this.at.x / SIZE), cz = Math.floor(this.at.z / SIZE); return [(cx - 2) * SIZE, (cx + 3) * SIZE, (cz - 2) * SIZE, (cz + 3) * SIZE]; }
+  // yaw: which way the camera faces, so shadows are drawn where they will be seen
+  update(p, yaw = 0) {
+    this.at.copy(p); this.stream(p);
+    const f = this.sunFrom || SHORE.light.sunFrom, s = this.sun, q = 34 / 1024 * 4, x = Math.round((p.x - Math.sin(yaw) * 6) / q) * q, z = Math.round((p.z - Math.cos(yaw) * 6) / q) * q, y = p.x < -44 ? Math.round(p.y * 2) / 2 : 0; s.target.position.set(x, y, z); s.position.set(x + f[0] * 1.6, y + f[1] * 1.6, z + f[2] * 1.6);
     const t = U.time.value; this.floats.forEach((m, i) => { m.position.y = -.08 + .09 * Math.sin(t * 1.2 + i * 2); m.rotation.z = .07 * Math.sin(t + i); m.rotation.x = .05 * Math.sin(t * .8 + i * 3); });
   }
 }

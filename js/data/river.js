@@ -32,9 +32,9 @@ export const RIVER = {
   balloons: { shore: { at: [-5.6, -.4], off: [-3.5, -1] }, river: { at: [-79.6, 10], off: [-81.6, 9.2] } },
   bear: { at: [-84.6, -99.5], turn: -1.9 },
   deer: [[-103, -20], [-70, -50], [-105, -72], [-50, -1]],
-  glows: [[-96, 1.75, 9.5, 5.5, 0xff9a3c], [-99.6, 2.6, 5.2, 3.2, 0xffd27a], [-92.5, 3.2, 3.4, 2.8, 0xffd27a]],
+  glows: [[-96, 1.75, 9.5, 5.5, 0xff9a3c], [-97.2, 2.6, 5.4, 3.2, 0xffd27a], [-92.5, 3.2, 3.4, 2.8, 0xffd27a]],
   props: [
-    { prop: 'cabin', at: [-101, 3.2], turn: .35, block: 2.9 }, { prop: 'campfire', at: [-96, 9.3], turn: 0, block: .7 },
+    { prop: 'cabin', at: [-98.6, 3.4], turn: .35, block: 2.9 }, { prop: 'campfire', at: [-96, 9.3], turn: 0, block: .7 },
     { prop: 'logSeat', at: [-97.8, 10.2], turn: 1.1, block: .7 }, { prop: 'logSeat', at: [-94.4, 10.4], turn: 2, block: .7 }, { prop: 'tent', at: [-90.4, 12.6], turn: -.4, block: 1.3 },
     { prop: 'signpost', at: [-73.6, 10], turn: .1, block: .3 }, { prop: 'signpost', at: [-37.6, 1.4], turn: -.1, block: .3 },
     { prop: 'bigLog', at: [-104, -26], turn: .7, block: 1.1 }, { prop: 'bigLog', at: [-70.4, -56], turn: 1.9, block: 1.1 }, { prop: 'bigLog', at: [-105, -66], turn: 2.6, block: 1.1 },

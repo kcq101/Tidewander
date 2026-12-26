@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DIFFICULTY, CONTROLS } from './config.js';
+import { DIFFICULTY, CONTROLS, VIEW } from './config.js';
 import { LOOKS } from './data/characters.js';
 import { SHORE } from './data/biomes.js';
 import { World } from './world.js';
@@ -25,13 +25,13 @@ import { Wildlife } from './wildlife.js';
 import { inland, near as riverNear } from './river.js';
 import { Pictures } from './pictures.js';
 import { BADGES } from './icons.js';
-import { U, clamp, damp, lerp, smooth } from './util.js';
+import { U, clamp, damp, lerp, smooth, angleTo } from './util.js';
 import { hitGround, findCast, route, surface, height, level, platformAt, shoreZ, ride } from './terrain.js';
 
 const $ = s => document.querySelector(s), canvas = $('#view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 grade(renderer); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 1, 90);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 1, 1600);
 const world = new World(scene), player = new Character(scene), fx = new Fx(scene), audio = new Audio(), ui = new Ui(audio), input = new Input(canvas);
 const shoal = new Shoal(scene, fx), critters = new Critters(scene, fx, audio), sky = new Sky(scene, world, fx, shoal), boat = new Boat(scene, fx, audio), sea = new SeaLife(scene, { shoal, fx, audio, critters, sky });
 shoal.keen = id => sky.keen(id); fx.level = level; const wildlife = new Wildlife(scene, fx, audio);
@@ -68,7 +68,7 @@ function play(who) {
   if (save.species) { learned = { tap: true, holds: 9 }; walked = 9; learnedAim.casts = 2; } else { learned = { tap: false, holds: 0 }; walked = 0; learnedAim.casts = 0; } // someone who has caught a fish needs no hints
   audio.unlock(); audio.tap(); playing = true; input.enabled = true; document.body.classList.add('playing'); try { navigator.storage?.persist?.(); } catch {}
 }
-function leave() { fishing.cancel(); balloons.trip = null; save.time = sky.t; if (save.badge) save.write(); boat.home(); input.reset(); input.enabled = playing = false; goTo = null; player.pos.set(SHORE.start[0], surface(...SHORE.start), SHORE.start[1]); view.yaw = view.tilt = 0; document.body.classList.remove('playing'); start.show(); }
+function leave() { fishing.cancel(); balloons.trip = null; save.time = sky.t; if (save.badge) save.write(); boat.home(); input.reset(); input.enabled = playing = false; goTo = null; player.pos.set(SHORE.start[0], surface(...SHORE.start), SHORE.start[1]); view.yaw = view.tilt = 0; snap = true; document.body.classList.remove('playing'); start.show(); }
 
 // ---- the journal and the shop. The angler stands still while one is open.
 const keepers = { shore: new Keeper(scene), river: new Keeper(scene, 'river') }; let keeper = keepers.shore; // whoever is nearer
@@ -100,7 +100,7 @@ fishing.onRelease = () => ui.purse(save); fishing.onStow = () => ui.purse(save, 
 $('#mode').onclick = () => { if (fishing.state === 'reel' || fishing.state === 'bite') return; setMode(fishing.mode === 'easy' ? 'angler' : 'easy', true); audio.tap(); };
 $('#sound').onclick = () => { const on = audio.toggle(); document.body.classList.toggle('mute', !on); store.set('sound', on ? 'on' : 'off'); if (on) audio.tap(); };
 const rules = () => DIFFICULTY[fishing.mode], walkSide = x => (x > size.w / 2) === (CONTROLS.walkSide === 'right');
-const view = { yaw: 0, tilt: 0, now: 0, nowTilt: 0 }, learnedAim = { casts: 0 }; let aiming = false;
+const view = { yaw: 0, tilt: 0, now: 0, rest: 0, pitch: VIEW.low.pitch }, learnedAim = { casts: 0 }; let aiming = false;
 // What a finger is for, decided the moment it lands. During an Angler fight: walking side reels, looking side leans.
 const fightRole = x => !rules().twoThumb || walkSide(x) ? 'reel' : 'lean';
 input.roleFor = (x, y) => {
@@ -112,7 +112,7 @@ input.roleFor = (x, y) => {
 // The moment a fish is hooked or landed, fingers already down change jobs, so nobody has to lift and press again.
 fishing.onHook = () => input.reassign(fightRole);
 input.onDrag = () => { goTo = null; if (fishing.state === 'wait') fishing.cancel(); };
-input.onLook = (dx, dy) => { const L = CONTROLS.look; view.yaw = clamp(view.yaw - dx * L.speed, -L.turn, L.turn); view.tilt = clamp(view.tilt + dy * L.speed * .6, -L.down, L.up); view.used = true; };
+input.onLook = (dx, dy) => { const L = CONTROLS.look, [lo, hi] = range(); view.yaw -= dx * L.speed; view.tilt = clamp(view.pitch + view.tilt + dy * L.speed * .7, lo, hi) - view.pitch; view.rest = L.rest; view.used = true; };
 input.onAimEnd = (f, cancelled) => {
   aiming = false; const t = aim3.end(); player.setPose('idle'); if (fishing.state !== 'idle' || cancelled) return;
   if (t) { learnedAim.casts++; learned.tap = true; fishing.cast(t, true, aim3.soft); buzz(aim3.soft ? [15, 30, 15] : 20); } else if (!f.drag) input.onTap(f.x, f.y);
@@ -127,9 +127,26 @@ function tryCast(p, force) {
   if (!p.water) return false; const P = player.pos, d = Math.hypot(p.x - P.x, p.z - P.z); if (d > reach() + (force ? 9 : 1)) return false;
   const c = findCast(P.x, P.z, p.x, p.z, reach()) || (force && findCast(P.x, P.z, P.x + (p.x - P.x) / d * 7, P.z + (p.z - P.z) / d * 7, reach())); if (!c) return false; goTo = null; learned.tap = true; fishing.cast(c); return true;
 }
+// The camera swings round behind the angler by itself, slowly, once they have settled on a new course.
+// hold: how far it has swung since the thumb last changed direction. Steady thumb, steady course, however the view turns;
+// as the thumb moves, "up" slides over to match the new view, so nothing ever jumps.
+const follow = { t: 0, on: false, rate: 0, course: 0, hold: 0, thumb: 0 };
+function steer(stick) {
+  const a = Math.atan2(stick.x, -stick.y); if (Math.abs(follow.hold) < .02) follow.thumb = a;
+  const d = angleTo(follow.thumb, a), past = Math.abs(d) - .1; if (past > 0) { follow.thumb += Math.sign(d) * past; follow.hold -= clamp(follow.hold, -past, past); }
+  return view.now + follow.hold;
+}
+function trail(dt, moving) { // returns how far to turn the camera this frame
+  const F = VIEW.follow, f = follow, off = angleTo(view.yaw, player.heading + Math.PI);
+  if (Math.abs(angleTo(f.course, player.heading)) > .6) { f.course = player.heading; f.t = 0; f.on = false; } else f.course += angleTo(f.course, player.heading) * Math.min(1, dt * .8);
+  if (view.rest > 0 || moving < 1) { f.t = 0; f.on = false; } else if (Math.abs(off) > F.slack) f.t += dt * Math.min(1, moving / 3); else if (!f.on) f.t = 0;
+  if (f.t > F.after) f.on = true; if (f.on && Math.abs(off) < .05) { f.on = false; f.t = 0; }
+  const side = Math.abs(off) > 2.5 && Math.abs(f.rate) > .05 ? Math.sign(f.rate) : Math.sign(off); // coming straight at the camera, it picks a side and keeps it
+  f.rate = view.rest > 0 ? 0 : damp(f.rate, f.on ? side * Math.min(F.speed, Math.abs(off) * 1.1) : 0, F.ease, dt); return f.rate * dt;
+}
 function walk(dt) {
   let d = null; const stick = playing && !fishing.busy && !aiming && !balloons.trip ? input.stick('walk') : null;
-  if (stick) { const c = Math.cos(view.now), s = Math.sin(view.now); d = { x: stick.x * c + stick.y * s, z: -stick.x * s + stick.y * c, power: stick.power }; } // up is always "away from the camera"
+  if (stick) { const y = steer(stick), c = Math.cos(y), s = Math.sin(y); d = { x: stick.x * c + stick.y * s, z: -stick.x * s + stick.y * c, power: stick.power }; } else follow.hold = 0; // up is "away from the camera"
   if (aiming && fishing.state === 'idle') { const f = input.finger('aim'); if (!f) { aiming = false; aim3.end(); player.setPose('idle'); } else { aim3.update(player.pos, { x: f.x - f.ox, y: f.y - f.oy }, view.now, rules().aimRange + fishing.rod.reach); if (aim3.ready) { player.want = Math.atan2(aim3.dir.x, aim3.dir.z); player.draw = aim3.fly ? .15 + aim3.power * (.45 - .45 * Math.cos(aim3.phase * 6.283)) : aim3.power; player.setPose('aim'); } else player.setPose('idle'); } player.move(null, dt); return; }
   if (!d && goTo && !fishing.busy) {
     const P = player.pos, dx = goTo.x - P.x, dz = goTo.z - P.z, l = Math.hypot(dx, dz); goTo.t += dt;
@@ -142,39 +159,43 @@ function walk(dt) {
 }
 player.onStep = side => {
   const P = player.pos, plat = platformAt(P.x, P.z), h = height(P.x, P.z), a = player.heading, x = P.x + Math.cos(a) * .15 * side, z = P.z - Math.sin(a) * .15 * side;
-  const l = level(P.x, P.z), kind = plat ? 'wood' : h < l + .02 ? 'water' : 'sand'; audio.step(plat && !plat.wood ? 'stone' : kind);
+  const l = level(P.x, P.z), kind = plat ? 'wood' : h < l + .02 ? 'water' : 'sand'; audio.step(plat && !plat.wood ? 'stone' : kind, player.speed / 5.4);
   if (kind === 'water') { fx.ripple(x, z, 1.1, .8); for (let i = 0; i < 3; i++) fx.drop(x, l + .1, z, (Math.random() - .5) * 2, 1.5 + Math.random() * 1.5, (Math.random() - .5) * 2, .05, 0xffffff, .5); }
   else if (kind === 'sand' && !wild && P.z - shoreZ(P.x) < 13) { fx.mark(x, h + .035, z, .42, 1, 7, a); if (player.speed > 4) fx.puff(x, h, z); }
 };
 
-// ---- camera: a tilted diorama view that leans toward whatever matters
-const look = new THREE.Vector3().copy(player.pos), eye = new THREE.Vector3(), wantL = new THREE.Vector3(), wantE = new THREE.Vector3(), v = new THREE.Vector3(); let snap = true, drift = 0;
+// ---- camera: low behind the angler while exploring, so the horizon shows, and high over the water to fish.
+// It is kept as a point to look at, a direction, a steepness and a distance; each eases on its own, so a big turn swings round and never cuts through.
+const cam = { x: 0, y: 0, z: 0, yaw: 0, pitch: .6, dist: 12, fov: 0, lift: 0 }, eye = new THREE.Vector3(); let snap = true, drift = 0, calm = 0, baseFov = 50;
+const lining = () => fishing.state !== 'idle' && fishing.state !== 'sad' || aiming && !!aim3.target, range = () => lining() ? VIEW.fishRange : VIEW.range;
 function aim(dt) {
-  const P = player.pos, tall = camera.aspect < .8, D = tall ? 1 : .86; let k = 2.6;
-  if (!playing) { drift += dt; wantL.set(P.x + 1.1 + Math.sin(drift * .12) * .8, .5, P.z - 4.5); wantE.set(wantL.x + Math.sin(drift * .1) * 2.5, 11.5, wantL.z + 15.5); k = 1.2; }
-  else if (shop.open) { wantL.set(keeper.at.x + (tall ? -.7 : 3.4), keeper.at.y - (tall ? 2.1 : 0), keeper.at.z + (tall ? .6 : 0)); wantE.set(wantL.x - .3, wantL.y + 5.6, wantL.z + 8.2); k = 4; }
-  else if (fishing.state === 'show' || fishing.state === 'land') { wantL.set(P.x, P.y + (tall ? 1.25 : 1.9), P.z); wantE.set(P.x + .4, P.y + 4.1, P.z + (tall ? 7 : 6.6)); k = 4; }
+  const P = player.pos, tall = camera.aspect < .8, D = tall ? 1 : .86, shown = fishing.state === 'show' || fishing.state === 'land', busy = lining(), held = !!input.finger('look');
+  const moving = boat.aboard ? boat.speed : player.speed; calm = moving > .6 ? 0 : calm + dt; view.rest = held ? CONTROLS.look.rest : view.rest - dt;
+  let x, y, z, yaw = view.yaw, pitch, dist, fov = 0, k = 2.6, turn = held ? 16 : 5;
+  if (!playing) { drift += dt; x = P.x + .9 + Math.sin(drift * .12) * .6; y = P.y + 1.3; z = P.z - 1; yaw = .12 + Math.sin(drift * .1) * .1; pitch = .2; dist = tall ? 12.5 : 10; fov = VIEW.low.fov; k = 1.2; turn = 1.2; }
+  else if (shop.open) { x = keeper.at.x + (tall ? -.7 : 3.4); y = keeper.at.y - (tall ? 2.1 : 0); z = keeper.at.z + (tall ? .6 : 0); yaw = 0; pitch = .6; dist = 9.9; k = turn = 4; }
+  else if (shown) { x = P.x; y = P.y + (tall ? 1.25 : 1.9); z = P.z; yaw = 0; pitch = tall ? .33 : .32; dist = tall ? clamp(2.9 + fishing.big(fishing.catch) * 1.5, 5.4, 7.4) : 6.6; /* close enough to see a smile, far enough for the whole fish */ k = turn = 4; }
   else {
-    const f = Math.sin(player.heading), g = Math.cos(player.heading), v0 = boat.aboard ? boat.speed : player.speed, s = clamp(v0 / 5, 0, 1) * (boat.aboard ? 1 + boat.speed * .13 : 1); wantL.set(P.x + f * 1.1 * s, P.y * lerp(.6, 1, sky.wild) + .7, P.z - 2.9 + g * 1.3 * s); let zoom = boat.aboard ? 1.1 + boat.speed * .016 : 1;
-    const out = aiming && aim3.target; if (fishing.state !== 'idle' && fishing.state !== 'sad' || out) { const e = out || fishing.end, d = Math.hypot(e.x - P.x, e.z - P.z), reel = fishing.state === 'reel'; const q = reel ? .4 : wild ? .58 : .42; /* the river is wide and the drift needs room */ wantL.x += (e.x - P.x) * q; wantL.z += (e.z - P.z) * q + (e.z < P.z ? 2 : 1); zoom = .84 + clamp(d / 12, 0, 1) * .2; k = 2.2; }
-    wantE.set(wantL.x, wantL.y + 15.1 * D * zoom, wantL.z + 13.2 * D * zoom);
+    // behind the shoulder: the camera swings round to follow, unless a thumb turned it a moment ago
+    if (!busy && !aiming) view.yaw += trail(dt, moving); else follow.rate = follow.t = 0;
+    if (!held && moving > 1) view.tilt *= Math.exp(-CONTROLS.look.ease * dt); yaw = view.yaw;
+    const fish = !busy && calm > .7 && shoal.nearest(P.x, P.z, 9.5), L = VIEW.low, S = VIEW.steep, [lo, hi] = range(); view.pitch = busy || aiming ? S.pitch : fish ? VIEW.read : L.pitch;
+    pitch = clamp(view.pitch + view.tilt, lo, hi); const t = smooth(L.pitch, S.pitch, pitch), fx = -Math.sin(yaw), fz = -Math.cos(yaw), v = clamp(moving / 5, 0, 1); let ahead = lerp(L.ahead, S.ahead, t), side = [0, 0], zoom = boat.aboard ? 1.15 + boat.speed * .016 : 1;
+    if (busy) { // look between the angler and the line
+      const e = aiming ? aim3.target : fishing.end, dx = e.x - P.x, dz = e.z - P.z, q = fishing.state === 'reel' ? .4 : wild ? .58 : .42; side = [dx * q, dz * q]; ahead -= dx * fx + dz * fz > 0 ? 2 : 1; zoom = .84 + clamp(Math.hypot(dx, dz) / 12, 0, 1) * .2; k = 2.2;
+      if (fishing.state === 'reel') { yaw += clamp(angleTo(yaw, Math.atan2(-dx, -dz)), -1, 1) * .42; turn = 1.6; }
+    } else side = [Math.sin(player.heading) * v * t * 1.2, Math.cos(player.heading) * v * t * 1.2];
+    x = P.x + fx * ahead + side[0]; y = P.y + lerp(L.up, S.up, t); z = P.z + fz * ahead + side[1]; dist = lerp(L.dist, S.dist, t) * zoom * D; fov = lerp(L.fov, S.fov, t); if (moving > 1 && !busy) k = 5; if (held) k = 14;
   }
-  // turn and tilt around the point of interest
-  const fight = fishing.state === 'reel', show = !playing || shop.open || fishing.state === 'show' || fishing.state === 'land', L = CONTROLS.look; let yaw = view.yaw;
-  if (!input.finger('look') && (boat.aboard ? boat.speed : player.speed) > 1) { const q = Math.exp(-L.ease * dt); view.yaw *= q; view.tilt *= q; }
-  if (fight) yaw = clamp(view.yaw * .4 + clamp(Math.atan2(-(fishing.end.x - P.x), -(fishing.end.z - P.z)), -1, 1) * .42, -L.turn, L.turn);
-  view.now = damp(view.now, show ? 0 : yaw, input.finger('look') ? 16 : fight ? 1.6 : 5, dt); view.nowTilt = damp(view.nowTilt, show ? 0 : view.tilt, input.finger('look') ? 16 : 4, dt);
-  if (!show || Math.abs(view.now) > .002) {
-    const c = Math.cos(view.now), s = Math.sin(view.now), turn = (v, ox, oz) => { const x = v.x - ox, z = v.z - oz; v.x = ox + x * c + z * s; v.z = oz - x * s + z * c; }, busy = fishing.state !== 'idle' && fishing.state !== 'sad' || aiming;
-    const lx = wantL.x, lz = wantL.z; if (!busy) turn(wantL, P.x, P.z); wantE.x += wantL.x - lx; wantE.z += wantL.z - lz; turn(wantE, wantL.x, wantL.z);
-    const h = Math.hypot(wantE.x - wantL.x, wantE.z - wantL.z), y = wantE.y - wantL.y, r = Math.hypot(h, y), a = Math.atan2(y, h) + view.nowTilt, m = r * Math.cos(a) / h; wantE.x = wantL.x + (wantE.x - wantL.x) * m; wantE.z = wantL.z + (wantE.z - wantL.z) * m; wantE.y = wantL.y + r * Math.sin(a);
-    if (input.finger('look')) k = 14;
-  }
-  if (snap) { look.copy(wantL); eye.copy(wantE); snap = false; }
-  look.x = damp(look.x, wantL.x, k, dt); look.y = damp(look.y, wantL.y, k, dt); look.z = damp(look.z, wantL.z, k, dt); eye.x = damp(eye.x, wantE.x, k, dt); eye.y = damp(eye.y, wantE.y, k, dt); eye.z = damp(eye.z, wantE.z, k, dt);
-  camera.position.copy(eye); camera.lookAt(look); camera.updateMatrixWorld();
+  if (snap) { Object.assign(cam, { x, y, z, yaw, pitch, dist, fov, lift: 0 }); snap = false; }
+  for (const [n, v] of [['x', x], ['y', y], ['z', z]]) cam[n] = damp(cam[n], v, k, dt); const slow = held ? 14 : Math.min(k, 2.6); cam.pitch = damp(cam.pitch, pitch, slow, dt); cam.dist = damp(cam.dist, dist, slow, dt); cam.fov = damp(cam.fov, fov, slow, dt); { const by = angleTo(cam.yaw, yaw) * (1 - Math.exp(-turn * dt)); cam.yaw += by; if (view.rest < 0) follow.hold -= by; } view.now = cam.yaw;
+  // never under a dune or inside a bank: rise until the ground is out of the way
+  const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); let need = cam.pitch; for (let i = 2; i <= 6; i++) { const r = cam.dist * i / 6, gx = cam.x + s * r, gz = cam.z + c * r; need = Math.max(need, Math.atan2(Math.max(surface(gx, gz), level(gx, gz)) + .7 - cam.y, r)); }
+  const lift = Math.min(1.1, need - cam.pitch); cam.lift = damp(cam.lift, lift, lift > cam.lift ? 9 : 1.5, dt); const a = cam.pitch + cam.lift, h = Math.cos(a) * cam.dist; eye.set(cam.x + s * h, cam.y + Math.sin(a) * cam.dist, cam.z + c * h);
+  U.thin.value.set(cam.dist * .35, cam.dist * .7); if (Math.abs(camera.fov - baseFov - cam.fov) > .01) { camera.fov = baseFov + cam.fov; camera.updateProjectionMatrix(); sky.scale.value = size.h * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+  camera.position.copy(eye); camera.lookAt(cam.x, cam.y, cam.z); camera.updateMatrixWorld();
 }
-const screen = (x, y, z) => { v.set(x, y, z).project(camera); return { x: (v.x + 1) / 2 * size.w, y: (1 - v.y) / 2 * size.h }; };
+const v = new THREE.Vector3(), screen = (x, y, z) => { v.set(x, y, z).project(camera); if (v.z > 1) return { x: -999, y: -999 }; /* behind the camera */ return { x: (v.x + 1) / 2 * size.w, y: (1 - v.y) / 2 * size.h }; };
 
 // ---- wordless hints: each shows until the player has done it, and comes back if they seem stuck
 let still = 0;
@@ -190,18 +211,18 @@ function hints(dt) {
   if (s === 'idle' && still > (learned.tap ? 14 : 1.2)) { const c = nearWater(P); if (c) return ui.hint('tap', screen(c.x, level(c.x, c.z), c.z)); return ui.hint('drag'); }
   ui.hint(null);
 }
-const nearWater = P => { const f = shoal.nearest(P.x, P.z, 11); if (f && f.z < P.z + 2) { const c = findCast(P.x, P.z, f.x, f.z, 11); if (c) return c; } for (const a of [0, .5, -.5, 1, -1, 1.5, -1.5]) { const c = findCast(P.x, P.z, P.x + Math.sin(a) * 6.5, P.z - Math.cos(a) * 6.5, 9); if (c) return c; } return null; };
+const nearWater = P => { const s = Math.sin(view.now), c = Math.cos(view.now), f = shoal.nearest(P.x, P.z, 11); if (f && (f.x - P.x) * -s + (f.z - P.z) * -c > -2) { const w = findCast(P.x, P.z, f.x, f.z, 11); if (w) return w; } for (const o of [0, .5, -.5, 1, -1, 1.5, -1.5]) { const a = o - view.now, w = findCast(P.x, P.z, P.x + Math.sin(a) * 6.5, P.z - Math.cos(a) * 6.5, 9); if (w) return w; } return null; };
 
 // ---- picture quality follows the phone: resolution first, then shadows and grass
 const LEVELS = [2, 1.7, 1.4, 1.15, .95, .8, .7]; const Q = { level: 0, avg: 16, t: 0, cool: 0, ceiling: 0, stat: 0 };
 { const d = Math.min(devicePixelRatio || 1, 2); while (LEVELS[Q.level] > d + .01 && Q.level < 4) Q.level++; Q.ceiling = Q.level; }
-function quality() { renderer.setPixelRatio(Math.min(LEVELS[Q.level], devicePixelRatio || 1)); renderer.shadowMap.needsUpdate = true; sky.scale.value = innerHeight * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); world.setGrass([1, 1, .9, .75, .6, .45, .35][Q.level]); world.sun.castShadow = Q.level < 6; }
+function quality() { renderer.setPixelRatio(Math.min(LEVELS[Q.level], devicePixelRatio || 1)); renderer.shadowMap.needsUpdate = true; sky.scale.value = innerHeight * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); world.setGrass([1, 1, .9, .75, .6, .45, .35][Q.level]); world.sun.castShadow = Q.level < 6; world.horizon.setTrees(Q.level < 6); }
 function watch(ms) {
   if (ms > 200) return; Q.avg += (ms - Q.avg) * .04; Q.t += ms; Q.cool -= ms; if (Q.cool > 0 || Q.t < 1500) return;
   if (Q.avg > 20.5 && Q.level < LEVELS.length - 1) { Q.level += Q.avg > 32 ? 2 : 1; Q.level = Math.min(Q.level, LEVELS.length - 1); Q.failed = Q.level; quality(); Q.cool = 1600; Q.avg = 17; Q.t = 0; }
   else if (Q.avg < 17.3 && Q.t > 25000 && Q.level > Math.max(Q.ceiling, (Q.failed ?? 0))) { Q.level--; quality(); Q.cool = 3000; Q.t = 0; }
 }
-function resize() { size.w = innerWidth; size.h = innerHeight; renderer.setSize(size.w, size.h, false); camera.aspect = size.w / size.h; camera.fov = camera.aspect < .8 ? clamp(60 - (camera.aspect - .42) * 32, 48, 62) : 42; camera.updateProjectionMatrix(); sky.scale.value = size.h * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+function resize() { size.w = innerWidth; size.h = innerHeight; renderer.setSize(size.w, size.h, false); camera.aspect = size.w / size.h; baseFov = camera.aspect < .8 ? clamp(60 - (camera.aspect - .42) * 32, 48, 62) : 42; camera.fov = baseFov + cam.fov; camera.updateProjectionMatrix(); sky.scale.value = size.h * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); }
 addEventListener('resize', resize); quality(); resize();
 
 // ---- the loop
@@ -211,7 +232,7 @@ const s0 = () => fishing.state === 'idle' && !aiming && player.speed < .3 && nea
 const leanSide = () => { const x = fishing.leanX || 0, y = fishing.leanY || 0, c = Math.cos(view.now), s = Math.sin(view.now), wx = x * c + y * s, wz = -x * s + y * c, h = player.heading; return -(wx * Math.cos(h) - wz * Math.sin(h)); };
 function step(dt) {
   U.time.value += dt; walk(dt); boat.update(dt, player); balloons.update(dt); roam(!balloons.trip ? inland(player.pos.x, player.pos.z) > .5 : wild); sky.wild = damp(sky.wild, wild ? 1 : 0, .8, dt); U.fade.value = damp(U.fade.value, !playing || shop.open || balloons.trip || ['show', 'land'].includes(fishing.state) ? 0 : 1, 6, dt); if ((landT -= dt) < 0) { landT = .25; landAt = boat.aboard && free() ? boat.landing() : null; ui.hop(!playing || !free() || aiming || fishing.state !== 'idle' ? null : boat.aboard ? (landAt && boat.speed < 7 ? 'out' : null) : boat.near(player.pos) ? 'in' : balloons.near(player.pos) ? (wild ? 'down' : 'up') : null); } const near = toShop(); if (near > 3.4) shopArmed = true; else if (near < 1.3 && shopArmed && free() && fishing.state === 'idle') { shopArmed = false; player.face(keeper.at.x, keeper.at.z); player.speed = 0; panel(shop); } keeper.update(U.time.value, dt, player.pos); player.sail = boat.aboard ? boat.speed : 0; player.helm = boat.spec.id === 'cruiser'; player.notice(fishing, view.now, playing ? shoal.nearest(player.pos.x, player.pos.z, 9) : null); player.update(dt); U.player.value.copy(player.pos);
-  const lean = fishing.state === 'reel' && rules().twoThumb ? input.stick('lean') : null; player.side = fishing.state === 'reel' && rules().twoThumb ? leanSide() : 0; fishing.update(dt, input.reeling && playing, lean, view.now); shoal.update(dt); critters.update(dt); sky.update(dt); sea.update(dt, player.pos, boat.aboard, boat.spec.finder, playing); wildlife.update(dt, wild || sky.wild > .05, sky.night, sea.now?.hatch ? sea.now : null, sky.scale.value); audio.night = sky.night; audio.rain = sky.rain; fx.update(dt); world.update(player.pos); aim(dt);
+  const lean = fishing.state === 'reel' && rules().twoThumb ? input.stick('lean') : null; player.side = fishing.state === 'reel' && rules().twoThumb ? leanSide() : 0; fishing.update(dt, input.reeling && playing, lean, view.now); shoal.update(dt); critters.update(dt); sky.update(dt); sea.update(dt, player.pos, boat.aboard, boat.spec.finder, playing); wildlife.update(dt, wild || sky.wild > .05, sky.night, sea.now?.hatch ? sea.now : null, sky.scale.value); audio.night = sky.night; audio.rain = sky.rain; fx.update(dt); world.update(player.pos, view.now); aim(dt);
   placeSwap();
   const e = fishing.end; ui.place(screen(player.pos.x, player.pos.y + 1, player.pos.z), screen(e.x, e.y + .7, e.z)); ui.stick(input.finger('walk')?.drag ? input.finger('walk') : null); ui.pads(fishing.state === 'reel' && rules().twoThumb ? ui.reeling : null, CONTROLS.walkSide, fishing.landed || 0); ui.ring(playing && rules().split && s0() ? screen(player.pos.x, player.pos.y + .9, player.pos.z) : null); hints(dt);
   ui.sky(sky.phase, sky.rain > .4); if (playing) save.time = sky.t; { const n = playing && !shop.open && ['idle', 'wait', 'cast'].includes(fishing.state) ? sea.now : null, far = n && Math.hypot(n.x - player.pos.x, n.z - player.pos.z); let at = null; if (n && far > 9) { const c = Math.cos(view.now), q = Math.sin(view.now), dx = n.x - player.pos.x, dz = n.z - player.pos.z; at = { x: size.w / 2 + (dx * c - dz * q) * 32, y: size.h / 2 + (dx * q + dz * c) * 32 }; } ui.point(at, size.w, size.h, n?.hatch ? 'fly' : 'gulls'); if (n && !n.told) { n.told = true; ui.toast(n.hatch ? 'fly' : 'gulls', '!'); } }

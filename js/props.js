@@ -147,7 +147,7 @@ function sway(mat, amount) {
         vec2 off = vec2(.13, .05) * g * hh * ${amount.toFixed(2)};
         vec2 dp = ip.xz - uPlayer.xz; float l = length(dp);
         off += dp / max(l, .1) * smoothstep(1.25, .2, l) * min(hh, 1.) * .75 * ${amount.toFixed(2)};
-        vec3 local = vec3(off.x, -length(off) * .4, off.y) * mat3(instanceMatrix); transformed += local / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz); }
+        vec3 local = vec3(off.x, -length(off) * .4, off.y) * mat3(instanceMatrix); transformed += local / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);${amount >= .3 ? ' transformed *= smoothstep(34., 25., l); /* small plants grow in as you come near */' : ''} }
       #endif`);
     thin(s);
   };

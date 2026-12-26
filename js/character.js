@@ -17,9 +17,9 @@ const ANTICS = { wave: 2.4, stretch: 2.6, twirl: 1.5, dance: 3.2 };
 export class Character {
   constructor(scene) {
     this.root = new THREE.Group(); scene.add(this.root);
-    this.pos = this.root.position; this.heading = 0; this.want = 0; this.speed = 0; this.phase = 0; this.pose = 'idle'; this.poseT = 0; this.t = 0;
+    this.pos = this.root.position; this.heading = 0; this.want = 0; this.speed = 0; this.pace = 0; this.phase = 0; this.pose = 'idle'; this.poseT = 0; this.t = 0;
     this.bend = 0; this.rodPitch = -.5; this.onStep = () => {};
-    this.still = 2; this.antic = null; this.anticT = 0; this.nextAntic = 2.6; this.blinkT = 1.5; this.startleT = 9; this.camYaw = 0; this.glance = null; this.joy = 1; this.sail = 0;
+    this.still = 2; this.antic = null; this.anticT = 0; this.nextAntic = 2.6; this.blinkT = 1.5; this.startleT = 9; this.camYaw = 0; this.glance = null; this.joy = 1; this.sail = 0; this.thrill = null; this.afterglow = this.regret = 0; // thrill: how exciting this catch is, 0 to 1, or null before it is known
     this.sway = { x: 0, v: 0 }; this.lift = { x: 0, v: 0 }; this.squash = { x: 0, v: 0 };
     this.body = new THREE.Group(); this.root.add(this.body);
     this.sideNow = 0; this.buildRod(); this.wear(CHARACTER.look); this.ready = this.loadModel();
@@ -64,19 +64,19 @@ export class Character {
   }
   // dir: {x, z, power 0..1}. Slides along edges instead of sticking. Returns false when blocked.
   move(dir, dt) {
-    if (!dir || dir.power < .05) { this.speed = damp(this.speed, 0, 14, dt); return true; }
-    this.want = Math.atan2(dir.x, dir.z); this.speed = damp(this.speed, MOVE.speed * dir.power, 10, dt);
-    const y = surface(this.pos.x, this.pos.z), wade = y - level(this.pos.x, this.pos.z) < -.02 ? .72 : 1, step = this.speed * dt * wade;
+    if (!dir || dir.power < .05) { this.speed = damp(this.speed, 0, 11, dt); this.pace = this.speed; return true; }
+    this.want = Math.atan2(dir.x, dir.z); const about = Math.abs(angleTo(this.heading, this.want)); this.speed = damp(this.speed, MOVE.speed * dir.power * (1 - .5 * smooth(.7, 2.4, about)), 8, dt); // slow into a sharp turn
+    const y = surface(this.pos.x, this.pos.z), wade = y - level(this.pos.x, this.pos.z) < -.02 ? .72 : 1, step = this.speed * dt * wade; this.pace = this.speed * wade;
     for (const off of [0, .45, -.45, .9, -.9, 1.3, -1.3]) {
       const a = this.want + off, k = step * Math.cos(off * .85), nx = this.pos.x + Math.sin(a) * k, nz = this.pos.z + Math.cos(a) * k;
       // look a little ahead so feet stay off the very edge
       if (canStand(nx, nz, y) && canStand(nx + Math.sin(a) * .12, nz + Math.cos(a) * .12, y)) { this.pos.x = nx; this.pos.z = nz; return Math.abs(off) < 1; }
     }
-    this.speed = 0; return false;
+    this.speed = this.pace = 0; return false;
   }
   face(x, z) { this.want = Math.atan2(x - this.pos.x, z - this.pos.z); }
   update(dt) {
-    this.t += dt; this.poseT += dt; this.startleT += dt;
+    this.t += dt; this.poseT += dt; this.startleT += dt; this.afterglow -= dt; this.regret -= dt;
     const p = this.pose, pt = this.poseT, t = this.t, w = clamp(this.speed / MOVE.speed, 0, 1);
 
     // Left alone it looks for something to do: first a wave, then other antics, and after a while it sits down.
@@ -91,10 +91,10 @@ export class Character {
     const a = this.antic, at = this.anticT, last = this.heading;
     this.heading += angleTo(this.heading, this.want) * (1 - Math.exp(-(a ? 6 : MOVE.turn) * dt)); this.root.rotation.y = this.heading;
     this.pos.y = damp(this.pos.y, surface(this.pos.x, this.pos.z), 16, dt);
-    const was = Math.floor(this.phase / Math.PI); this.phase += dt * (6 + w * 8.5) * (w > .05 ? 1 : 0);
+    const was = Math.floor(this.phase / Math.PI); this.phase += this.heroic && this.hero ? this.hero.stride(dt, this.pace) : dt * (6 + w * 8.5) * (w > .05 ? 1 : 0);
     const stepped = Math.floor(this.phase / Math.PI) !== was; if (w > .08 && stepped) this.onStep(Math.floor(this.phase / Math.PI) % 2 ? 1 : -1);
 
-    if (this.heroic) { this.sideNow = damp(this.sideNow, p === 'reel' ? this.side || 0 : 0, 12, dt); this.joints.forEach((j, i) => j.rotation.x = this.bend * (.1 + i * .045)); this.hero?.update(dt, this, w); return; }
+    if (this.heroic) { this.sideNow = damp(this.sideNow, p === 'reel' ? this.side || 0 : 0, 12, dt); this.joints.forEach((j, i) => j.rotation.x = this.bend * (.1 + i * .045)); this.bank = damp(this.bank || 0, clamp(angleTo(last, this.heading) / Math.max(dt, .001), -4, 4) * w * -.035, 6, dt); this.hero?.update(dt, this, clamp(this.pace / MOVE.speed, 0, 1)); return; }
 
     // Resting and walking: a bouncy waddle.
     const s = Math.sin(this.phase), up = Math.abs(s), breath = Math.sin(t * 2.2);
