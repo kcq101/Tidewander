@@ -21,6 +21,8 @@ export function shore(x, z) {
 const isle = (x, z) => { let h = -9; for (const [ix, iz, rx, rz, top] of LAKE.isles) h = Math.max(h, top - (top + 2) * (((x - ix) / rx) ** 2 + ((z - iz) / rz) ** 2)); return h; };
 const flat = (x, z) => { const [a, b, c, d] = LAKE.village; return smooth(a - 6, a, x) * smooth(b + 6, b, x) * smooth(c - 5, c + 1, z) * smooth(d + 9, d, z); };
 export { flat };
+// How trodden the ground is: 1 on a path, 0 a step beside it.
+export const worn = (x, z) => { if (!near(x, z)) return 0; let d = 9; for (const p of LAKE.paths) d = Math.min(d, along(x, z, p)); return smooth(.9, -.3, d + (noise(x * 1.1, z * 1.1) - .5) * .9); };
 // How far this spot belongs to the lake rather than the river valley: 0 to 1.
 export function belongs(x, z) { if (!near(x, z)) return 0; const s = shore(x, z); return Math.max(smooth(15, 25, z), smooth(6, 2.5, s.tarn)); }
 // How far up the hillside, below 0 on the level shore. Cliffs stand close around the hidden cove and the tarn.

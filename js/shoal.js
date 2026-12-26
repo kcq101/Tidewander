@@ -4,6 +4,7 @@ import { SHORE } from './data/biomes.js';
 import { FISH } from './data/fish.js';
 import { castable, depth, level } from './terrain.js';
 import { waters as river, lie, flowAt } from './river.js';
+import { LAKE } from './data/lake.js';
 import { fishLength } from './fishmodel.js';
 import { U, rand, pickWeighted, angleTo, clamp, damp, paintTexture } from './util.js';
 
@@ -35,7 +36,7 @@ export class Shoal {
       fragmentShader: `uniform sampler2D uT; uniform float uN; varying vec2 vU; varying vec3 vB; void main(){ vec2 u = vU; u.y += sin(u.x * 5. - vB.z) * .09 * u.x * u.x; if (u.y < 0. || u.y > 1.) discard;
         float a = texture2D(uT, vec2(u.x, 1. - (vB.x + 1. - u.y) / ${ROWS}.)).a; gl_FragColor = vec4(mix(vec3(.03, .13, .2), vec3(.3, .92, .9), uN), a * vB.y * mix(1., .8, uN)); /* they glow at night */ }` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; scene.add(this.mesh);
-    for (const w of [...SHORE.waters, ...river]) for (let i = 0; i < w.count; i++) this.add(w, null, 1);
+    for (const w of [...SHORE.waters, ...river, ...LAKE.waters]) for (let i = 0; i < w.count; i++) this.add(w, null, 1);
   }
   // Pick a kind that lives here and is about at this hour.
   choose(fish) { return pickWeighted(Object.fromEntries(Object.entries(fish).map(([id, n]) => [id, n * (this.keen ? this.keen(id) : 1)]))); }
@@ -80,7 +81,7 @@ export class Shoal {
         if ((f.blip -= dt) < 0) { f.blip = rand(5, 14); if (Math.hypot(f.x - P.x, f.z - P.z) < 24) { this.fx.ripple(f.x, f.z, rand(.7, 1.2)); if (f.w.river && Math.random() < .5) this.fx.splash(f.x, f.z, .12); } }
       }
       if (f.hidden || n >= MAX || Math.hypot(f.x - P.x, f.z - P.z) > 32) continue;
-      this.a.setXYZW(n, f.x, f.z, f.a + Math.PI, f.len * f.sp.shadow.stretch * 1.45); this.b.setXYZW(n, (f.y ?? .1) + (f.w.river ? level(f.x, f.z) : 0), f.sp.shadow.row, f.alpha * (f.mode === 'roam' ? .5 : .66), f.phase * 2.2); n++;
+      this.a.setXYZW(n, f.x, f.z, f.a + Math.PI, f.len * f.sp.shadow.stretch * 1.45); this.b.setXYZW(n, (f.y ?? .1) + (f.x < -44 ? level(f.x, f.z) : 0), f.sp.shadow.row, f.alpha * (f.mode === 'roam' ? .5 : .66), f.phase * 2.2); n++;
     }
     this.mesh.geometry.instanceCount = n; this.a.needsUpdate = this.b.needsUpdate = true;
   }

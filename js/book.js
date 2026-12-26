@@ -4,10 +4,12 @@ import { FISH, RARITY, medal } from './data/fish.js';
 import { ART, BADGES, medalArt } from './icons.js';
 import { outline } from './fishmodel.js';
 import { height, level, sample, platformAt, shoreZ } from './terrain.js';
-import { waters as river } from './river.js';
+import { waters as river, lakeside } from './river.js';
+import { LAKE } from './data/lake.js';
 import { placeAt, PLACES } from './save.js';
 import { stars } from './ui.js';
-const $ = s => document.querySelector(s), MAPS = { shore: { x: -46, z: -112, w: 120, d: 133 }, river: { x: -120, z: -114, w: 84, d: 135 } }, ALL = [...SHORE.waters, ...river];
+const $ = s => document.querySelector(s), MAPS = { shore: { x: -46, z: -112, w: 120, d: 133 }, river: { x: -120, z: -114, w: 84, d: 135 }, lake: { x: -173, z: -6, w: 128, d: 130 } }, ALL = [...SHORE.waters, ...river, ...LAKE.waters.filter(w => !w.secret)], AREA = { shore: 'bay', river: 'river valley', lake: 'mountain lake' };
+const areaOf = (x, z) => x > -46 ? 'shore' : lakeside(x, z) ? 'lake' : 'river', markArea = p => LAKE.places.includes(p) ? 'lake' : areaOf(...p.mark);
 const pct = (MAP, x, z) => `left:${((x - MAP.x) / MAP.w * 100).toFixed(1)}%;top:${((z - MAP.z) / MAP.d * 100).toFixed(1)}%`;
 const when = t => { const d = new Date(t), h = d.getHours(), now = new Date(); return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() && { year: 'numeric' }) })}, ${h < 5 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'night'}`; };
 
@@ -33,13 +35,13 @@ export class Book {
   }
   homes(id) { return [...new Set(ALL.filter(w => w.fish[id]).sort((a, b) => b.fish[id] / Object.values(b.fish).reduce((p, q) => p + q) - a.fish[id] / Object.values(a.fish).reduce((p, q) => p + q)).map(w => placeAt(...w.at)))].slice(0, 2); }
   one(id) {
-    const sp = FISH[id], r = this.save.fish[id], R = RARITY[sp.rarity], at = r?.at, where = (at ? at.x < -46 : river.some(w => w.fish[id])) ? 'river' : 'shore', M = MAPS[where], place = at ? placeAt(at.x, at.z) : null, marks = r ? (at ? `<i class="pin" style="${pct(M, at.x, at.z)}">${ART.pin}</i>` : '') : ALL.filter(w => w.fish[id]).map(w => `<i class="spot" style="${pct(M, ...w.at)};width:${w.r * 2 / M.w * 100}%"></i>`).join('');
+    const sp = FISH[id], r = this.save.fish[id], R = RARITY[sp.rarity], at = r?.at, where = at ? areaOf(at.x, at.z) : river.some(w => w.fish[id]) ? 'river' : SHORE.waters.some(w => w.fish[id]) ? 'shore' : 'lake', M = MAPS[where], place = at ? placeAt(at.x, at.z) : null, marks = r ? (at ? `<i class="pin" style="${pct(M, at.x, at.z)}">${ART.pin}</i>` : '') : ALL.filter(w => w.fish[id] && areaOf(...w.at) === where).map(w => `<i class="spot" style="${pct(M, ...w.at)};width:${w.r * 2 / M.w * 100}%"></i>`).join('');
     return `<article style="--r:${R.color}"><div class="art ${r ? '' : 'no'}">${r ? `<img src="${this.pics.fish(id)}" alt="">` : `<svg viewBox="0 0 100 60"><path d="${outline(id)}"/></svg>`}</div>
       ${r ? `<header><h2>${sp.name}</h2></header><div class="stars">${stars(sp.rarity)}<span>${R.name}</span></div>
       <div class="facts"><div><b>${r.best}<small> in</small></b><span>Biggest</span></div><div><b>${r.count}</b><span>Caught</span></div><div class="medals">${[1, 2, 3].map(n => `<i class="${medal(id, r.best) >= n ? '' : 'no'}">${medalArt(n)}</i>`).join('')}<span>Size medals</span></div></div>` : '<header><h2>Not caught yet</h2></header>'}
       <p class="times">${['dawn', 'day', 'dusk', 'night', 'rain'].map(t => `<i class="${sp.active[t] >= 1.2 ? '' : 'no'}">${ART[t]}</i>`).join('')}<span>Bites best</span></p>
-      <div class="map ${where}"><img src="${this.map(where)}" alt="Map of the ${where === 'river' ? 'river valley' : 'bay'}">${PLACES.filter(p => p.mark && p.mark[0] < -46 === (where === 'river')).map(p => `<i class="mark" style="${pct(M, ...p.mark)}">${ART[p.id]}</i>`).join('')}${marks}</div>
-      ${r ? (place ? `<p>${ART[place.id]}<span>${place.name}</span></p><p>${ART.clock}<span>${when(at.t)}</span></p>` : '') : `<p>${this.homes(id).map(p => ART[p.id]).join('')}<span>Look in the glowing water</span></p>`}</article>`;
+      <div class="map ${where}"><img src="${this.map(where)}" alt="Map of the ${AREA[where]}">${PLACES.filter(p => p.mark && markArea(p) === where).map(p => `<i class="mark" style="${pct(M, ...p.mark)}">${ART[p.id]}</i>`).join('')}${marks}</div>
+      ${r ? (place ? `<p>${ART[place.id]}<span>${place.name}</span></p><p>${ART.clock}<span>${when(at.t)}</span></p>` : '') : `<p>${this.homes(id).map(p => ART[p.id]).join('')}<span>${this.homes(id).length ? 'Look in the glowing water' : 'Nobody in the village will say where'}</span></p>`}</article>`;
   }
   click(e) {
     const b = e.target.closest('button'); if (!b) return;

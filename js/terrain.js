@@ -14,7 +14,7 @@ const islands = [[-31.5, 6.6, 1.7], [-24.5, 12, 1.5], [-34, 11.5, 1.4]];
 
 const isleAt = (x, z) => { let h = -9; for (const [ix, iz, rx, rz, top] of SHORE.isles) h = Math.max(h, top - (top + 2.2) * (((x - ix) / rx) ** 2 + ((z - iz) / rz) ** 2)); return h; };
 export function sample(x, z) {
-  if (inland(x, z) > .5) { const { r, t, q, lake: L } = lay(x, z), h = height(x, z), I = L && t < 0 && h > lake.LEVEL + .05; return { h, valley: true, lake: L, t: I ? .6 + (h - lake.LEVEL) * 4 : t, q: I ? -3 : q, v: L ? 0 : r.v + r.slope * 3, alt: h - (L ? lake.LEVEL : r.E), d: 99, marsh: 0, patch: noise(x * .22 + 40, z * .22 + 9) }; }
+  if (inland(x, z) > .5) { const { r, t, q, lake: L } = lay(x, z), h = height(x, z), I = L && t < 0 && h > lake.LEVEL + .05; return { h, valley: true, lake: L, t: I ? .6 + (h - lake.LEVEL) * 4 : t, q: I ? -3 : q, v: L ? 0 : r.v + r.slope * 3, worn: lake.worn(x, z), kept: lake.flat(x, z), alt: h - (L ? lake.LEVEL : r.E), d: 99, marsh: 0, patch: noise(x * .22 + 40, z * .22 + 9) }; }
   const d = z - shoreZ(x), marsh = smooth(-12.5, -19, x);
   const I = isleAt(x, z); if (I > .02) return { h: height(x, z), d: 8 + I * 6.5, marsh: 0, patch: noise(x * .22 + 40, z * .22 + 9) };
   return { h: height(x, z), d, marsh, patch: noise(x * .22 + 40, z * .22 + 9) };

@@ -2,7 +2,7 @@
 // at: [x, z]. turn: which way they face (0 is south, toward the lake). block: how much room they take.
 export const PEOPLE = {
   fenwick: { name: 'Fenwick', role: 'Innkeeper', at: [-100.6, 8.3], turn: .3, look: { skin: 0xe2ac86, hair: 0x8b8378, cut: 'bald', beard: 'tache', top: 0x4a5f52, under: 0xe9e0cc, legs: 0x4b4640, apron: 0xd9d0b8, wide: 1.16, pose: 'folded' } },
-  tobias: { name: 'Tobias', role: 'Retired netmaker', at: [-95.2, 24.6], dock: true, turn: -.6, look: { skin: 0xd79a72, hair: 0xd8d4c8, cut: 'short', beard: 'full', hat: 'knit', hatColor: 0x34505f, top: 0x34505f, coat: 0x55503c, legs: 0x3f4648, holds: 'pipe', stern: 1 } },
+  tobias: { name: 'Tobias', role: 'Retired netmaker', at: [-90.9, 34.5], turn: -.5, look: { skin: 0xd79a72, hair: 0xd8d4c8, cut: 'short', beard: 'full', hat: 'knit', hatColor: 0x34505f, top: 0x34505f, coat: 0x55503c, legs: 0x3f4648, holds: 'pipe', stern: 1 } },
   ada: { name: 'Ada', role: 'Miller', at: [-63.6, 44.4], turn: -1.2, look: { skin: 0x9a6547, hair: 0x2a211d, cut: 'short', hat: 'scarf', hatColor: 0xb8653f, top: 0x7c8b83, under: 0xdcd2ba, legs: 0x5a5148, apron: 0xe6dfcd, pose: 'folded' } },
   wren: { name: 'Wren', role: 'Painter', at: [-82.9, 16.3], turn: 1.5, look: { skin: 0xf0c4a0, hair: 0xa5532f, cut: 'plait', hat: 'beret', hatColor: 0x6d4259, top: 0x5b7f86, skirt: 0x4a5a63, scarf: 0xd2a94f, glasses: 1, pose: 'paint' } },
   // inside the tavern

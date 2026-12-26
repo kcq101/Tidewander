@@ -7,6 +7,7 @@ import { bobberGeometry, flyGeometry, dressRod } from './gearmodels.js';
 import { makeFish, fishLength } from './fishmodel.js';
 import { depth, level } from './terrain.js';
 import { waters as river, flowAt } from './river.js';
+import { LAKE } from './data/lake.js';
 import { Fly } from './fly.js';
 import { rand, lerp, pickWeighted, clamp, damp, angleTo, smooth } from './util.js';
 
@@ -53,7 +54,7 @@ export class Fishing {
     this.wiggle = 1; this.fx.ripple(this.bobber.position.x, this.bobber.position.z, 1.5); this.audio.nibble(0); this.lure = Math.max(0, this.lure - 1); if (this.wild && !this.visitor) { const f = this.fly.skate(this.target); if (f) this.rise(f); } return true;
   }
   guest(dist, called) { // nobody around? someone swims in from the blue. called: one that likes the bait, if any live here
-    const b = this.bobber.position, w = (this.wild ? river : SHORE.waters).reduce((m, q) => { const d = Math.hypot(q.at[0] - b.x, q.at[1] - b.z) - q.r; return d < m[0] ? [d, q] : m; }, [1e9])[1], at = this.shoal.spot(w, [b.x, b.z], dist) || [b.x, b.z];
+    const b = this.bobber.position, w = (this.wild ? river : b.x < -44 ? LAKE.waters : SHORE.waters).reduce((m, q) => { const d = Math.hypot(q.at[0] - b.x, q.at[1] - b.z) - q.r; return d < m[0] ? [d, q] : m; }, [1e9])[1], at = this.shoal.spot(w, [b.x, b.z], dist) || [b.x, b.z];
     const B = this.bait, likes = Object.keys(w.fish).filter(id => B.likes.includes(id)); if (called && !likes.length && !B.big) return null;
     const id = pickWeighted(Object.fromEntries(Object.entries(w.fish).filter(([id]) => !called || !likes.length || likes.includes(id)).map(([id, n]) => [id, n * (likes.includes(id) ? 3 : 1) * (this.shoal.keen?.(id) ?? 1)]))), f = this.shoal.add(w, at, 1, id, B.big); if (f) f.guest = true; return f;
   }
@@ -136,12 +137,12 @@ export class Fishing {
       if (this.t < .4) { this.end.copy(this.tip); this.end.y -= .35; } else { if (!this.thrown) { this.thrown = true; this.a.copy(this.tip); this.bobber.visible = true; } const e = 1 - (1 - f) ** 1.6; B.set(lerp(this.a.x, T.x, e), lerp(this.a.y, T.y + .1, e) + Math.sin(f * Math.PI) * (1.6 + T.d * .12), lerp(this.a.z, T.z, e)); this.end.copy(B); }
       this.sag = -.25;
       if (f >= 1 && this.wild) { this.set('wait'); this.player.setPose('wait'); this.lure = 99; this.wiggle = this.soft ? .2 : .8; this.quick = !!this.luck; if (this.luck) { this.luck = 0; this.fx.sparkle(T.x, T.y + .4, T.z, 10, [0xe6cd92, 0xffffff], 2); } this.soft ? this.fx.ripple(T.x, T.z, 1) : this.fx.splash(T.x, T.z, .35); this.audio.plop(this.soft ? .25 : .6); this.fly.land(T, this.soft); }
-      else if (f >= 1) { this.set('wait'); this.player.setPose('wait'); this.audio.plop(); this.fx.splash(T.x, T.z, .55); this.lure = rand(.5, 1.3); this.wiggle = .8; let near = this.shoal.nearest(T.x, T.z, 7.5, this.bait); this.quick = false; this.lure *= this.bait.wait;
+      else if (f >= 1) { this.set('wait'); this.player.setPose('wait'); this.audio.plop(); this.fx.splash(T.x, T.z, .55); this.lure = rand(.5, 1.3); this.wiggle = .8; let near = this.shoal.nearest(T.x, T.z, 7.5, this.bait); this.quick = false; this.lure *= this.bait.wait * (this.lamp?.() ? .5 : 1); /* the Keeper's Lantern draws them in the dark */
         if (this.hot?.(T.x, T.z)) { this.lure = .1; this.quick = true; } // they bite at anything in a frenzy
-        if (this.luck) { this.luck = 0; this.lure = .15; this.quick = true; this.fx.sparkle(T.x, .4, T.z, 10, [0xe6cd92, 0xffffff], 2); }
+        if (this.luck) { this.luck = 0; this.lure = .15; this.quick = true; this.fx.sparkle(T.x, T.y + .4, T.z, 10, [0xe6cd92, 0xffffff], 2); }
         if ((this.bait.likes.length || this.bait.big) && !this.bait.likes.includes(near?.id) && Math.random() < .5) near = this.guest(5, true) || near; // the bait calls
         if (this.aimed && this.aim) { // skill casting: just ahead of a fish is perfect, on its head is not
-          const lead = this.aim.lead(T.x, T.z), hit = this.aim.bonk(T.x, T.z); if (lead) { near = lead; this.lure = .12; this.quick = true; this.fx.sparkle(T.x, .5, T.z, 16, [0xe9c878, 0xffffff], 2.6); this.audio.perfect(); this.ui.nice(); this.perfects = (this.perfects || 0) + 1; }
+          const lead = this.aim.lead(T.x, T.z), hit = this.aim.bonk(T.x, T.z); if (lead) { near = lead; this.lure = .12; this.quick = true; this.fx.sparkle(T.x, T.y + .5, T.z, 16, [0xe9c878, 0xffffff], 2.6); this.audio.perfect(); this.ui.nice(); this.perfects = (this.perfects || 0) + 1; }
           else if (hit) { near = null; const s = this.shoal.spot(hit.w, [hit.x, hit.z], 5); if (s) hit.goal = s; hit.wait = 0; hit.fright = 1.2; this.audio.splash(.3); }
         }
         this.next = near; if (!near) this.lure = rand(1, 2) * this.bait.wait; }

@@ -14,7 +14,7 @@ export const LAKE = {
   // Things standing in the water: [x, z, radius]
   rocks: [[-128, 55.5, 2.4], [-104, 47, .9], [-118, 74, .8], [-68, 48, .8], [-108, 87, .9], [-133, 70, 1]],
   dead: [[-137, 84], [-141, 82], [-150, 86], [-134, 90], [-140, 95], [-153, 90], [-143, 87.5], [-131, 86], [-151, 80.5], [-138, 99], [-145, 79], [-134, 95.5]],
-  boat: { at: [-88.8, 29], turn: 2.6 },         // where your boat waits when you are up here
+  boat: { at: [-89.5, 29], turn: 2.6 },         // where your boat waits when you are up here
   colors: { shallow: 0x8fc4b4, mid: 0x2f7f88, deep: 0x123f5c, foam: 0xf3f8f8 },
   ground: { sand: 0xb7ab92 },
   platforms: [
@@ -39,6 +39,9 @@ export const LAKE = {
     { prop: 'bench', at: [-104, 21.4], turn: 3.1, block: .6 }, { prop: 'pine', at: [-96.6, 89.4], turn: 1 },
     { prop: 'keeperChest', at: [-146, 3], turn: 0, block: .7 },
   ],
+  // Trodden paths, where nothing grows: points along the middle and a half-width.
+  paths: [{ w: 3.6, path: [[-95.4, 10.4], [-93.6, 11.6]] }, { w: 1, path: [[-92.4, 19.4], [-93, 13], [-92.2, 6.6]] }, { w: .95, path: [[-96, 10.5], [-102.4, 8.2], [-104.8, 13.6]] }, { w: 1, path: [[-93, 12], [-86.4, 11.4], [-82, 13.6], [-79.8, 13.6]] },
+    { w: .85, path: [[-71, 13.6], [-67.6, 15.4], [-65.4, 24], [-65, 35], [-64, 41.6]] }, { w: .8, path: [[-94, 73.4], [-95.6, 71.2], [-97.4, 70.4]] }],
   // No trees or boulders here: [x, z, radius]
   open: [[-94, 8, 15], [-104, 14, 11], [-76, 14, 8], [-68, 18, 6], [-62, 41, 7], [-92, 22, 9], [-96, 91, 4], [-97, 68, 11], [-76, 61, 4], [-147, 93, 4], [-146, 4, 4], [-164, 66, 4]],
   // Lights that come on at dusk: [x, y, z, size, color]

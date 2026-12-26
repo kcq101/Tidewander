@@ -57,7 +57,7 @@ export class World {
   // Which planting rules apply in a chunk, and whether one of them lets something grow at a spot.
   rules(cx, cz) { const x0 = cx * SIZE, wild = inland(x0 + SIZE / 2, cz * SIZE + SIZE / 2), mixed = x0 < -36 && x0 > -80; return [[SHORE.scatter, false], [RIVER.scatter, true]].filter(([, valley]) => mixed || valley === wild > .5).flatMap(([rules, valley]) => rules.map(r => [r, valley])); }
   grows(rule, valley, s, x, z) {
-    if (!!s.valley !== valley) return false; for (const f in rule.where) { const q = rule.where[f]; if (s[f] < q[0] || s[f] > q[1]) return false; }
+    if (!!s.valley !== valley || s.worn > .3) return false; for (const f in rule.where) { const q = rule.where[f]; if (s[f] < q[0] || s[f] > q[1]) return false; }
     if (rule.solid && valley && RIVER.open.some(([ox, oz, or]) => Math.hypot(x - ox, z - oz) < or)) return false;
     return !platformAt(x, z, .25) && !obstacles.some(o => o.fixed && Math.hypot(x - o.x, z - o.z) < o.r + .2);
   }
@@ -82,7 +82,7 @@ export class World {
     for (const [rule, valley] of this.rules(cx, cz)) for (let i = Math.floor(rule.per * SIZE * SIZE + r()); i--;) {
       const x = x0 + r() * SIZE, z = z0 + r() * SIZE, a = r(), b = r(), s = sample(x, z);
       if (!this.grows(rule, valley, s, x, z)) continue;
-      const sc = lerp(...rule.scale, b);
+      const sc = lerp(...rule.scale, b) * (1 - .45 * (s.kept || 0)); /* the villagers cut their grass */
       M.compose(P.set(x, s.h, z), Q.setFromAxisAngle(UP, a * 6.283), S.setScalar(sc)); (lists[rule.prop] ??= []).push(M.clone());
       if (rule.solid && (z < SHORE.bounds.z[1] + 1 || x < -44)) { const o = { x, z, r: rule.solid * sc * .7 }; obstacles.push(o); grp.solids.push(o); }
     }

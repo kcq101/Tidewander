@@ -49,6 +49,7 @@ function fins(f, puffed) {
       const h = n.h * { spiny: Math.sqrt(Math.sin(Math.min(1, t * .85 + .12) * 3.14)) * (j ? 1.05 : .82), soft: (1 - t * .55) * smooth(0, .25, t + .12), sweep: 1 - t * .85, fringe: Math.sin(t * 3.14) ** .7 * (Math.round(t * 26) % 2 ? 1 : .86) }[n.kind];
       return [[-.5 + u * L, s * y, 0], [-.5 + u * L + n.h * (.35 + t * .35), s * (y + h), 0]]; });
   }
+  if (b.barbels) for (const [u, l] of b.barbels) for (const s of u > .03 && b.barbels.length === 1 ? [0] : [-.02, .02]) { const x = -.5 + u * L, y = -profile(b.bottom, u) * .95; v(x - .006, y, s, .1); v(x + .008, y, s, .1); v(x + l * .35, y - l, s * 1.6, .6); } // whiskers
   const T = b.tail, x0 = -.5 + L - .012, h0 = profile(b.top, 1);
   strip(14, t => { const s = t * 2 - 1, q = Math.abs(s); return [[x0, s * h0 * .95, 0], [x0 + T.len * (1 - T.fork * (1 - q) * .85 - (T.fork < 0 ? -T.fork * q * q * .5 : 0)) + (T.streamer && s > .8 ? T.streamer : 0), s * T.spread, 0]]; });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
