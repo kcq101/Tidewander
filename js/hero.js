@@ -1,7 +1,7 @@
 // The angler from a 3D file: a rigged .glb with Mixamo bone names and idle, walk and run clips.
 // The clips move the legs. Everything to do with fishing is posed here, by reaching the hands to the rod.
 import * as THREE from 'three';
-import { CHARACTER } from './config.js';
+import { CHARACTER, MOVE } from './config.js';
 import { clamp, damp, lerp, smooth } from './util.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
@@ -68,10 +68,17 @@ export class Hero {
   }
   bend(o, rx, ry, rz = 0) { if (!o) return; this.turn(o, this.t1.setFromEuler(this.eul.set(rx, ry, rz)).premultiply(this.facing).multiply(this.t2.copy(this.facing).invert())); }
 
+  // How much of the run is mixed into the walk at this share of full speed.
+  jog(w) { return clamp((w - .27) / .73, 0, 1); }
+  // How far the legs move on, so the feet keep pace with the ground: radians, two steps to a turn.
+  stride(dt, pace) { const S = CHARACTER.gait; return pace < .25 ? 0 : dt * Math.PI * 2 * pace / lerp(S.walk, S.run, this.jog(pace / MOVE.speed)); }
+
   update(dt, P, w) {
-    const p = P.pose, pt = P.poseT, t = P.t, an = P.antic, at = P.anticT, sailing = p === 'idle' && P.sail > .6, walk = smooth(.05, .3, w), run = smooth(.45, .8, w);
+    const p = P.pose, pt = P.poseT, t = P.t, an = P.antic, at = P.anticT, sailing = p === 'idle' && P.sail > .6, walk = smooth(.05, .3, w), run = this.jog(w), beat = P.phase * 2, stir = walk * (.4 + run * .6);
     // ---- where the rod, the free hand and the body want to be. The rod is carried over the shoulder.
     let grip = [-.25, 1.2, .24], rod = -.72, tilt = .24, left = 0, L = null, fist = .25, lean = w * .1, hop = 0, rz = 0, sink = 0, sit = 0, hx = 0, hy = 0, rock = 0, fast = 11;
+    // the arm with the rod gives with every step and swings a little against the legs; the rod nods after it
+    if (p === 'idle' && walk > .01) { grip = [-.25 + Math.cos(P.phase) * .018 * stir, 1.2 + Math.sin(beat - .5) * .034 * stir, .24 + Math.cos(P.phase) * .055 * stir]; rod += Math.sin(beat - 1.3) * .045 * stir; tilt += Math.cos(P.phase - .4) * .03 * stir; rz = (P.bank || 0) + Math.cos(P.phase) * .016 * stir; fast = lerp(11, 24, walk); }
     if (p === 'idle' && walk < .1 && !an) { if (P.glance) { hy = P.toward(P.glance); hx = .12; } }
     if (an) {
       const k = smooth(0, .4, at) * (an === 'sit' ? 1 : smooth(0, .4, HERO_ANTICS[an] - at));
@@ -91,7 +98,7 @@ export class Hero {
 
     // ---- the clips: feet keep time with the footsteps you hear
     const cyc = P.phase / (Math.PI * 2), A = this.clips; if (A.idle) A.idle.setEffectiveWeight(1 - walk);
-    for (const [k, v] of [['walk', walk * (1 - run)], ['run', walk * run]]) if (A[k]) { const T = A[k].getClip().duration; A[k].setEffectiveWeight(v); A[k].timeScale = 0; A[k].time = ((cyc % 1) + 1) % 1 * T; }
+    for (const [k, v] of [['walk', walk * (1 - run)], ['run', walk * run]]) if (A[k]) { const T = A[k].getClip().duration; A[k].setEffectiveWeight(v); A[k].timeScale = 0; A[k].time = (((cyc - (k === 'run' ? CHARACTER.gait.runLag : 0)) % 1) + 1) % 1 * T; }
     this.mixer.update(dt);
 
     const e = 1 - Math.exp(-fast * dt), G = this.grip; G.x += (grip[0] - G.x) * e; G.y += (grip[1] - G.y) * e; G.z += (grip[2] - G.z) * e;

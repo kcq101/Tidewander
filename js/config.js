@@ -10,6 +10,9 @@ export const CHARACTER = {
   look: 'angler',
   model: 'assets/angler.glb',
   height: 2.35,                 // world units
+  // How far each clip carries the body in one full cycle (two steps), in world units, and how far into a cycle the run clip
+  // starts compared with the walk. With these right, a planted foot stays where it is. Measured from the feet of angler.glb.
+  gait: { walk: 1.47, run: 3.6, runLag: .24 },
   turn: 0,                      // radians, if the model faces the wrong way
 };
 
@@ -37,7 +40,9 @@ export const VIEW = {
   read: .38,                    // pitch when standing still with fish close by, so you can pick a target
   range: [.03, 1.02],           // how far a thumb can tilt it
   fishRange: [.61, 1.05],       // and while a line is out
-  follow: { walk: .4, boat: .6, auto: 1.3 }, // how firmly it swings round behind you: 0 never turns by itself
+  // Swinging round behind you. It waits until you have kept to a new course for `after` seconds, more than `slack` radians
+  // off its own, then turns no faster than `speed` radians a second. Zigzags and quick looks to the side leave it alone.
+  follow: { after: 1.4, slack: .45, speed: .75, ease: 1.7 },
 };
 
 export const DIFFICULTY = {
