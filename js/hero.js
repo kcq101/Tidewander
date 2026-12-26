@@ -57,10 +57,12 @@ export class Hero {
     H.parent.getWorldQuaternion(q).invert(); H.quaternion.copy(q.multiply(this.t2)); H.updateWorldMatrix(false, true);
   }
   t2 = Q();
-  // Hold something up between both hands: palms facing each other, fingers up.
-  cup(side, k) {
+  // Turn an open hand: by default palms face each other with fingers up, to hold something between them.
+  // palm and up, if given, are directions in the body's own space.
+  cup(side, k, palm, up) {
     if (k < .01) return; const N = side === 'L' ? 'Left' : 'Right', s = side === 'L' ? 1 : -1, H = this.bones[N + 'Hand'], F = this.bones[N + 'ForeArm'];
-    y.set(-s * .08, 1, .1).normalize(); z.set(-s, 0, 0).addScaledVector(y, -y.x * -s).normalize(); x.crossVectors(y, z); M.makeBasis(x, y, z); this.t2.setFromRotationMatrix(M).premultiply(this.facing);
+    if (up) y.set(...up).normalize(); else y.set(-s * .08, 1, .1).normalize(); if (palm) z.set(...palm); else z.set(-s, 0, 0);
+    z.addScaledVector(y, -y.dot(z)).normalize(); x.crossVectors(y, z); M.makeBasis(x, y, z); this.t2.setFromRotationMatrix(M).premultiply(this.facing);
     // the forearm takes half of the twist, so the wrist doesn't wring
     H.getWorldPosition(b); F.getWorldPosition(c); n.subVectors(b, c).normalize(); H.getWorldQuaternion(q).invert().premultiply(this.t2); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
     this.turn(F, this.t1.setFromAxisAngle(n, Math.atan2(q.x * n.x + q.y * n.y + q.z * n.z, q.w) * k));
@@ -83,7 +85,7 @@ export class Hero {
     if (an) {
       const k = smooth(0, .4, at) * (an === 'sit' ? 1 : smooth(0, .4, HERO_ANTICS[an] - at));
       if (an === 'wave') { left = k; L = [.5 + Math.sin(at * 9) * .1, 1.78, .16]; hx = -.18 * k; fist = 0; }
-      if (an === 'scan') { left = k; L = [.33, 1.8, .2]; fist = 0; hy = Math.sin(at * 1.7) * .6 * k; hx = -.1 * k; }
+      if (an === 'scan') { left = k; L = [.29, 1.79, .3]; fist = 0; hy = Math.sin(at * 1.7) * .6 * k; hx = -.1 * k; }
       if (an === 'stretch') { left = k; L = [.22, 1.95, -.08]; lean = -.16 * k; hx = -.25 * k; }
       if (an === 'sit') { sit = 1; sink = -.76; hy = Math.sin(t * .4) * .35; hx = -.05; left = k; L = [.27, 1.02, .42]; lean = .14; }
     }
@@ -123,6 +125,9 @@ export class Hero {
     if (reel) { const s = p === 'reel' ? (P.crank = (P.crank || 0) + dt * (P.reeling ? 15 : 1)) : .6; P.rod.localToWorld(this.wrist.set(.15, .13 + Math.sin(s) * .045, .02 + Math.cos(s) * .045)); this.handL.lerp(P.body.worldToLocal(this.wrist), 1 - Math.exp(-22 * dt)); }
     else if (L) this.handL.lerp(this.wrist.set(...L), 1 - Math.exp(-16 * dt));
     if (this.w.L > .01) this.reach('L', W(this.wrist.copy(this.handL)), this.w.L); if (p === 'show') this.cup('L', smooth(0, .18, pt));
+    if (an === 'wave') this.cup('L', this.w.L, [0, 0, 1], [.12 + Math.sin(at * 9 - .5) * .26, 1, .08]); // a friendly palm to whoever is watching, thumb toward the head
+    if (an === 'scan') this.cup('L', this.w.L, [0, -1, .25], [-1, .12, .3]); // a flat hand shading the eyes
+    if (an === 'stretch') this.cup('L', this.w.L, [-.5, 0, 1], [-.1, 1, 0]);
     this.fist('L', fist);
   }
 }
