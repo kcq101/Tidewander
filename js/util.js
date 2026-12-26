@@ -20,14 +20,14 @@ export const seeded = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s
 
 // Values shared by every custom shader.
 export const U = {
-  time: { value: 0 }, player: { value: new THREE.Vector3() }, noise: { value: null }, fade: { value: 1 },
+  time: { value: 0 }, player: { value: new THREE.Vector3() }, noise: { value: null }, fade: { value: 1 }, thin: { value: new THREE.Vector2(7, 14) },
 };
 
 // Whatever stands between the camera and the angler thins out. Off (U.fade 0) for close-ups.
 export function thin(s) {
-  s.uniforms.uFade = U.fade;
-  s.fragmentShader = 'uniform float uFade;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-    if (vViewPosition.z < 14. && uFade > 0.) { float k = mix(1., smoothstep(7., 14., vViewPosition.z), uFade), n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (n > k) discard; }`);
+  s.uniforms.uFade = U.fade; s.uniforms.uThin = U.thin;
+  s.fragmentShader = 'uniform float uFade; uniform vec2 uThin;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    if (vViewPosition.z < uThin.y && uFade > 0.) { float k = mix(1., smoothstep(uThin.x, uThin.y, vViewPosition.z), uFade), n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (n > k) discard; }`);
 }
 // Join simple shapes, each with its own colour, into one mesh: one prop is one draw call.
 export function merge(list) {

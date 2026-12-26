@@ -27,7 +27,17 @@ export const MOVE = { speed: 5.4, turn: 12, wade: -0.34, maxStep: 0.72 };
 // In Easy the first thumb walks from anywhere and a second thumb looks.
 export const CONTROLS = {
   walkSide: 'right',            // 'right' or 'left'
-  look: { turn: .8, up: .2, down: .24, speed: .0052, ease: .75 }, // radians; ease = how quickly it drifts back while walking
+  look: { speed: .0052, ease: .75, rest: 1.6 }, // speed: radians per pixel; ease = how quickly the tilt drifts back while walking; rest = seconds the camera stays where you turned it
+};
+
+// Where the camera sits. pitch: how steeply it looks down, in radians; low shows the horizon, steep shows the water.
+export const VIEW = {
+  low: { pitch: .22, dist: 9.4, ahead: 0, up: 2.75, fov: 6 },     // walking and boating
+  steep: { pitch: .85, dist: 20, ahead: 2.9, up: .7, fov: 0 },    // casting, waiting and fighting
+  read: .38,                    // pitch when standing still with fish close by, so you can pick a target
+  range: [.03, 1.02],           // how far a thumb can tilt it
+  fishRange: [.61, 1.05],       // and while a line is out
+  follow: { walk: .4, boat: .6, auto: 1.3 }, // how firmly it swings round behind you: 0 never turns by itself
 };
 
 export const DIFFICULTY = {

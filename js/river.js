@@ -54,7 +54,7 @@ export function valley(x, z, shore) {
     const E = lerp(r.E, byZ(z, 1), smooth(7, 18, t) * smooth(6, -8, z)), calm = smooth(24, 8, z); let g = E + .35 + noise(x * .13, z * .13) * .55 * smooth(1, 5, t);
     if (q > 0) {
       const side = Math.abs(x - byZ(z, 0)); g += (5 * (1 - Math.exp(-q * .2)) + 3 * noise(x * .19 + 9, z * .19) * smooth(0, 5, q)) * lerp(.25, 1, calm);
-      g += smooth(17, 40, side) * (5 + 15 * noise(x * .055 + 4, z * .055)) * calm;
+      g += smooth(17, 40, side) * (5 + 15 * noise(x * .055 + 4, z * .055)) * calm * smooth(0, 10, q);
     }
     if (z < -106) { const c = smooth(-108.6, -110.4, z - noise(x * .3, 2) * 1.6), top = 13.7 + noise(x * .22, z * .22) * 2.2 + smooth(-114, -135, z) * (6 + 16 * noise(x * .06 + 8, z * .06)); g = lerp(g, Math.max(g, top), c); }
     h = lerp(shore, g, k);
