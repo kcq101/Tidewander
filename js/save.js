@@ -29,11 +29,13 @@ const num = (v, d = 0) => Number.isFinite(v) && v >= 0 ? v : d, obj = v => v && 
 // How far the story at the lake has come. step counts up through js/data/tale.js; everything else is what has been found, lit or won.
 const list = (v, ok) => (Array.isArray(v) ? v : []).filter(ok);
 const tidy = d => { d = obj(d); return { step: Math.min(99, Math.floor(num(d.step))), lit: list(d.lit, s => typeof s === 'string'), rings: list(d.rings, Number.isInteger).length === 3 ? d.rings : null, seen: !!d.seen, lamp: d.lamp !== false, views: list(d.views, s => typeof s === 'string'), pike: !!d.pike, met: list(d.met, s => typeof s === 'string'), darts: num(d.darts), stones: num(d.stones) }; };
+// What the map shows so far, or null for a player from before there was one. See js/atlas.js.
+const sheet = d => d && ['x', 'z', 'w', 'd'].every(k => Number.isInteger(d[k]) && d[k] % 4 === 0) && d.w > 0 && d.d > 0 && d.w * d.d < 4e6 && typeof d.near === 'string' && typeof d.far === 'string' ? { ...d, found: list(d.found, s => typeof s === 'string') } : null;
 export class Save {
   // Read a slot. Anything missing or damaged falls back to a sensible start, piece by piece.
   constructor(slot, data = {}) {
     data = obj(data); this.slot = slot; this.badge = typeof data.badge === 'string' ? data.badge : null; this.mode = DIFFICULTY[data.mode] ? data.mode : null; this.look = typeof data.look === 'string' ? data.look : null;
-    this.coins = Math.floor(num(data.coins)); this.sold = num(data.sold); this.time = num(data.time, .1) % 1; this.wish = FISH[data.wish] ? data.wish : 'fluke'; this.wishes = num(data.wishes); this.sailed = !!data.sailed; this.hiked = !!data.hiked; this.rowed = !!data.rowed; this.tale = tidy(data.tale);
+    this.coins = Math.floor(num(data.coins)); this.sold = num(data.sold); this.time = num(data.time, .1) % 1; this.wish = FISH[data.wish] ? data.wish : 'fluke'; this.wishes = num(data.wishes); this.sailed = !!data.sailed; this.hiked = !!data.hiked; this.rowed = !!data.rowed; this.tale = tidy(data.tale); this.map = sheet(data.map);
     this.basket = (Array.isArray(data.basket) ? data.basket : []).filter(f => FISH[f?.id] && num(f.inches));
     this.fish = {}; for (const [id, r] of Object.entries(obj(data.fish))) if (r && num(r.count)) this.fish[id] = { count: r.count, best: num(r.best), first: num(r.first), at: r.at && Number.isFinite(r.at.x) && Number.isFinite(r.at.z) ? r.at : null };
     this.owned = {}; this.using = {};
@@ -44,7 +46,7 @@ export class Save {
     try { return new Save(slot, JSON.parse(s)); } catch { raw.set('damaged.' + slot, s); return null; } // keep the damaged text, in case it can be rescued
   }
   static erase(slot) { raw.del('save.' + slot); }
-  write() { const { badge, mode, look, time, wish, wishes, sailed, hiked, rowed, tale, coins, sold, basket, fish, owned, using } = this; return raw.set('save.' + this.slot, JSON.stringify({ v: VERSION, badge, mode, look, time, wish, wishes, sailed, hiked, rowed, tale, coins, sold, basket, fish, owned, using })); }
+  write() { const { badge, mode, look, time, wish, wishes, sailed, hiked, rowed, tale, map, coins, sold, basket, fish, owned, using } = this; return raw.set('save.' + this.slot, JSON.stringify({ v: VERSION, badge, mode, look, time, wish, wishes, sailed, hiked, rowed, tale, map, coins, sold, basket, fish, owned, using })); }
 
   gear(kind) { return gear(kind, this.using[kind]); }
   get species() { return Object.keys(this.fish).filter(id => FISH[id]).length; }
