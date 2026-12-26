@@ -4,14 +4,15 @@ import * as THREE from 'three';
 import { SKYLINE } from './data/horizon.js';
 import { sample } from './terrain.js';
 import { geometry } from './props.js';
-import { U, box, cyl, merge, cone, hash, noise, seeded, smooth, lerp } from './util.js';
+import { U, blob, box, cyl, merge, cone, hash, noise, seeded, smooth, lerp } from './util.js';
 
-const F = SKYLINE.far, TILE = 64;
+const F = SKYLINE.far, TILE = 64, FAR = ['spruce', 'pine', 'mangrove', 'cypress', 'palm']; // plants tall enough to see from far off
 // Plants are laid out per 16-unit chunk from a seed, so the far trees stand exactly where the near ones will.
 export const chunkSeed = (cx, cz) => seeded(Math.floor(hash(cx, cz) * 1e9));
 
 // The land climbs gently behind the map, starting farther out where the lake lies.
-const swell = (x, z) => smooth(...(x < -46 ? [112, 132] : [66, 110]), z) * (4 + 14 * noise(x * .03, z * .03));
+// Along the swamp it waits until the trees behind the Blue Eye.
+const swell = (x, z) => { const wet = smooth(-46, -34, x) * smooth(104, 88, x); return lerp(smooth(...(x < -46 ? [112, 132] : [66, 110]), z), smooth(120, 134, z), wet) * (4 + 14 * noise(x * .03, z * .03)); };
 
 export class Horizon {
   constructor(scene, world) {
@@ -34,15 +35,15 @@ export class Horizon {
     const S = 16, tiles = {}, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), V = new THREE.Vector3(), [ax, bx] = F.trees.x, [az, bz] = F.trees.z;
     for (let cx = Math.floor(ax / S); cx < bx / S; cx++) for (let cz = Math.floor(az / S); cz < bz / S; cz++) {
       const r = chunkSeed(cx, cz), list = this.world.rules(cx, cz);
-      for (const [rule, valley] of list) for (let i = Math.floor(rule.per * S * S + r()); i--;) {
-        const x = cx * S + r() * S, z = cz * S + r() * S; r(); const b = r(); if (rule.prop !== 'spruce' && rule.prop !== 'pine') continue;
-        const s = sample(x, z); if (!this.world.grows(rule, valley, s, x, z)) continue; const y = s.h + swell(x, z), sc = lerp(...rule.scale, b);
+      for (const [rule, land] of list) for (let i = Math.floor(rule.per * S * S + r()); i--;) {
+        const x = cx * S + r() * S, z = cz * S + r() * S; r(); const b = r(); if (!FAR.includes(rule.prop)) continue;
+        const s = sample(x, z); if (!this.world.grows(rule, land, s, x, z)) continue; const y = s.h + swell(x, z), sc = lerp(...rule.scale, b);
         (tiles[rule.prop + Math.floor(x / TILE) + ',' + Math.floor(z / TILE)] ??= []).push(M.compose(P.set(x, y, z), Q, V.setScalar(sc)).clone());
       }
     }
-    const tree = l => merge(l.map(([r, h, y, c]) => cone(r, h, c, { at: [0, y, 0], shade: .4 }, 5))), geo = { spruce: tree([[1.2, 2.6, 2, 0x337062], [.75, 2.4, 3.5, 0x49896f]]), pine: tree([[1.1, 2, 1.9, 0x54824e], [.7, 1.8, 2.9, 0x659453]]) }, near = this.near;
+    const tufts = l => merge(l.map(([r, y, c, k]) => blob(r, c, { at: [0, y, 0], scale: [1, k, 1], shade: .4 }, 0))), tree = l => merge(l.map(([r, h, y, c]) => cone(r, h, c, { at: [0, y, 0], shade: .4 }, 5))), geo = { spruce: tree([[1.2, 2.6, 2, 0x337062], [.75, 2.4, 3.5, 0x49896f]]), pine: tree([[1.1, 2, 1.9, 0x54824e], [.7, 1.8, 2.9, 0x659453]]), mangrove: tufts([[1.75, 3.5, 0x4c7a3f, .75], [.9, 1.2, 0x55483a, 1.2]]), cypress: tufts([[1.7, 5.7, 0x5d8250, .6], [.32, 2.6, 0x7a6a58, 9]]), palm: tufts([[1.5, 4.3, 0x6f9a4c, .35], [.15, 2, 0x9a8468, 14]]) }, near = this.near;
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = s => { s.uniforms.uNear = near; s.vertexShader = 'uniform vec4 uNear;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { vec3 ip = instanceMatrix[3].xyz; if (ip.x > uNear.x && ip.x < uNear.y && ip.z > uNear.z && ip.z < uNear.w) transformed *= 0.; }'); };
-    this.woods = Object.entries(tiles).map(([k, L]) => { const m = new THREE.InstancedMesh(geo[k.startsWith('spruce') ? 'spruce' : 'pine'], mat, L.length); L.forEach((q, i) => m.setMatrixAt(i, q)); m.computeBoundingSphere(); this.scene.add(m); return m; });
+    this.woods = Object.entries(tiles).map(([k, L]) => { const m = new THREE.InstancedMesh(geo[k.match(/^[a-z]+/)[0]], mat, L.length); L.forEach((q, i) => m.setMatrixAt(i, q)); m.computeBoundingSphere(); this.scene.add(m); return m; });
   }
   // Mountains and islands beyond the map, on rings that widen with distance.
   peaks() {

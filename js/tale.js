@@ -6,7 +6,6 @@ import { PEOPLE } from './data/village.js';
 import { STEP, GOAL, TALK, RIDDLE, CHART, VERSE, ORDER, BEACON, RINGS, VIEWS, FOUND, LETTER, PAID, PIKE } from './data/tale.js';
 import { ART } from './icons.js';
 import { CARVED } from './villageprops.js';
-import { DOOR } from './tavern.js';
 import { rings } from './games.js';
 import { outline } from './fishmodel.js';
 import { shut } from './lake.js';
@@ -36,7 +35,7 @@ export class Tale {
   // What is within reach. aboard: standing in the boat.
   near(P, aboard) {
     const T = this.t, S = STEP;
-    if (room.now) { for (const p of Object.values(this.tavern.people)) if (Math.hypot(P.x - p.x, P.z - p.z) < 2.75) return { kind: 'talk', act: () => this.chat(p.id, p) }; return far(P, DOOR.at) < 1.5 ? { kind: 'exit', act: () => this.go.out() } : null; }
+    if (room.now) { for (const p of Object.values(this.tavern.people)) if (Math.hypot(P.x - p.x, P.z - p.z) < 2.75) return { kind: 'talk', act: () => this.chat(p.id, p) }; return far(P, this.tavern.door.at) < 1.5 ? { kind: 'exit', act: () => this.go.out() } : null; }
     if (P.x > -58) return null;
     if (Math.abs(P.x - LAKE.door.at[0]) < 5 && P.z > 24 && P.z < 33 && T.step === S.cove) return { kind: 'stone', act: () => this.games.play('door', T.rings) };
     if (P.x < -138 && P.z < 10 && far(P, LAKE.props.find(p => p.prop === 'keeperChest').at) < (aboard ? 5.6 : 2.6) && T.step === S.tarn) return { kind: 'chest', act: () => this.open() };
@@ -102,20 +101,20 @@ export class Tale {
   carved(id) { return this.pics.cache['carved' + id] ??= this.pics.shoot(() => { const m = new THREE.Mesh(merge(CARVED[id]()), stoneMat); m.scale.setScalar(.52); m.position.y = -.5; m.rotation.y = -.7; return m; }, .57, 1); }
   // The notes page: what to do next, then every clue so far.
   notes() {
-    const T = this.t, S = STEP, L = [], verse = l => `<blockquote>${l.map(x => `<p>${x}</p>`).join('')}</blockquote>`; document.body.classList.remove('news');
+    const T = this.t, S = STEP, L = [], head = this.save.waded ? 'At the lake' : 'Next', verse = l => `<blockquote>${l.map(x => `<p>${x}</p>`).join('')}</blockquote>`; document.body.classList.remove('news');
     if (T.step === S.riddle) L.push(['Tobias\'s riddle', verse(RIDDLE)]); if (T.step === S.chart) L.push(['Where the box went down', verse(CHART)]);
     if (T.step >= S.lantern) { if (T.step < S.cove) L.push(['Cut into the lid', verse(VERSE)]); L.push(['The keeper\'s lantern', '<p>It lights itself at dusk. While it burns, fish find your bait twice as fast.</p>']); }
     if (T.seen && T.step < S.tarn) L.push(['The chapel window', this.art('window')]);
     const left = VIEWS.filter(v => !T.views.includes(v.id)); if (T.met.includes('wren') && left.length) L.push(['Wren\'s lost places', `<div class="strip">${left.map(v => `<figure><img class="painting" src="${this.view(v.id)}" alt=""></figure>`).join('')}</div>`]);
     if (T.met.includes('pike') && !T.pike) L.push(['Ada\'s pike', `<p>A northern pike, ${PIKE} inches or longer. By the mill, or in the Drowned Wood.</p>`]);
-    return `<article class="notes"><header><h2>Next</h2></header><p class="next">${GOAL[T.step] || GOAL.at(-1)}</p></article>${L.map(([h, b]) => `<article class="notes"><header><h2>${h}</h2></header>${b}</article>`).join('')}`;
+    return `<article class="notes"><header><h2>${head}</h2></header><p class="next">${GOAL[T.step] || GOAL.at(-1)}</p></article>${L.map(([h, b]) => `<article class="notes"><header><h2>${h}</h2></header>${b}</article>`).join('')}`;
   }
 
   update(dt) {
     const P = this.player.pos, T = this.t; if (!T) return;
     if (this.rise) this.haul(dt); if (this.guttering) this.gutter(dt);
     if (this.showing) { const s = this.showing; s.wait -= dt; if (s.wait < 0 && !s.went) { s.went = true; if (shut.mist && T.step >= STEP.cove) { this.news(); this.audio.fanfare(3); } } if ((s.t -= dt) < 0) this.showing = null; }
-    const on = T.step >= STEP.lantern && P.x < 90 && !room.now ? smooth(.3, .8, this.sky.night) : 0, h = this.player.heading, F = 1 + Math.sin(U.time.value * 8) * .04; this.halo.material.opacity = on * .95 * F; this.pool.material.opacity = on * .34 * F; this.halo.visible = this.pool.visible = on > .01; this.halo.position.set(P.x - Math.cos(h) * .55, P.y + .72, P.z + Math.sin(h) * .55); this.pool.position.set(P.x, Math.max(surface(P.x, P.z), level(P.x, P.z)) + .12, P.z); this.lit = on > .5;
+    const on = T.step >= STEP.lantern && !room.now ? smooth(.3, .8, this.sky.night) : 0, h = this.player.heading, F = 1 + Math.sin(U.time.value * 8) * .04; this.halo.material.opacity = on * .95 * F; this.pool.material.opacity = on * .34 * F; this.halo.visible = this.pool.visible = on > .01; this.halo.position.set(P.x - Math.cos(h) * .55, P.y + .72, P.z + Math.sin(h) * .55); this.pool.position.set(P.x, Math.max(surface(P.x, P.z), level(P.x, P.z)) + .12, P.z); this.lit = on > .5;
     if (room.now) return; const [cx, cz] = LAKE.chest.at, d = Math.hypot(P.x - cx, P.z - cz);
     if (T.step === STEP.chart && d < 9 && !this.rise && (this.wet -= dt) < 0) { this.wet = .5 + Math.random() * .8; this.fx.ripple(cx + Math.random() * 1.6 - .8, cz + Math.random() * 1.6 - .8, .5, .7); } // a few bubbles, for sharp eyes
     if (shut.mist && this.boat.aboard && P.z < 55.5 && P.x < -134 && P.x > -160) { if ((this.moan -= dt) < 0) { this.moan = 14; this.ui.toast('cove', 'The mist turns you back'); this.audio.hush({ f: 300, to: 200, dur: 1.4, vol: .3, attack: .5 }); } } else this.moan = Math.min(this.moan, 1);

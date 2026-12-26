@@ -61,10 +61,37 @@ class Door extends Panel {
   }
   update(dt) { if (this.done && this.open && (this.wait -= dt) < 0) { this.end(); this.onEnd('door', true); } }
 }
+// Frogs: hold to crouch, let go to jump. Too short or too long and she is in the water. First over the pads wins.
+class Frogs extends Panel {
+  kind = 'frog';
+  start() {
+    const lane = () => { const L = [0]; while (L.at(-1) < 760) L.push(L.at(-1) + 62 + Math.round(rand(74))); return L; }; this.goal = 0; this.pads = lane(); this.n = this.pads.length - 1;
+    this.me = { i: 0, x: 0, y: 0, st: 'sit' }; this.her = { i: 0, x: 0, y: 0, st: 'sit', wait: 2.1 }; this.cam = 0; this.power = 0; this.held = false; this.over = false; this.t = 0;
+    this.begin('Frog race', 'frog', '<svg id="race" viewBox="0 0 300 300"></svg>', ''); this.say('Hold to crouch, let go to jump. The arc shows how far.'); this.draw();
+    const pad = this.root.querySelector('.play'); pad.onpointerdown = e => { if (this.over || this.me.st !== 'sit') return; this.held = true; this.power = 0; pad.setPointerCapture?.(e.pointerId); }; pad.onpointerup = () => { if (this.held) this.leap(this.me, this.reach); this.held = false; }; pad.onpointercancel = () => { this.held = false; };
+  }
+  say(t) { this.foot.innerHTML = `<p>${t}</p>${this.over ? `<div class="answers"><button data-again>${ART.frog}<b>Again</b></button><button data-close>${ART.close}<b>Done</b></button></div>` : ''}`; }
+  get reach() { const k = this.power % 2; return 30 + 135 * (k > 1 ? 2 - k : k); } // it swings up, then down again: too eager is as bad as too slow
+  leap(f, by) { f.from = f.x; f.to = Math.min(f.x + by, this.pads.at(-1)); f.k = 0; f.st = 'air'; this.audio.tone(f === this.me ? 300 : 210, { type: 'triangle', dur: .16, to: 620, vol: .14 }); }
+  move(f, dt) {
+    if (f.st === 'air') { f.k += dt / .46; f.x = f.from + (f.to - f.from) * Math.min(1, f.k); f.y = Math.sin(Math.min(1, f.k) * Math.PI) * 46; if (f.k >= 1) { f.y = 0; const i = this.pads.findIndex((p, n) => n > f.i && Math.abs(p - f.x) < 21), near = Math.abs(this.pads[f.i] - f.x) < 21; if (i > 0 || near) { if (i > 0) f.i = i; f.x = this.pads[f.i]; f.st = 'sit'; f.wait = rand(.45, 1.05); if (f === this.me) this.audio.mallet(4 + f.i % 6, .1); } else { f.st = 'wet'; f.wait = 1; if (f === this.me) this.audio.splash(.35); } } }
+    else if (f.st === 'wet' && (f.wait -= dt) < 0) { f.x = this.pads[f.i]; f.st = 'sit'; f.wait = .7; }
+  }
+  update(dt) {
+    if (this.over) return; this.t += dt; if (this.held) this.power += dt * .95; const H = this.her, M = this.me; this.move(M, dt); this.move(H, dt);
+    if (H.st === 'sit' && (H.wait -= dt) < 0 && H.i < this.n) { const gap = this.pads[H.i + 1] - H.x; this.leap(H, gap + (Math.random() < .2 ? 30 * (Math.random() < .5 ? -1 : 1) : rand(-10, 10))); }
+    this.cam = damp(this.cam, M.x, 5, dt); const won = M.i === this.n && M.st === 'sit', lost = H.i === this.n && H.st === 'sit';
+    if (won || lost) { this.over = true; this.say(won ? 'Yours is over! Duchess is pretending not to care.' : 'Duchess is over first. She always bows, it is unbearable.'); if (won) this.audio.fanfare(2); else this.audio.mallet(2, .14); this.onEnd('frog', won, 1); } this.draw();
+  }
+  draw() {
+    const X = x => 78 + x - this.cam, lane = (y, f, c, d) => { const s = f.st === 'wet' ? .4 : 1, squat = f === this.me && this.held ? .75 : 1; return `${this.pads.map((p, i) => X(p) < -60 || X(p) > 380 ? '' : i === this.n ? `<path d="M${X(p) - 24} ${y + 16}q4-26 30-26h400v40H${X(p) - 24}z" fill="#8a7a4c"/><path d="M${X(p) - 14} ${y - 4}q10-8 22-7h400v8z" fill="#7a9a4a"/>` : `<ellipse cx="${X(p)}" cy="${y + 8}" rx="24" ry="9" fill="${i % 2 ? '#6f9a48' : '#5e8a40'}"/><path d="M${X(p)} ${y + 8}l22-6v7z" fill="#2f6a66"/>`).join('')}<g transform="translate(${X(f.x).toFixed(1)} ${(y - f.y + (f.st === 'wet' ? 12 : 0)).toFixed(1)}) scale(1 ${squat})" opacity="${s}"><path d="M-16 4q-4-10 4-15 8-8 18-5 12 1 12 9 0 8-9 11z" fill="${c}"/><path d="M-12 5q-10 0-8-6t10-4M4 5l3-7" stroke="${d}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="9" cy="-15" r="5" fill="${c}"/><circle cx="10" cy="-16" r="2.600" fill="#e8c04a"/><circle cx="11" cy="-16" r="1.300" fill="#1a1518"/></g>`; };
+    const r = this.held ? this.reach : 0, a = X(this.me.x); $('#race').innerHTML = `<rect width="300" height="300" rx="14" fill="#2f6a66"/>${[40, 130, 245, 280].map((y, i) => `<path d="M${(20 + i * 63 - this.cam * .6 % 60)} ${y}q9-7 18 0t18 0" stroke="#7fb0a6" stroke-width="2.500" fill="none" opacity=".5"/>`).join('')}${lane(96, this.her, '#b98148', '#8a5a30')}${lane(212, this.me, '#7fc08a', '#4f9060')}${r ? `<path d="M${a} 200q${r / 2}-92 ${r} 0" fill="none" stroke="#f3ecdc" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><circle cx="${a + r}" cy="214" r="6" fill="none" stroke="#f3ecdc" stroke-width="3"/>` : ''}<text x="14" y="26" fill="#e3d7b4" font-size="15">Duchess</text><text x="14" y="150" fill="#e3d7b4" font-size="15">You</text>`;
+  }
+}
 export class Games {
   // g: { audio, onEnd(kind, won, score), onTurn(at), onOpen, onClose }
   constructor(g) {
-    Object.assign(this, g); this.all = { darts: new Darts(g), stones: new Stones(g), door: new Door(g) }; this.now = null;
+    Object.assign(this, g); this.all = { darts: new Darts(g), stones: new Stones(g), door: new Door(g), frog: new Frogs(g) }; this.now = null;
     // Presses are read from the finger itself: right after a drag, such as a throw, phones swallow the next click.
     const root = $('#game'), on = e => e.target.closest?.('button, [data-ring]'); let down = null; root.addEventListener('pointerdown', e => { down = on(e); }); root.addEventListener('pointerup', e => { const u = document.elementFromPoint(e.clientX, e.clientY)?.closest('button, [data-ring]'); if (u && u === down) this.press(u); down = null; }); root.addEventListener('click', e => { if (e.detail === 0 && on(e)) this.press(on(e)); }); // detail 0: a keyboard
   }

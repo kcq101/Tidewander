@@ -3,6 +3,7 @@
 import { SHORE } from './data/biomes.js';
 import { RIVER } from './data/river.js';
 import { LAKE } from './data/lake.js';
+import { SWAMP } from './data/swamp.js';
 import { SHEET as S, SIGHT, LANDMARKS, ROOFS } from './data/map.js';
 import { FISH } from './data/fish.js';
 import { STEP } from './data/tale.js';
@@ -14,9 +15,9 @@ import { reach } from './river.js';
 import { clamp, hash, lerp, noise } from './util.js';
 const $ = s => document.querySelector(s), K = 3, C = S.cell, NX = S.w / C, NZ = S.d / C, T = C * K; // K: dots per world unit
 const PAPER = '#eae4d5', INK = '#22373f', rgb = h => [h >> 16, h >> 8 & 255, h & 255], css = h => '#' + h.toString(16).padStart(6, '0');
-const P = Object.fromEntries(Object.entries({ deep: 0x5b8a97, mid: 0x7fadb1, low: 0xb3d0c8, sand: 0xe8dbb9, dune: 0xdccb9f, scrub: 0xb4ba87, marsh: 0xa7af7b, wood: 0x9a8067, meadow: 0xb7c08d, hill: 0x92a37a, cliff: 0xaeadb2, snow: 0xf3f6fa, rock: 0xa09a92 }).map(([a, b]) => [a, rgb(b)]));
+const P = Object.fromEntries(Object.entries({ deep: 0x5b8a97, mid: 0x7fadb1, low: 0xb3d0c8, sand: 0xe8dbb9, dune: 0xdccb9f, scrub: 0xb4ba87, marsh: 0xa7af7b, wood: 0x9a8067, meadow: 0xb7c08d, hill: 0x92a37a, cliff: 0xaeadb2, snow: 0xf3f6fa, rock: 0xa09a92, moss: 0xa3b080, jungle: 0x869a6c, tea: 0x9aa57c, bog: 0x6f8f7c, lagoon: 0x4f8f8a, eye: 0x3f9fc4 }).map(([a, b]) => [a, rgb(b)]));
 const canvas = (w, h, o) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; };
-const mix = (a, b, t) => [0, 1, 2].map(i => lerp(a[i], b[i], t)), HOUSES = [...SHORE.props, ...RIVER.props].filter(p => ROOFS[p.prop]);
+const mix = (a, b, t) => [0, 1, 2].map(i => lerp(a[i], b[i], t)), HOUSES = [...SHORE.props, ...RIVER.props, ...SWAMP.props].filter(p => ROOFS[p.prop]);
 
 // One bit for every square of the sheet, written as text in the save.
 const pack = a => { const b = new Uint8Array(Math.ceil(a.length / 8)); a.forEach((v, i) => { if (v) b[i >> 3] |= 1 << (i & 7); }); return btoa(String.fromCharCode(...b)); };
@@ -44,7 +45,7 @@ export class Atlas {
     this.masks(); this.plan();
   }
   store() { this.dirty = false; this.save.map = { x: S.x, z: S.z, w: S.w, d: S.d, near: pack(this.near), far: pack(this.far), found: [...this.found] }; if (this.save.badge) this.save.write(); }
-  hidden(x, z) { return x < -130 && x > -162 && (z < 26 ? z > -10 && shut.door : z < 52 && shut.mist); } // behind the mist, or behind the stone door
+  hidden(x, z) { return shut.roots && z > 104.6 && x > 1 && x < 27 || x < -130 && x > -162 && (z < 26 ? z > -10 && shut.door : z < 52 && shut.mist); } // behind the mist, the stone door or the roots
   look(x, z, afloat) {
     let news = false; const n = SIGHT.near[+!!afloat], f = SIGHT.far[+!!afloat], r = Math.ceil(f / C), ci = Math.floor((x - S.x) / C), cj = Math.floor((z - S.z) / C);
     for (let j = Math.max(0, cj - r); j <= Math.min(NZ - 1, cj + r); j++) for (let i = Math.max(0, ci - r); i <= Math.min(NX - 1, ci + r); i++) {
@@ -75,9 +76,10 @@ export class Atlas {
     for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {
       const q = (j + 1) * W + i + 1, n = (j * T + i) * 4, x = x0 + (i + .5) / K, z = z0 + (j + .5) / K, h = H[q], d = D[q], p = platformAt(x, z), gx = H[q + 1] - H[q - 1], gz = H[q + W] - H[q - W], shade = clamp((gx + gz) * -.28, -.2, .16); let c, line = 0, v = null;
       if (p) c = p.wood ? P.wood : P.rock;
+      else if (z > 40 && x > -40) { v = sample(x, z); const open = clamp((v.swamp ? 1 - Math.max(v.west || 0, v.east || 0) : 1), 0, 1); c = !v.swamp ? P.scrub : d > 0 ? mix(mix(P.tea, d < 1 ? P.tea : P.bog, clamp(d - .5, 0, 1)), v.spring > .5 ? P.eye : P.lagoon, Math.max(v.spring, open * clamp((d - .5) / 1.6, 0, 1))) : v.worn > .4 ? P.dune : v.rim > .3 && h > 1.4 ? P.rock : mix(P.moss, P.jungle, clamp((v.q + 1) / 6, 0, 1)); }
       else if (d > 0) c = d < .9 ? mix(P.low, P.mid, d / .9) : mix(P.mid, P.deep, clamp((d - .9) / 2.2, 0, 1));
       else if (x < -44 && (v = sample(x, z)).valley) c = v.alt > 10 ? mix(P.cliff, P.snow, clamp((v.alt - 10) / 3, 0, 1)) : v.worn > .4 ? P.dune : mix(P.meadow, v.q > 5 ? P.cliff : P.hill, clamp((v.q - .5) / 5, 0, 1));
-      else { const s = z - shoreZ(x); c = x < -17 && s > 5 && z > -30 ? P.marsh : s > 12 ? mix(P.dune, P.scrub, clamp((s - 12) / 9, 0, 1)) : P.sand; }
+      else { const s = z - shoreZ(x), w = z > 12 ? sample(x, z).worn || 0 : 0; c = w > .4 ? P.dune : x < -17 && s > 5 && z > -30 ? P.marsh : s > 12 ? mix(P.dune, P.scrub, clamp((s - 12) / 9, 0, 1)) : P.sand; }
       const e = (Math.abs(clamp(D[q + 1], -.6, .6) - clamp(D[q - 1], -.6, .6)) + Math.abs(clamp(D[q + W], -.6, .6) - clamp(D[q - W], -.6, .6))) * .5; if (!p && e > .012 && Math.abs(d) < .24) line = clamp(1.5 - Math.abs(d) / e, 0, 1); // the water's edge
       const slope = (Math.abs(gx) + Math.abs(gz)) * .5, m = Math.abs((h / 3.2 + 100) % 1 - .5) * 3.2, hill = d < -.5 && slope > .02 && slope < 1.6 ? clamp(1.1 - (1.6 - m) / Math.max(slope, .06), 0, 1) * .4 : 0; // a contour every few steps up
       const wash = 1 + (d > 0 ? 0 : shade) + (noise(x * .5, z * .5) - .5) * .07, edge = p ? 0 : line * .62; for (let o = 0; o < 3; o++) { a.data[n + o] = lerp(c[o] * wash, [34, 55, 63][o], edge); b.data[n + o] = [34, 55, 63][o]; } a.data[n + 3] = 255; b.data[n + 3] = Math.max(line * .62, hill, p ? .5 : 0) * 255;
@@ -87,7 +89,7 @@ export class Atlas {
   // Trees and roofs, cut off at the edge of the square; its neighbor draws the rest.
   details(ci, cj) {
     const x = this.colorX, X0 = S.x + ci * C, Z0 = S.z + cj * C; x.save(); x.beginPath(); x.rect(ci * T, cj * T, T, T); x.clip(); x.scale(K, K); x.translate(-S.x, -S.z);
-    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const n = hash(i * 3 + 1, j * 7), X = S.x + (i + .2 + hash(i, j + 9) * .6) * C, Z = S.z + (j + .2 + hash(i + 5, j) * .6) * C; if (n > .72 || level(X, Z) - height(X, Z) > -.25) continue; const v = sample(X, Z), pine = v.valley ? v.q > 1.2 && v.alt < 11 : X > reach && v.d > 30; if (!pine) continue; const r = 1 + n * .7; x.fillStyle = n > .36 ? '#6f8a68' : '#5f7d63'; x.beginPath(); x.moveTo(X, Z - r * 1.5); x.lineTo(X + r, Z + r * .7); x.lineTo(X - r, Z + r * .7); x.fill(); }
+    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const n = hash(i * 3 + 1, j * 7), X = S.x + (i + .2 + hash(i, j + 9) * .6) * C, Z = S.z + (j + .2 + hash(i + 5, j) * .6) * C; if (n > .72 || level(X, Z) - height(X, Z) > -.25) continue; const v = sample(X, Z), pine = v.swamp ? v.q > 0 && v.rim < .2 : v.worn > .2 ? false : v.valley ? v.q > 1.2 && v.alt < 11 : X > reach && v.d > 30; if (!pine) continue; const r = 1 + n * .7; x.fillStyle = n > .36 ? '#6f8a68' : '#5f7d63'; x.beginPath(); if (v.swamp) { x.arc(X, Z, r * .95, 0, 7); x.fill(); continue; } x.moveTo(X, Z - r * 1.5); x.lineTo(X + r, Z + r * .7); x.lineTo(X - r, Z + r * .7); x.fill(); }
     for (const p of HOUSES) { const [w, d, c] = ROOFS[p.prop], [X, Z] = p.at; if (Math.abs(X - X0 - C / 2) > 8 || Math.abs(Z - Z0 - C / 2) > 8) continue; x.save(); x.translate(X, Z); x.rotate(-(p.turn || 0)); x.beginPath(); if (d) x.rect(-w, -d, w * 2, d * 2); else x.arc(0, 0, w, 0, 7); x.fillStyle = css(c); x.fill(); x.lineWidth = .3; x.strokeStyle = INK; x.stroke(); if (d > 1.5) { x.beginPath(); x.moveTo(-w, 0); x.lineTo(w, 0); x.globalAlpha = .5; x.stroke(); } x.restore(); }
     x.restore();
   }

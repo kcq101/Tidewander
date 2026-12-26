@@ -11,7 +11,8 @@ export const RODS = [
   { id: 'keeper', name: 'The Keeper\'s Rod', price: 0, secret: true, reel: 1.55, reach: 5, forgive: 1.8, shows: [4, 4, 4], color: 0x2f4f4a, band: 0xd9a441 },
 ];
 // Baits. likes: which fish come from farther away for it. wait: 1 is a normal wait for a bite, smaller is sooner.
-//        where: sold at that shop only; both shops sell the rest. secret (any gear): never sold, only found.
+//        where: sold at that shop only; every shop sells the rest. secret (any gear): never sold, only found.
+//        rare: rare and legendary fish come to it first, in any still water.
 //        big: how strongly the largest fish are drawn (0 = no difference).
 export const BAITS = [
   { id: 'worm', name: 'Nightcrawler', price: 0, likes: [], wait: 1, big: 0 },
@@ -22,7 +23,11 @@ export const BAITS = [
   { id: 'minnow', name: 'Shiner Minnow', price: 15, likes: ['yellow_perch', 'walleye', 'smallmouth'], where: 'river', wait: .8, big: 0 },
   { id: 'crayfish', name: 'Lake Crayfish', price: 35, likes: ['burbot', 'lake_trout', 'smallmouth'], where: 'river', wait: .75, big: 0 },
   { id: 'plug', name: 'Carved Plug', price: 60, likes: ['northern_pike', 'lake_trout', 'arctic_char'], where: 'river', wait: .75, big: 0 },
+  { id: 'popper', name: 'Frog Popper', price: 20, likes: ['peacock_bass', 'snook', 'mayan_cichlid'], where: 'swamp', wait: .8, big: 0 },
+  { id: 'mullet', name: 'Live Mullet', price: 40, likes: ['tarpon', 'snook', 'mangrove_snapper'], where: 'swamp', wait: .75, big: 0 },
+  { id: 'cutbait', name: 'Cut Bait', price: 60, likes: ['electric_eel', 'alligator_gar'], where: 'swamp', wait: .75, big: 0 },
   { id: 'eel', name: 'Moon Eel', price: 90, likes: [], wait: .7, big: 1 },
+  { id: 'glimmer', name: 'Glimmer Jar', price: 0, secret: true, likes: [], wait: .6, big: 0, rare: 1 },
 ];
 // Flies, for the river. The same fields as baits: a fly that a fish likes is taken more often.
 export const FLIES = [
@@ -40,14 +45,17 @@ export const BOBBERS = [
   { id: 'whale', name: 'Carved Whale', price: 25 },
   { id: 'bell', name: 'Bell-Metal Bobber', price: 0, secret: true },
   { id: 'owl', name: 'Ilse\'s Owl', price: 0, secret: true },
+  { id: 'lily', name: 'Moon Lily', price: 0, secret: true },
+  { id: 'frog', name: 'Glass Frog', price: 0, secret: true },
 ];
 // Boats. prop: the model in js/props.js. finder: how far away it notices a feeding frenzy.
 export const BOATS = [
   { id: 'rowboat', name: 'Rowboat', price: 0, prop: 'rowboat', speed: 5.6, finder: 50, shows: [1, 1] },
   { id: 'skiff', name: 'Bay Skiff', price: 90, prop: 'skiff', speed: 9, finder: 70, shows: [3, 2], motor: 1 },
   { id: 'cruiser', name: 'Offshore Cruiser', price: 260, prop: 'cruiser', speed: 12.5, finder: 130, shows: [4, 4], motor: .7 },
+  { id: 'airboat', name: 'Airboat', price: 200, prop: 'airboat', where: 'swamp', speed: 11, finder: 80, shows: [4, 2], motor: 1.35 },
 ];
 export const GEAR = { rod: RODS, bait: BAITS, fly: FLIES, bobber: BOBBERS, boat: BOATS };
 // What each shop sells.
-export const STOCK = { shore: ['rod', 'bait', 'bobber', 'boat'], river: ['rod', 'fly', 'bait', 'bobber', 'boat'] };
+export const STOCK = { shore: ['rod', 'bait', 'bobber', 'boat'], river: ['rod', 'fly', 'bait', 'bobber', 'boat'], swamp: ['rod', 'bait', 'bobber', 'boat'] };
 export const gear = (kind, id) => GEAR[kind].find(g => g.id === id) || GEAR[kind][0];
