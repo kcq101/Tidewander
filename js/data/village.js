@@ -7,6 +7,6 @@ export const PEOPLE = {
   wren: { name: 'Wren', role: 'Painter', at: [-82.9, 16.3], turn: 1.5, look: { skin: 0xf0c4a0, hair: 0xa5532f, cut: 'plait', hat: 'beret', hatColor: 0x6d4259, top: 0x5b7f86, skirt: 0x4a5a63, scarf: 0xd2a94f, glasses: 1, pose: 'paint' } },
   // inside the tavern
   maren: { name: 'Maren', role: 'Keeper of the Drowned Bell', room: true, at: [-4.1, -3.1], turn: .25, look: { skin: 0xeeb68f, hair: 0x7a3b22, cut: 'bun', top: 0x3f5f66, under: 0xf0e8d6, skirt: 0x5a3f35, apron: 0xe4dac2, pose: 'work' } },
-  joss: { name: 'Joss', role: 'Ferry hand', room: true, at: [4.9, -2.6], turn: -.5, look: { skin: 0x7a4c34, hair: 0x1f1916, cut: 'short', hat: 'cap', hatColor: 0x6a5a40, top: 0x7d3f35, under: 0xe0d7c2, legs: 0x3d4650, scarf: 0x3f6f78 } },
+  joss: { name: 'Joss', role: 'Ferry hand', room: true, at: [4.7, -2.7], stand: [5.5, -1.2], turn: 0, look: { skin: 0x7a4c34, hair: 0x1f1916, cut: 'short', hat: 'cap', hatColor: 0x6a5a40, top: 0x7d3f35, under: 0xe0d7c2, legs: 0x3d4650, scarf: 0x3f6f78 } },
   ilse: { name: 'Ilse', role: 'Retired schoolteacher', room: true, at: [3.95, 1.55], stand: [2.7, 2.95], turn: -1.2, look: { skin: 0xe9bd9a, hair: 0xc9c6c0, cut: 'bun', top: 0x54466b, skirt: 0x463a54, scarf: 0xb9b2a0, glasses: 1, tall: .94 } },
 };

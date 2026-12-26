@@ -65,8 +65,10 @@ export class Games {
   // g: { audio, onEnd(kind, won, score), onTurn(at), onOpen, onClose }
   constructor(g) {
     Object.assign(this, g); this.all = { darts: new Darts(g), stones: new Stones(g), door: new Door(g) }; this.now = null;
-    $('#game').addEventListener('click', e => { const n = this.now; if (!n) return; const r = e.target.closest('[data-ring]'), b = e.target.closest('button'); if (r && n.turn) return n.turn(+r.dataset.ring); if (!b) return; const d = b.dataset; if ('close' in d) { g.audio.tap(); return this.hide(); } if ('again' in d) { g.audio.tap(); return n.start(); } if (d.stone) return n.choose(d.stone); if ('take' in d) return n.take(); });
+    // Presses are read from the finger itself: right after a drag, such as a throw, phones swallow the next click.
+    const root = $('#game'), on = e => e.target.closest?.('button, [data-ring]'); let down = null; root.addEventListener('pointerdown', e => { down = on(e); }); root.addEventListener('pointerup', e => { const u = document.elementFromPoint(e.clientX, e.clientY)?.closest('button, [data-ring]'); if (u && u === down) this.press(u); down = null; }); root.addEventListener('click', e => { if (e.detail === 0 && on(e)) this.press(on(e)); }); // detail 0: a keyboard
   }
+  press(t) { const n = this.now; if (!n) return; const r = t.closest('[data-ring]'), b = t.closest('button'); if (r && n.turn) return n.turn(+r.dataset.ring); if (!b) return; const d = b.dataset; if ('close' in d) { this.audio.tap(); return this.hide(); } if ('again' in d) { this.audio.tap(); return n.start(); } if (d.stone) return n.choose(d.stone); if ('take' in d && !b.disabled) return n.take(); }
   get open() { return !!this.now; }
   play(kind, arg) { this.now = this.all[kind]; if (kind === 'stones') this.now.easy = arg; this.onOpen(); this.now.start(arg); }
   hide() { const n = this.now; if (!n) return; n.end(); this.now = null; this.onClose(n.kind); }
