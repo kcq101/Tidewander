@@ -42,7 +42,7 @@ export const VIEW = {
   fishRange: [.61, 1.05],       // and while a line is out
   // Swinging round behind you. It waits until you have kept to a new course for `after` seconds, more than `slack` radians
   // off its own, then turns no faster than `speed` radians a second. Zigzags and quick looks to the side leave it alone.
-  follow: { after: 1.4, slack: .45, speed: .75, ease: 1.7 },
+  follow: { after: 1.05, slack: .45, speed: .75, ease: 2 },
 };
 
 export const DIFFICULTY = {
