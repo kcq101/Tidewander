@@ -1,5 +1,6 @@
 // The shape of the river valley and the way its water moves, as plain functions: no graphics here.
 import { RIVER } from './data/river.js';
+import * as lake from './lake.js';
 import { clamp, lerp, smooth, noise } from './util.js';
 
 const DS = .5, C = RIVER.course, P = []; // P: a sample every half step along the river
@@ -44,12 +45,15 @@ export const reach = -36; // nothing here matters east of this line
 export const inland = (x, z) => { if (x > -41) return 0; const a = lerp(-54, -41, smooth(-14, -4, z)); return smooth(a, a - 9, x); };
 // t: steps from the water's edge. q: how far up the valley wall, below 0 on the floor.
 export function lay(x, z) {
+  if (lake.belongs(x, z) > .5) { const { e } = lake.shore(x, z); return { r: near(x, z), t: e, q: lake.rise(x, z), lake: true }; }
   const r = near(x, z), t = r.d - r.w; let room = 0; for (const [cx, cz, cr] of RIVER.clearings) { const d = Math.hypot(x - cx, z - cz); if (d < cr + 5) room = Math.max(room, (cr + 1) * smooth(cr + 5, cr - 2, d)); }
-  return { r, t, q: t - 4.6 - 3.4 * noise(x * .07 + 50, z * .07) - room };
+  const q = t - 4.6 - 3.4 * noise(x * .07 + 50, z * .07) - room, v = lake.flat(x, z), e = v > 0 ? lake.shore(x, z).e : 99;
+  return { r, t: Math.min(t, e), q: v > 0 ? lerp(q, Math.min(q, -3), v) : q };
 }
 // Height of the ground, given what the shore would have been here.
 export function valley(x, z, shore) {
-  const k = inland(x, z), { r, t, q } = lay(x, z); let h = shore;
+  const k = inland(x, z); if (k === 1 && z > 32) return lake.carve(x, z, 9); // far from the river
+  const { r, q } = lay(x, z), t = r.d - r.w; let h = shore;
   if (k > 0) {
     const E = lerp(r.E, byZ(z, 1), smooth(7, 18, t) * smooth(6, -8, z)), calm = smooth(24, 8, z); let g = E + .35 + noise(x * .13, z * .13) * .55 * smooth(1, 5, t);
     if (q > 0) {
@@ -57,13 +61,15 @@ export function valley(x, z, shore) {
       g += smooth(17, 40, side) * (5 + 15 * noise(x * .055 + 4, z * .055)) * calm;
     }
     if (z < -106) { const c = smooth(-108.6, -110.4, z - noise(x * .3, 2) * 1.6), top = 13.7 + noise(x * .22, z * .22) * 2.2 + smooth(-114, -135, z) * (6 + 16 * noise(x * .06 + 8, z * .06)); g = lerp(g, Math.max(g, top), c); }
-    h = lerp(shore, g, k);
+    h = lerp(shore, z > -8 ? lake.carve(x, z, g) : g, k);
   }
   if (t < 5) { const a = Math.min(1, r.d / r.w); h = Math.min(h, t < 0 ? r.lvl + .06 - r.D * (1 - a ** 2.6) + (noise(x * .7, z * .7) - .5) * .12 * (1 - a) : r.lvl + .06 + t * .9 + Math.max(0, t - 2) * 3); }
   return h;
 }
 // The height of the water's surface: 0 for the sea, higher up the valley.
-export function levelAt(x, z) { if (x > reach) return 0; const r = near(x, z); return r.d - r.w < 2 ? r.lvl : inland(x, z) > .5 ? -50 : 0; }
+export function levelAt(x, z) { if (x > reach) return 0; const e = z > -8 ? lake.shore(x, z).e : 99; if (z > 32) return e < 2 ? lake.LEVEL : inland(x, z) > .5 ? -50 : 0; const r = near(x, z), t = r.d - r.w; return t < 2 && t < e + 1 ? r.lvl : e < 2 ? lake.LEVEL : t < 2 ? r.lvl : inland(x, z) > .5 ? -50 : 0; }
+// Closer to the lake than to the river?
+export const lakeside = (x, z) => { if (x > -44 || z < -6) return false; const r = near(x, z); return lake.shore(x, z).e < r.d - r.w; };
 
 export const rocks = RIVER.rocks.map(([u, side, r]) => { const p = P[Math.round(sOf(u) / DS)], o = side * p.w; return { x: p.x + p.tz * o, z: p.z - p.tx * o, r, tx: p.tx, tz: p.tz, lvl: p.lvl }; });
 // Which way and how fast the water carries things. Slow at the edges, and nearly still in the lee of a boulder.

@@ -1,5 +1,6 @@
 // The mountain river valley, west of the back bay. The river itself is the list of `course` points:
 // everything else (banks, walls, water, current, where fish lie) follows from it.
+import { LAKE } from './lake.js';
 export const RIVER = {
   id: 'river',
   // From the cliff down to the bay: [x, z, half-width, depth, speed of the current]. Wide, deep and slow makes a pool.
@@ -25,6 +26,7 @@ export const RIVER = {
   platforms: [
     { id: 'bridgeLow', rect: [-70.6, -67.2, -1.9, 10.6], y: .98, wood: true },
     { id: 'bridgeHigh', rect: [-87.6, -76.4, -39.6, -36.8], y: 3.3, wood: true },
+    ...LAKE.platforms,
   ],
   // The river stall, run by a beaver. `stand` is where customers stop.
   shop: { at: [-92.5, 3.2], turn: .2, stand: [-92, 5.4] },
@@ -32,15 +34,14 @@ export const RIVER = {
   balloons: { shore: { at: [-5.6, -.4], off: [-3.5, -1] }, river: { at: [-79.6, 10], off: [-81.6, 9.2] } },
   bear: { at: [-84.6, -99.5], turn: -1.9 },
   deer: [[-103, -20], [-70, -50], [-105, -72], [-50, -1]],
-  glows: [[-96, 1.75, 9.5, 5.5, 0xff9a3c], [-99.6, 2.6, 5.2, 3.2, 0xffd27a], [-92.5, 3.2, 3.4, 2.8, 0xffd27a]],
+  glows: [[-92.5, 3.2, 3.4, 2.8, 0xffd27a], ...LAKE.glows],
   props: [
-    { prop: 'cabin', at: [-101, 3.2], turn: .35, block: 2.9 }, { prop: 'campfire', at: [-96, 9.3], turn: 0, block: .7 },
-    { prop: 'logSeat', at: [-97.8, 10.2], turn: 1.1, block: .7 }, { prop: 'logSeat', at: [-94.4, 10.4], turn: 2, block: .7 }, { prop: 'tent', at: [-90.4, 12.6], turn: -.4, block: 1.3 },
-    { prop: 'signpost', at: [-73.6, 10], turn: .1, block: .3 }, { prop: 'signpost', at: [-37.6, 1.4], turn: -.1, block: .3 },
+    { prop: 'signpost', at: [-37.6, 1.4], turn: -.1, block: .3 },
     { prop: 'bigLog', at: [-104, -26], turn: .7, block: 1.1 }, { prop: 'bigLog', at: [-70.4, -56], turn: 1.9, block: 1.1 }, { prop: 'bigLog', at: [-105, -66], turn: 2.6, block: 1.1 },
+    ...LAKE.props,
   ],
   // No trees or boulders here, so nothing hides the stall, the balloon, the bridges or the deer: [x, z, radius]
-  open: [[-103, -20, 2], [-70, -50, 2], [-105, -72, 2], [-50, -1, 2], [-92, 8, 8], [-79.6, 11, 6], [-85, 8, 5], [-69, 6, 6], [-82, -35, 6]],
+  open: [[-103, -20, 2], [-70, -50, 2], [-105, -72, 2], [-50, -1, 2], [-92, 8, 8], [-79.6, 11, 6], [-85, 8, 5], [-69, 6, 6], [-82, -35, 6], ...LAKE.open],
   scatter: [
     // t = steps from the water's edge, q = how far up the valley wall (below 0 is the flat floor), up = height above the river
     { prop: 'meadowGrass', per: 1.9, where: { t: [1.2, 40], q: [-30, 3], patch: [.3, 1] }, scale: [.7, 1.25] },
@@ -70,6 +71,7 @@ export const RIVER = {
     { u: 13.6, r: 6, fish: { shad: 3, smallmouth: 2 }, count: 4 },
   ],
   places: [
+    ...LAKE.places,
     { id: 'falls', name: 'Thunder Falls', rect: [-140, -57, -140, -87], mark: [-92, -102] },
     { id: 'gorge', name: 'Fern Gorge', rect: [-140, -57, -87, -57], mark: [-97, -70] },
     { id: 'bend', name: 'Birch Bend', rect: [-140, -57, -57, -29], mark: [-80, -50] },
