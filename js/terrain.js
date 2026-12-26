@@ -2,7 +2,7 @@
 import { SHORE } from './data/biomes.js';
 import { RIVER } from './data/river.js';
 import { MOVE } from './config.js';
-import { valley, lay, inland, levelAt, near, reach, rocks } from './river.js';
+import { valley, lay, inland, levelAt, near, reach, rocks, stoneAt } from './river.js';
 import { LAKE } from './data/lake.js';
 import * as lake from './lake.js';
 import { clamp, lerp, smooth, noise } from './util.js';
@@ -51,7 +51,7 @@ export function platformAt(x, z, pad = 0) {
 export const ride = { on: false, x: 0, z: 0, y: .3 };
 // Indoors, a room stands in for the whole world: { surface, canStand }. Set by js/tavern.js.
 export const room = { now: null };
-export const surface = (x, z) => { if (room.now) return room.now.surface(x, z); if (ride.on && Math.abs(x - ride.x) < .6 && Math.abs(z - ride.z) < .6) return ride.y; const p = platformAt(x, z); return p ? p.y : height(x, z); };
+export const surface = (x, z) => { if (room.now) return room.now.surface(x, z); if (ride.on && Math.abs(x - ride.x) < .6 && Math.abs(z - ride.z) < .6) return ride.y; const p = platformAt(x, z); return p ? p.y : stoneAt(x, z)?.top ?? height(x, z); };
 const clearOf = (x, z, r) => x < reach ? lake.clearOf(x, z, r) && rocks.every(o => (x - o.x) ** 2 + (z - o.z) ** 2 > (o.r + r) ** 2) : SHORE.wrecks.every(w => (x - w[0]) ** 2 + (z - w[1]) ** 2 > (w[2] + r) ** 2);
 export const canFloat = (x, z) => x < reach ? depth(x, z) > .42 && lake.sails(x, z) && !platformAt(x, z, .95) : x > SHORE.sea.x[0] && x < SHORE.sea.x[1] && z > SHORE.sea.z[0] && z < SHORE.sea.z[1] && height(x, z) < -.42 && !platformAt(x, z, .95) && !(x > 24 && x < 32 && z > -28 && z < 2) && clearOf(x, z, 1);
 export const castable = (x, z) => depth(x, z) > .4 && (x > reach || z > 30 || near(x, z).slope < .3) && clearOf(x, z, .1) && !platformAt(x, z, .45) && !(x > 25.2 && x < 30.8 && z > -26.5 && z < 0);

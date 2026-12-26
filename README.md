@@ -8,6 +8,8 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Angler:** the right thumb walks and the left turns the camera. Press the angler, pull back and let go to cast; land just ahead of a shadow for a quick bite. Tap when the bobber plunges. In the fight, the right thumb reels and the left leans the rod against the way the fish runs. Blue is the fish's strength; red means let go.
 
+**Jump:** the button in the bottom corner, or J on a keyboard. It aims for the next stone, dock or far bank ahead, and hops in place when there is only deep water. Tapping a nearby stone jumps to it. Five lines of stepping stones cross the river (`crossings` in `js/data/river.js`).
+
 **The view:** low behind you while you walk or sail, so the horizon shows. It rises when you stand near fish, and more when you cast. Drag up or down with the looking thumb to set your own angle.
 
 **River:** walk west past the marsh, or step up to the balloon on the beach. Up here the rod carries a fly, and the current carries the fly. Fish face upstream and rest behind boulders, so drop the fly above one and let it drift past its nose: the dots show the drift, gold when it will pass a fish. In Angler the line swings while you aim; let go when the rings turn green for a soft landing. A splashy one scares fish that are close. A beaver buys fish and sells flies. When mayflies dance over a pool, everything there is hungry.

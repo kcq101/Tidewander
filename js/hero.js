@@ -75,6 +75,7 @@ export class Hero {
   // What the face shows, from what is going on.
   mood(P) {
     const p = P.pose, pt = P.poseT, M = MOODS;
+    if (P.air) return M.glad;
     if (p === 'show') return P.thrill === null ? M.oh : joy(P.thrill, pt);
     if (p === 'shrug') return M.oops;
     if (P.startleT < .5 && (p === 'wait' || p === 'reel')) return M.oh;
@@ -102,6 +103,8 @@ export class Hero {
       if (an === 'sit') { sit = 1; sink = -.76; hy = Math.sin(t * .4) * .35; hx = -.05; left = k; L = [.27, 1.02, .42]; lean = .14; }
     }
     if (sailing) { hy = Math.sin(t * .6) * .3; if (!P.helm) { sit = 2; sink = -.42; left = 1; L = [.24, .98, .34]; lean = .05; } else { left = 1; L = [.16, 1.12, .44]; } rock = Math.sin(t * 1.7) * .03; }
+    const air = P.air, up = air ? smooth(0, .22, air.s) * smooth(1, .72, air.s) : 0, far = air && air.d > .3;
+    if (air) { left = 1; L = [.52, 1.12 + .5 * up, .1]; fist = 0; lean = far ? .16 : .04; hx = -.06; fast = 20; } sink -= .13 * P.thud; lean += .12 * P.thud;
     if (p === 'cast') { const k = smooth(0, .28, pt), f = smooth(.28, .44, pt); grip = [lerp(-.3, -.18, f), lerp(lerp(1.2, 1.46, k), 1.18, f), lerp(lerp(.24, .02, k), .33, f)]; rod = -.6 - k * .7 + f * 2.2; tilt = .2 - f * .15; lean = -.14 * k + .32 * f * smooth(1.1, .5, pt); left = 1; L = [.34, 1.05 + k * .12, .26]; fast = 34; }
     if (p === 'wait') { grip = [-.08, 1.04, .28]; rod = 1 + Math.sin(t * 1.3) * .02; tilt = 0; left = 1; fist = .8; hx = .12; hy = Math.sin(t * .5) * .12; lean = .04; }
     if (p === 'reel') { grip = [-.08, 1.08 + P.bend * .07, .29 - P.bend * .06]; rod = .62 - P.bend * .3; tilt = 0; left = 1; fist = .9; rock = -.07 - P.bend * .16; lean = .1; rz = Math.sin(t * 5) * .03 * P.bend; hx = .05; sink = -.05 * P.bend; }
@@ -129,6 +132,11 @@ export class Hero {
     if (this.w.sit > .01) for (const [N, s] of [['Left', 1], ['Right', -1]]) {
       const ground = this.seat === 1, U = B[N + 'UpLeg'], K = B[N + 'Leg'], F = B[N + 'Foot'], sway = Math.sin(t * 1.1 + s) * .03;
       this.aim(U, K, this.dir.set(...(ground ? [s * .3, .42 + sway, .85] : [s * .22, .02, 1])).normalize().applyQuaternion(this.facing), this.w.sit); this.aim(K, F, this.dir.set(...(ground ? [s * -.02, -.72, .62] : [0, -1, .22])).normalize().applyQuaternion(this.facing), this.w.sit); this.aim(F, B[N + 'ToeBase'], this.dir.set(s * .15, -.25, 1).normalize().applyQuaternion(this.facing), this.w.sit);
+    }
+    // in the air: a stride over a gap, or both knees up for a hop on the spot
+    if (up > .01) for (const [N, s] of [['Left', 1], ['Right', -1]]) {
+      const U = B[N + 'UpLeg'], K = B[N + 'Leg'], F = B[N + 'Foot'], T = !far ? [[s * .16, -.55, .75], [0, -1, -.35]] : s > 0 ? [[.1, -.25, 1], [0, -1, .2]] : [[-.08, -1, -.45], [0, -.55, -.9]];
+      this.aim(U, K, this.dir.set(...T[0]).normalize().applyQuaternion(this.facing), up); this.aim(K, F, this.dir.set(...T[1]).normalize().applyQuaternion(this.facing), up);
     }
     P.rod.updateWorldMatrix(true, true);
     if (p === 'show') { this.reach('R', W(this.wrist.set(-.38, 1.95, .26)), 1); this.cup('R', smooth(0, .18, pt)); this.fist('R', .15); }

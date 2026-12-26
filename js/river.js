@@ -71,7 +71,9 @@ export function levelAt(x, z) { if (x > reach) return 0; const e = z > -8 ? lake
 // Closer to the lake than to the river?
 export const lakeside = (x, z) => { if (x > -44 || z < -6) return false; const r = near(x, z); return lake.shore(x, z).e < r.d - r.w; };
 
-export const rocks = RIVER.rocks.map(([u, side, r]) => { const p = P[Math.round(sOf(u) / DS)], o = side * p.w; return { x: p.x + p.tz * o, z: p.z - p.tx * o, r, tx: p.tx, tz: p.tz, lvl: p.lvl }; });
+// tall: how much the boulder shape is stretched upward. top: where feet rest on it.
+export const rocks = [...RIVER.rocks, ...RIVER.crossings.flatMap(([u, gap, r]) => [-gap, 0, gap].map(side => [u, side, r, .68]))].map(([u, side, r, flat], i) => { const p = P[Math.round(sOf(u) / DS)], o = side * p.w, tall = flat || r * (1 + i % 3 * .18); return { x: p.x + p.tz * o, z: p.z - p.tx * o, r, tall, top: p.lvl - .13 + tall * .67, tx: p.tx, tz: p.tz, lvl: p.lvl }; });
+export const stoneAt = (x, z) => { if (x > reach || z > 14) return null; for (const o of rocks) if ((x - o.x) ** 2 + (z - o.z) ** 2 < (o.r * .72) ** 2) return o; return null; };
 // Which way and how fast the water carries things. Slow at the edges, and nearly still in the lee of a boulder.
 export function flowAt(x, z) {
   if (x > reach) return { x: 0, z: 0, v: 0 }; const r = near(x, z), a = r.d / r.w; if (a >= 1) return { x: 0, z: 0, v: 0 };
