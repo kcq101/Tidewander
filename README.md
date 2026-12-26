@@ -4,7 +4,7 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Play:** https://kcq101.github.io/Tidewander/
 
-**Walk or fish:** the game starts in walking mode, where nothing casts. The **fish** button on the right (F on a keyboard) plants your feet, lifts the camera and turns you to the water; the same button, now gold and reading **walk**, reels in and lets you walk again. It stays in fishing mode after a catch.
+**Walk or fish:** the game starts in walking mode, where nothing casts. The **fish** button on the right (F on a keyboard) plants your feet, lifts the camera and turns you to the water; the same button, now gold and reading **walk** (**move** in the boat), reels in and lets you walk or sail again. It stays in fishing mode after a catch.
 
 **Easy:** drag anywhere to walk. In fishing mode, tap water to cast, then press and hold to reel. A second thumb turns the camera, all the way round if you like.
 
