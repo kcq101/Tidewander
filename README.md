@@ -60,4 +60,4 @@ A naturalist's field journal: dark sea-ink controls with thin lines and brass, p
 
 `python3 -m http.server`, then open http://localhost:8000. Arrow keys walk and lean the rod, space hooks and reels.
 
-Fonts are Marcellus and Alegreya Sans, included in `fonts/` (SIL Open Font License). Three.js r187 is included in `vendor/` (MIT license), minified.
+The font is Grandstander, included in `fonts/` (SIL Open Font License). Three.js r187 is included in `vendor/` (MIT license), minified.

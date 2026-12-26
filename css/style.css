@@ -1,18 +1,17 @@
 /* The look: a naturalist's field journal. Controls are dark sea-ink with hairlines and brass; pages are paper. */
-@font-face { font-family: Marcellus; src: url(../fonts/marcellus.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url(../fonts/alegreya-sans-500.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url(../fonts/alegreya-sans-700.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Grandstander; font-weight: 600; src: url(../fonts/grandstander-600.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Grandstander; font-weight: 800; src: url(../fonts/grandstander-800.woff2) format("woff2"); font-display: swap; }
 :root {
   --night: #12313c; --glass: rgba(15, 40, 50, .8); --lift: rgba(236, 226, 204, .1); --line: rgba(236, 226, 204, .26);
   --bone: #f3ecdc; --haze: #b9c6c3; --brass: #dcb56a; --brick: #a8482f; --go: #dcb56a;
   --paper: #eae4d5; --page: #f5f1e6; --ink: #22373f; --soft: #5b6b6d; --rule: rgba(34, 55, 63, .22);
-  --display: Marcellus, "Optima", "Palatino Linotype", serif; --text: "Alegreya Sans", "Optima", "Gill Sans", system-ui, sans-serif;
+  --type: Grandstander, "Baloo 2", system-ui, sans-serif;
   --shade: 0 2px 10px rgba(6, 22, 30, .28); color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; overflow: clip; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-body { position: fixed; inset: 0; background: #17323d; color: var(--bone); font: 500 19px/1.15 var(--text); font-variant-numeric: lining-nums; }
-b { font-weight: 700; } h1, h2 { font-family: var(--display); font-weight: 400; }
+body { position: fixed; inset: 0; background: #17323d; color: var(--bone); font: 600 19px/1.15 var(--type); font-variant-numeric: lining-nums; }
+b { font-weight: 800; } h1, h2 { font-family: var(--type); font-weight: 800; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: 0; transition: opacity .4s; } .fade #view { opacity: 0; }
 #shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(125% 95% at 50% 46%, transparent 58%, rgba(10, 28, 40, .36)); }
 #shade::before { content: ""; position: absolute; inset: 0 0 58%; background: linear-gradient(rgba(12, 36, 48, .72), transparent); transition: opacity .6s; } .playing #shade::before { opacity: 0; }
@@ -32,9 +31,9 @@ nav { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px;
 /* title */
 #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: max(11vh, 76px) 20px max(7vh, 34px); transition: opacity .5s, transform .5s; }
 .playing #start { opacity: 0; transform: translateY(-16px); pointer-events: none; visibility: hidden; transition: opacity .5s, transform .5s, visibility 0s .5s; }
-h1 { font-size: clamp(44px, 14.4vw, 96px); line-height: 1; letter-spacing: .015em; color: var(--bone); text-shadow: 0 1px 2px rgba(8, 28, 38, .45), 0 4px 30px rgba(8, 28, 38, .55); }
+h1 { font-size: clamp(46px, 15.5vw, 104px); line-height: 1; letter-spacing: -.02em; color: var(--bone); text-shadow: 0 1px 2px rgba(8, 28, 38, .45), 0 4px 30px rgba(8, 28, 38, .55); }
 .picks { display: flex; gap: 12px; width: min(100%, 400px); }
-.picks button { flex: 1; padding: 22px 10px 18px; border-radius: 14px; background: var(--glass); font: 400 25px/1.1 var(--display); box-shadow: inset 0 0 0 1px var(--line), 0 10px 30px rgba(6, 22, 30, .35); }
+.picks button { flex: 1; padding: 22px 10px 18px; border-radius: 14px; background: var(--glass); font: 800 25px/1.1 var(--type); box-shadow: inset 0 0 0 1px var(--line), 0 10px 30px rgba(6, 22, 30, .35); }
 .picks button:active { background: rgba(38, 78, 90, .94); }
 .picks i { display: block; width: 84px; height: 84px; margin: 0 auto 14px; padding: 17px; border-radius: 50%; color: var(--bone); box-shadow: inset 0 0 0 1px var(--line); background: var(--lift); } .picks svg { display: block; width: 100%; height: 100%; }
 #pickAngler i { color: var(--brass); }
@@ -49,7 +48,7 @@ h1 { font-size: clamp(44px, 14.4vw, 96px); line-height: 1; letter-spacing: .015e
 #gauge path { fill: none; stroke-linecap: round; } .back { stroke: rgba(12, 34, 44, .72); stroke-width: 14; } .fill { stroke: #8cc4a4; stroke-width: 7; } #gauge .tire { stroke: #a9cfe0; stroke-width: 3.5; }
 #gauge.hot svg { animation: shake .12s linear infinite; }
 @keyframes shake { 0% { transform: translate(-2px, 1px); } 50% { transform: translate(2px, -1px); } 100% { transform: translate(-2px, 1px); } }
-#bite b { position: absolute; left: -31px; top: -96px; width: 62px; height: 62px; border-radius: 50%; background: var(--brick); color: var(--bone); box-shadow: inset 0 0 0 2px var(--bone), 0 0 0 5px rgba(168, 72, 47, .35), 0 6px 18px rgba(6, 22, 30, .45); font: 400 44px/64px var(--display); text-align: center; transform: scale(0); transition: transform .12s; }
+#bite b { position: absolute; left: -31px; top: -96px; width: 62px; height: 62px; border-radius: 50%; background: var(--brick); color: var(--bone); box-shadow: inset 0 0 0 2px var(--bone), 0 0 0 5px rgba(168, 72, 47, .35), 0 6px 18px rgba(6, 22, 30, .45); font: 800 44px/64px var(--type); text-align: center; transform: scale(0); transition: transform .12s; }
 #bite.show b { transform: scale(1); animation: hop .36s ease-in-out infinite alternate; }
 @keyframes hop { to { margin-top: -9px; } }
 
@@ -79,8 +78,8 @@ h1 { font-size: clamp(44px, 14.4vw, 96px); line-height: 1; letter-spacing: .015e
 .lift #hand { animation: lift .5s ease-out infinite alternate; } .lift i { opacity: .9 !important; border-style: dashed; border-color: var(--brass); }
 @keyframes lift { from { transform: none; } to { transform: scale(1.3); opacity: .3; } }
 
-#toast { position: absolute; left: 50%; top: 24%; display: flex; align-items: center; gap: 12px; padding: 9px 22px 9px 16px; border-radius: 12px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--line), var(--shade); font: 400 24px/1.1 var(--display); transform: translate(-50%, 0); opacity: 0; pointer-events: none; white-space: nowrap; color: var(--bone); }
-#toast b { font-weight: 400; } #toast svg { width: 38px; display: block; color: var(--brass); } #toast.go { animation: toast 1.7s ease-out; }
+#toast { position: absolute; left: 50%; top: 24%; display: flex; align-items: center; gap: 12px; padding: 9px 22px 9px 16px; border-radius: 12px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--line), var(--shade); font: 800 24px/1.1 var(--type); transform: translate(-50%, 0); opacity: 0; pointer-events: none; white-space: nowrap; color: var(--bone); }
+#toast b { font-weight: 800; } #toast svg { width: 38px; display: block; color: var(--brass); } #toast.go { animation: toast 1.7s ease-out; }
 @keyframes toast { 0% { opacity: 0; transform: translate(-50%, 8px); } 15%, 72% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -10px); } }
 
 /* the catch: a page from the journal */
@@ -90,9 +89,9 @@ h1 { font-size: clamp(44px, 14.4vw, 96px); line-height: 1; letter-spacing: .015e
 #rare, .stars { display: flex; align-items: center; gap: 2px; margin: 6px 0 14px; font-size: 18px; color: var(--soft); } #rare svg, .stars svg { width: 19px; fill: rgba(34, 55, 63, .17); } #rare .on, .stars .on { fill: var(--r); } #rare span, .stars span { margin-left: 8px; }
 .measure { display: flex; align-items: center; gap: 14px; } #ruler { flex: 1; padding: 4px 8px 13px; border-bottom: 1px solid var(--ink); background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 10%) 8px bottom / calc(100% - 16px) 7px no-repeat; }
 .grow { animation: grow .8s .4s backwards ease-out; } .grow svg { display: block; width: 100%; max-height: 74px; fill: var(--ink); } @keyframes grow { from { width: 0; } }
-#size { font: 400 40px/1 var(--display); white-space: nowrap; } #size small { font: 500 20px/1 var(--text); color: var(--soft); }
+#size { font: 800 40px/1 var(--type); white-space: nowrap; } #size small { font: 600 20px/1 var(--type); color: var(--soft); }
 #medal svg { display: block; width: 42px; } #medal:empty { display: none; }
-#badge { position: absolute; right: 18px; top: -15px; display: none; align-items: center; gap: 6px; padding: 7px 14px 6px 10px; border-radius: 6px; background: var(--night); color: var(--bone); font-size: 18px; font-weight: 700; } #badge.show { display: flex; } #badge svg { width: 16px; fill: var(--brass); }
+#badge { position: absolute; right: 18px; top: -21px; display: none; align-items: center; gap: 6px; padding: 7px 14px 6px 10px; border-radius: 6px; background: var(--night); color: var(--bone); font-size: 18px; font-weight: 800; } #badge.show { display: flex; } #badge svg { width: 16px; fill: var(--brass); }
 
 #load { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; background: #17323d; transition: opacity .6s; pointer-events: none; }
 #load i { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(243, 236, 220, .3); border-top-color: var(--brass); animation: turn 1.1s linear infinite; } #load p { max-width: 300px; text-align: center; color: var(--bone); }
