@@ -26,9 +26,10 @@ export class Wildlife {
     // a hatch: a pale cloud of mayflies that goes wherever the hatch is
     const m = 60, q = [], s = []; for (let i = 0; i < m; i++) { const a = rand(6.28), d = Math.sqrt(Math.random()) * 4; q.push(Math.cos(a) * d, rand(.4, 2.2), Math.sin(a) * d); s.push(rand(99)); }
     const H = new THREE.BufferGeometry(); H.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); H.setAttribute('seed', new THREE.Float32BufferAttribute(s, 1)); this.k = { value: 0 };
-    this.cloud = new THREE.Points(H, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.time, k: this.k, s: { value: 900 } }, vertexShader: 'attribute float seed; uniform float t, k, s; void main(){ vec3 p = position + vec3(sin(t * 1.3 + seed) * .6, sin(t * 3.1 + seed * 2.) * .45, cos(t * 1.1 + seed * 1.7) * .6); vec4 m = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * m; gl_PointSize = k * .17 * s / -m.z; }', fragmentShader: 'uniform float k; void main(){ float r = length(gl_PointCoord * 2. - 1.); gl_FragColor = vec4(1., .97, .78, smoothstep(1., .5, r) * k); }' })); this.cloud.frustumCulled = false; this.cloud.visible = false; this.cloud.renderOrder = 6; this.root.add(this.cloud);
+    this.cloud = new THREE.Points(H, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.time, k: this.k, s: { value: 900 } }, vertexShader: 'attribute float seed; uniform float t, k, s; void main(){ vec3 p = position + vec3(sin(t * 1.3 + seed) * .6, sin(t * 3.1 + seed * 2.) * .45, cos(t * 1.1 + seed * 1.7) * .6); vec4 m = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * m; gl_PointSize = k * .17 * s / -m.z; }', fragmentShader: 'uniform float k; void main(){ float r = length(gl_PointCoord * 2. - 1.); gl_FragColor = vec4(1., .97, .78, smoothstep(1., .5, r) * k); }' })); this.cloud.frustumCulled = false; this.cloud.visible = false; this.cloud.renderOrder = 6; scene.add(this.cloud);
   }
   update(dt, wild, night, hatch, scale) {
+    this.k.value = damp(this.k.value, hatch ? 1 : 0, 1.2, dt); if (hatch) this.cloud.position.set(hatch.x, level(hatch.x, hatch.z), hatch.z); this.cloud.visible = this.k.value > .03; this.cloud.material.uniforms.s.value = scale;
     this.root.visible = wild; if (!wild) return; const P = U.player.value, t = U.time.value;
     for (const d of this.deer) {
       const dx = d.x - P.x, dz = d.z - P.z, l = Math.hypot(dx, dz) || 1; if (l > 45) { d.x = d.hx; d.z = d.hz; d.away = 0; continue; }
@@ -43,6 +44,5 @@ export class Wildlife {
       if (S < -.25 && !this.hit) { this.hit = true; const a = this.bear.rotation.y, x = this.bear.position.x + Math.sin(a) * 1.9, z = this.bear.position.z + Math.cos(a) * 1.9; this.fx.splash(x, z, .8); this.audio.splash(.3); } if (S < -.55) { this.swipe = rand(3, 8); this.hit = false; }
     }
     this.flutter.material.uniforms.k.value = damp(this.flutter.material.uniforms.k.value, night > .5 ? 0 : 1, 1.5, dt);
-    this.k.value = damp(this.k.value, hatch ? 1 : 0, 1.2, dt); if (hatch) this.cloud.position.set(hatch.x, level(hatch.x, hatch.z), hatch.z); this.cloud.visible = this.k.value > .03; this.cloud.material.uniforms.s.value = scale;
   }
 }

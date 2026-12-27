@@ -2,9 +2,10 @@
 // on a stepping stone, up on a dock, over a gap, a few steps on, or straight back down when there is nowhere to go.
 import { canStand, obstacles, platformAt, surface } from './terrain.js';
 import { rocks, stoneAt } from './river.js';
-import { walled } from './lake.js';
+import { walled as tarn } from './lake.js';
+import { walled as sunk } from './swamp.js';
 import { angleTo } from './util.js';
-const FAR = 3.9, STEP = 1.35; // how far, and how high up or down. The same both ways, so you can always jump back
+const walled = (x, z) => tarn(x, z) || x > -36 && sunk(x, z), FAR = 3.9, STEP = 1.35; // how far, and how high up or down. The same both ways, so you can always jump back
 
 export const rise = (a, b, d) => .5 + d * .07 + Math.abs(b - a) * .5; // how far the arc bulges above the straight line
 const ledge = (x, z, y) => [[.24, 0], [-.24, 0], [0, .24], [0, -.24]].every(([a, b]) => Math.abs(surface(x + a, z + b) - y) < .35);

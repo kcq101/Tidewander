@@ -22,6 +22,10 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Lowbell Harbor:** the balloon lands here. Tap a villager, or walk up and press the button, to talk. The tavern has a room to walk into, with darts and a stones game; the inn lets you pick when to wake. Maren, in the tavern, starts the story of the keeper's lantern. Clues are kept on the notes page of the journal.
 
+**Swamp and lagoon:** take the trail south through the pines, or the balloon, to Stiltwater, a village on posts. The balloon now asks where to go: beach, mountains or swamp. Eight more fish live among the mangroves, the cypresses and the open lagoon, and the store sells baits that call them. The Hollow Reed is the tavern, with a frog race.
+
+**The light puzzle:** Odile, in the Hollow Reed, starts it. Once the lamp is lit, turn six bronze mirrors, one notch at a time, until the light passes three moon lilies and reaches the living roots. The lamp mender gives picture hints if asked, and the notes page keeps a chart of the light as it stands. Only the Blue Eye, behind the roots, is locked.
+
 **Boat:** walk to the rowboat by the dock and press the big boat button. Steer like walking, press **fish** to cast over the side, and press the feet button near land to hop out. The pelican sells two faster boats. Going to the shop from sea brings you and the boat home.
 
 **Out there:** a boardwalk with a Ferris wheel, a sandbar, Gull Island, a shipwreck and deep water. A day lasts about nine minutes; tap the sun or moon to skip ahead. Hour and rain change what bites. Circling gulls mean a feeding frenzy. The heart shows the fish the pelican will pay extra for.
@@ -48,6 +52,8 @@ A naturalist's field journal: dark sea-ink controls with thin lines and brass, p
 | Who you play as: the angler's file is `CHARACTER.model` in `js/config.js`; shapes and colors of the otter, duckling and frog are in | `js/data/characters.js` |
 | The river valley: its course, rapids, boulders, plants, and where its fish live | `js/data/river.js` |
 | The lake: its shape, islands, village buildings, fish and place names | `js/data/lake.js` |
+| The swamp: its shape, village, trees, waters and colors | `js/data/swamp.js` |
+| The swamp's people, story, mirrors and their answer | `js/data/marsh.js` |
 | The villagers: looks and where they stand | `js/data/village.js` |
 | What villagers say, the story, puzzle answers | `js/data/tale.js` |
 | The map: what can be found on it, how far you see | `js/data/map.js` |

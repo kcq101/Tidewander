@@ -1,11 +1,13 @@
-// The pelican by the shack, and the beaver up the river: they buy your fish and sell gear. Walk up to open, or tap the pelican from anywhere.
+// The pelican by the shack, the beaver up the river and the caiman in the swamp: they buy your fish and sell gear. Walk up to open, or tap the pelican from anywhere.
 import * as THREE from 'three';
 import { SHORE } from './data/biomes.js';
 import { FISH } from './data/fish.js';
 import { RIVER } from './data/river.js';
+import { SWAMP } from './data/swamp.js';
 import { GEAR, STOCK } from './data/gear.js';
 import { coinsFor } from './save.js';
 import { ART } from './icons.js';
+import { stars } from './ui.js';
 import { outline } from './fishmodel.js';
 import { surface, obstacles } from './terrain.js';
 import { ball, box, cone, cyl, merge, damp } from './util.js';
@@ -15,12 +17,12 @@ const $ = s => document.querySelector(s);
 // What a piece of gear does, in pictures.
 export function about(kind, g) {
   return g.shows ? `<div class="pips">${STATS[kind].map(([a, t], i) => `<div title="${t}">${ART[a]}${[1, 2, 3, 4].map(n => `<u class="${n <= g.shows[i] ? 'on' : ''}"></u>`).join('')}</div>`).join('')}</div>`
-    : kind === 'bait' || kind === 'fly' ? `<div class="likes">${g.big ? '<svg viewBox="0 5 100 50" class="huge"><path d="' + outline('striped_bass') + '"/></svg><span>Calls big fish</span>' : g.likes.length ? g.likes.map(id => `<svg viewBox="0 5 100 50" style="--c:${FISH[id].paint.side}"><path d="${outline(id)}"/></svg>`).join('') + '<span>Calls these fish</span>' : '<span>For any fish</span>'}</div>` : '<div class="likes"><span>Just for fun</span></div>';
+    : kind === 'bait' || kind === 'fly' ? `<div class="likes">${g.big ? '<svg viewBox="0 5 100 50" class="huge"><path d="' + outline('striped_bass') + '"/></svg><span>Calls big fish</span>' : g.rare ? `<b class="stars" style="--r:#a0668c;margin:0">${stars(4)}</b><span>Calls rare fish</span>` : g.likes.length ? g.likes.map(id => `<svg viewBox="0 5 100 50" style="--c:${FISH[id].paint.side}"><path d="${outline(id)}"/></svg>`).join('') + '<span>Calls these fish</span>' : '<span>For any fish</span>'}</div>` : '<div class="likes"><span>Just for fun</span></div>';
 }
 
 export class Keeper {
   constructor(scene, where = 'shore') {
-    this.where = where; const S = (where === 'river' ? RIVER : SHORE).shop, [x, z] = S.at, mat = new THREE.MeshLambertMaterial({ vertexColors: true }), y = surface(x, z), add = (L, p) => { const m = new THREE.Mesh(merge(L), mat); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
+    this.where = where; const S = { river: RIVER, swamp: SWAMP, shore: SHORE }[where].shop, [x, z] = S.at, mat = new THREE.MeshLambertMaterial({ vertexColors: true }), y = surface(x, z), add = (L, p) => { const m = new THREE.Mesh(merge(L), mat); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
     this.at = new THREE.Vector3(x, y, z); this.stand = { x: S.stand[0], z: S.stand[1] }; this.hop = 0; obstacles.push({ x, z, r: .95, fixed: true });
     const g = this.root = new THREE.Group(); g.position.copy(this.at); g.rotation.y = S.turn; scene.add(g);
     // a crate counter with a coin sign and a basket for fish
@@ -28,7 +30,7 @@ export class Keeper {
       cyl(.05, .05, 2.5, 0x9c744c, { at: [.92, 1.2, -.3] }, 6), cyl(.42, .42, .1, 0xdd9a1c, { at: [.92, 2.55, -.28], rot: [1.57, 0, 0], shade: 0 }, 20), cyl(.34, .34, .13, 0xffcf45, { at: [.92, 2.55, -.28], rot: [1.57, 0, 0], shade: 0 }, 20), ball(.14, 0xd08f17, { at: [.89, 2.55, -.21], scale: [1.3, .8, .3], shade: 0 }), cone(.1, .15, 0xd08f17, { at: [1.1, 2.55, -.21], rot: [0, 0, 1.57], scale: [1, 1, .3], shade: 0 }, 6),
       cyl(.27, .21, .24, 0xb98a52, { at: [-.6, 1.02, .22] }, 10), ball(.13, 0x9cc9d2, { at: [-.66, 1.16, .2], scale: [1.5, .7, .7], rot: [0, 0, .4] }), ball(.13, 0xf5a13c, { at: [-.52, 1.15, .27], scale: [1.5, .7, .7], rot: [0, .5, -.4] })], g);
     const b = this.bird = new THREE.Group(); b.position.set(.1, .9, .05); g.add(b);
-    if (where === 'river') return this.beaver(add, b);
+    if (where === 'river') return this.beaver(add, b); if (where === 'swamp') return this.caiman(add, b);
     add([ball(.36, 0xfffaf0, { at: [0, .42, -.06], scale: [.95, 1.05, 1.1], shade: .14 }, 16), ...[-1, 1].map(s => ball(.24, 0xe6dccb, { at: [s * .27, .44, -.12], scale: [.4, .8, 1.25], rot: [.45, 0, 0] }, 12)), ...[-1, 1].flatMap(s => [cyl(.03, .03, .16, 0xf0923a, { at: [s * .13, .06, 0] }, 6), ball(.09, 0xf0923a, { at: [s * .13, .01, .07], scale: [1, .3, 1.4], shade: 0 }, 8)]), cone(.16, .3, 0xe6dccb, { at: [0, .34, -.45], rot: [-1.9, 0, 0], scale: [1, 1, .5] }, 8)], b);
     const h = this.head = new THREE.Group(); h.position.set(0, .72, .08); b.add(h);
     add([cyl(.1, .15, .42, 0xfffaf0, { at: [0, .1, 0], shade: .08 }, 10), ball(.19, 0xfffaf0, { at: [0, .36, .03], shade: 0 }, 14), cone(.12, .6, 0xf6a93f, { at: [0, .3, .42], rot: [1.62, 0, 0], scale: [1, 1, .55], shade: 0 }, 9), ball(.17, 0xf28c3c, { at: [0, .2, .34], scale: [.7, .72, 1.45], shade: .1 }, 12), ...[-1, 1].flatMap(s => [ball(.05, 0x2b2420, { at: [s * .13, .42, .14], shade: 0 }, 8), ball(.017, 0xffffff, { at: [s * .15, .445, .175], shade: 0 }, 5)]),
@@ -40,6 +42,13 @@ export class Keeper {
     const h = this.head = new THREE.Group(); h.position.set(0, .82, .06); b.add(h);
     add([ball(.31, F, { at: [0, .16, 0], scale: [1.08, .98, 1], shade: .06 }, 16), ball(.17, C, { at: [0, .06, .24], scale: [1.25, .85, .8], shade: 0 }, 12), ball(.065, 0x33281f, { at: [0, .15, .37], scale: [1.3, .8, .8], shade: 0 }, 9), box(.13, .14, .05, 0xffffff, { at: [0, -.06, .34], shade: 0 }), box(.012, .14, .055, 0xb9a88c, { at: [0, -.06, .342], shade: 0 }), ...[-1, 1].flatMap(s => [ball(.09, F2, { at: [s * .27, .4, -.03], scale: [1, 1, .6] }, 9), ball(.045, 0x2b2420, { at: [s * .14, .22, .27], shade: 0 }, 8), ball(.016, 0xffffff, { at: [s * .125, .24, .31], shade: 0 }, 5)]),
       cyl(.36, .38, .06, 0x3f8a6a, { at: [0, .37, 0], rot: [-.08, 0, 0], shade: 0 }, 16), cyl(.2, .26, .2, 0x4f9c78, { at: [0, .48, -.01], rot: [-.08, 0, 0], shade: 0 }, 14), cyl(.265, .27, .05, 0xf0c052, { at: [0, .41, 0], rot: [-.08, 0, 0], shade: 0 }, 14), ball(.05, 0xe8593f, { at: [.2, .47, .15], scale: [1, 1.5, .6], shade: 0 }, 7)], h);
+  }
+  caiman(add, b) {
+    const G = 0x64784a, G2 = 0x4d5f3a, C = 0xd8cc98;
+    add([ball(.38, G, { at: [0, .38, -.06], scale: [1, 1.08, .92], shade: .16 }, 16), ball(.28, C, { at: [0, .36, .12], scale: [.95, 1.1, .8], shade: .1 }, 14), box(.4, .5, .06, 0x3f6a78, { at: [-.25, .42, .27], rot: [0, -.5, 0] }), box(.4, .5, .06, 0x3f6a78, { at: [.25, .42, .27], rot: [0, .5, 0] }), ...[-1, 1].flatMap(s => [ball(.11, G2, { at: [s * .39, .42, .14], scale: [.8, 1.5, .9], rot: [-.6, 0, s * .4] }, 10), ball(.12, G2, { at: [s * .19, .05, .2], scale: [1, .5, 1.5] }, 9)]), ...[0, 1, 2, 3, 4].map(i => ball(.2 - i * .034, G, { at: [.2 + i * .15, .12 - i * .01, -.42 - i * .05], shade: .1 }, 9)), ...[0, 1, 2, 3].map(i => cone(.05, .1, G2, { at: [0, .7 - i * .13, -.38 - i * .02], rot: [-1.1, 0, 0], shade: 0 }, 4))], b);
+    const h = this.head = new THREE.Group(); h.position.set(0, .82, .04); b.add(h);
+    add([ball(.27, G, { at: [0, .14, 0], scale: [1.08, .9, 1], shade: .06 }, 16), ball(.2, G, { at: [0, .08, .38], scale: [.95, .45, 1.65], shade: .05 }, 13), ball(.19, C, { at: [0, .01, .35], scale: [.92, .4, 1.6], shade: 0 }, 13), ...[-1, 1].flatMap(s => [ball(.035, 0x39422c, { at: [s * .07, .17, .66], shade: 0 }, 7), ball(.09, G, { at: [s * .15, .3, .13], shade: 0 }, 10), ball(.055, 0xe2bd5a, { at: [s * .165, .31, .195], shade: 0 }, 9), box(.018, .07, .02, 0x2b2420, { at: [s * .17, .31, .243], shade: 0 }), ...[.3, .44, .56].map(z => cone(.02, .055, 0xfffaf0, { at: [s * (.19 - (z - .3) * .16), .035, z], rot: [3.14, 0, 0], shade: 0 }, 4))]),
+      cyl(.5, .53, .045, 0xd9b871, { at: [0, .4, -.06], rot: [-.1, 0, 0], shade: 0 }, 22), cyl(.22, .27, .22, 0xd9b871, { at: [0, .51, -.07], rot: [-.1, 0, 0], shade: .06 }, 16), cyl(.275, .28, .06, 0xa8503c, { at: [0, .43, -.06], rot: [-.1, 0, 0], shade: 0 }, 16)], h);
   }
   cheer() { this.hop = 1; }
   update(t, dt, player) {

@@ -5,6 +5,7 @@ import { FISH } from './data/fish.js';
 import { castable, depth, level } from './terrain.js';
 import { waters as river, lie, flowAt } from './river.js';
 import { LAKE } from './data/lake.js';
+import { SWAMP } from './data/swamp.js';
 import { fishLength } from './fishmodel.js';
 import { U, rand, pickWeighted, angleTo, clamp, damp, paintTexture } from './util.js';
 
@@ -36,7 +37,7 @@ export class Shoal {
       fragmentShader: `uniform sampler2D uT; uniform float uN; varying vec2 vU; varying vec3 vB; void main(){ vec2 u = vU; u.y += sin(u.x * 5. - vB.z) * .09 * u.x * u.x; if (u.y < 0. || u.y > 1.) discard;
         float a = texture2D(uT, vec2(u.x, 1. - (vB.x + 1. - u.y) / ${ROWS}.)).a; gl_FragColor = vec4(mix(vec3(.03, .13, .2), vec3(.3, .92, .9), uN), a * vB.y * mix(1., .8, uN)); /* they glow at night */ }` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; scene.add(this.mesh);
-    for (const w of [...SHORE.waters, ...river, ...LAKE.waters]) for (let i = 0; i < w.count; i++) this.add(w, null, 1);
+    for (const w of [...SHORE.waters, ...river, ...LAKE.waters, ...SWAMP.waters]) for (let i = 0; i < w.count; i++) this.add(w, null, 1);
   }
   // Pick a kind that lives here and is about at this hour.
   choose(fish) { return pickWeighted(Object.fromEntries(Object.entries(fish).map(([id, n]) => [id, n * (this.keen ? this.keen(id) : 1)]))); }
@@ -63,7 +64,7 @@ export class Shoal {
     if (f.wait < 0) { f.goal = this.spot(f.w) || f.goal; f.wait = rand(9, 22); f.settled = false; }
   }
   // bait: what is on the hook. Fish that like it notice from farther away.
-  nearest(x, z, max, bait) { let b = null, bd = max; for (const f of this.list) { if (f.mode !== 'roam' || f.gone || f.fright > 0) continue; const d = Math.hypot(f.x - x, f.z - z) - (f.curious || 0) - (bait ? (bait.likes.includes(f.id) ? 4 : 0) + bait.big * 4 * (f.inches - f.sp.size[0]) / (f.sp.size[1] - f.sp.size[0]) : 0); if (d < bd) { bd = d; b = f; } } return b; }
+  nearest(x, z, max, bait) { let b = null, bd = max; for (const f of this.list) { if (f.mode !== 'roam' || f.gone || f.fright > 0) continue; const d = Math.hypot(f.x - x, f.z - z) - (f.curious || 0) - (bait ? (bait.likes.includes(f.id) ? 4 : 0) + (bait.rare ? (f.sp.rarity - 1) * 2 : 0) + bait.big * 4 * (f.inches - f.sp.size[0]) / (f.sp.size[1] - f.sp.size[0]) : 0); if (d < bd) { bd = d; b = f; } } return b; }
   update(dt) {
     for (const r of [...this.respawn]) if ((r.t -= dt) < 0) { this.respawn.splice(this.respawn.indexOf(r), 1); this.add(r.w, null, 1); }
     let n = 0; const P = U.player.value;

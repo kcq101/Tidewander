@@ -4,6 +4,9 @@ import { SHORE } from './data/biomes.js';
 import { RIVER } from './data/river.js';
 import { inland, rocks } from './river.js';
 import { shore as lakeShore } from './lake.js';
+import { SWAMP } from './data/swamp.js';
+import { cleared } from './swamp.js';
+import { swampWater, swampColor } from './swampwater.js';
 import { riverWater, valleyColor } from './riverwater.js';
 import { sample, height, surface, exposure, platformAt, obstacles } from './terrain.js';
 import { PROPS, geometry, material, deck } from './props.js';
@@ -25,7 +28,7 @@ export class World {
     const sun = this.sun = new THREE.DirectionalLight(L.sun, L.sunPower); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 18, bottom: -17, near: 1, far: 64 });
     sun.shadow.bias = -.0012; sun.shadow.normalBias = .04; sun.shadow.radius = 2.5; sun.shadow.intensity = .72; scene.add(sun, sun.target);
-    this.place(); this.water = this.makeWater(); scene.add(this.water, this.openSea(), ...riverWater(this.water.material.uniforms)); this.horizon = new Horizon(scene, this);
+    this.place(); this.water = this.makeWater(); scene.add(this.water, this.openSea(), ...riverWater(this.water.material.uniforms), swampWater(this.water.material.uniforms)); this.horizon = new Horizon(scene, this);
   }
   // sink: the box, if any, inside which this ground drops out of sight because finer ground covers it
   groundMaterial(sink) {
@@ -45,20 +48,23 @@ export class World {
     m.customProgramCacheKey = () => 'ground' + !!sink; return m;
   }
   color(s, x, z, out) {
-    if (s.valley) return valleyColor(s, x, z, out);
+    if (s.valley) return valleyColor(s, x, z, out); if (s.swamp) { swampColor(s, x, z, out); if (z < 44) out.lerp(this.shoreColor(s, x, z, new THREE.Color()), smooth(44, 40, z)); return out; }
+    return this.shoreColor(s, x, z, out);
+  }
+  shoreColor(s, x, z, out) {
     const { h, d, marsh, patch } = s, n = noise(x * .6, z * .6), c = out;
     c.copy(G.sand).lerp(G.sandWarm, smooth(.35, .75, n) * .7);
     c.lerp(G.dune, smooth(10, 15, d)); c.lerp(G.scrub, smooth(17, 26, d + patch * 6 - 3) * (1 - marsh * .5));
     const inland = marsh * smooth(4.5, 8, d);
     if (inland > 0) { const m = G.marsh.clone().lerp(G.marshGold, smooth(.3, .7, n)); c.lerp(m, inland); c.lerp(G.mud, inland * smooth(.24, .02, h)); }
-    c.lerp(G.wet, smooth(.3, .04, h) * (1 - inland) * .85); c.lerp(G.seabed, smooth(-.05, -.6, h));
+    if (s.worn && !s.swamp) c.lerp(G.sandWarm, s.worn * .9); c.lerp(G.wet, smooth(.3, .04, h) * (1 - inland) * .85); c.lerp(G.seabed, smooth(-.05, -.6, h));
     return c;
   }
   // Which planting rules apply in a chunk, and whether one of them lets something grow at a spot.
-  rules(cx, cz) { const x0 = cx * SIZE, wild = inland(x0 + SIZE / 2, cz * SIZE + SIZE / 2), mixed = x0 < -36 && x0 > -80; return [[SHORE.scatter, false], [RIVER.scatter, true]].filter(([, valley]) => mixed || valley === wild > .5).flatMap(([rules, valley]) => rules.map(r => [r, valley])); }
-  grows(rule, valley, s, x, z) {
-    if (!!s.valley !== valley || s.worn > .3) return false; for (const f in rule.where) { const q = rule.where[f]; if (s[f] < q[0] || s[f] > q[1]) return false; }
-    if (rule.solid && valley && RIVER.open.some(([ox, oz, or]) => Math.hypot(x - ox, z - oz) < or)) return false;
+  rules(cx, cz) { const x0 = cx * SIZE, wild = inland(x0 + SIZE / 2, cz * SIZE + SIZE / 2), mixed = x0 < -36 && x0 > -80, z0 = cz * SIZE, wet = x0 > -50 && z0 > 30; return [[SHORE.scatter, 'shore', mixed || wild <= .5 && (!wet || z0 < 40 || x0 < -36)], [RIVER.scatter, 'valley', mixed || wild > .5], [SWAMP.scatter, 'swamp', wet]].filter(q => q[2]).flatMap(([rules, land]) => rules.map(r => [r, land])); }
+  grows(rule, land, s, x, z) {
+    if ((s.valley ? 'valley' : s.swamp ? 'swamp' : 'shore') !== land || s.worn > .3) return false; for (const f in rule.where) { const q = rule.where[f]; if (s[f] < q[0] || s[f] > q[1]) return false; }
+    if (land === 'swamp' && (rule.solid || rule.prop === 'taro') && (cleared(x, z) || s.rim > .15 && s.h < 1.5)) return false; if (rule.solid && land === 'valley' && RIVER.open.some(([ox, oz, or]) => Math.hypot(x - ox, z - oz) < or)) return false;
     return !platformAt(x, z, .25) && !obstacles.some(o => o.fixed && Math.hypot(x - o.x, z - o.z) < o.r + .2);
   }
   build(cx, cz) {
@@ -79,12 +85,12 @@ export class World {
     // plants and small things, by rule
     const r = chunkSeed(cx, cz), lists = {}; grp.solids = [];
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3();
-    for (const [rule, valley] of this.rules(cx, cz)) for (let i = Math.floor(rule.per * SIZE * SIZE + r()); i--;) {
+    for (const [rule, land] of this.rules(cx, cz)) for (let i = Math.floor(rule.per * SIZE * SIZE + r()); i--;) {
       const x = x0 + r() * SIZE, z = z0 + r() * SIZE, a = r(), b = r(), s = sample(x, z);
-      if (!this.grows(rule, valley, s, x, z)) continue;
+      if (!this.grows(rule, land, s, x, z)) continue;
       const sc = lerp(...rule.scale, b) * (1 - .45 * (s.kept || 0)); /* the villagers cut their grass */
-      M.compose(P.set(x, s.h, z), Q.setFromAxisAngle(UP, a * 6.283), S.setScalar(sc)); (lists[rule.prop] ??= []).push(M.clone());
-      if (rule.solid && (z < SHORE.bounds.z[1] + 1 || x < -44)) { const o = { x, z, r: rule.solid * sc * .7 }; obstacles.push(o); grp.solids.push(o); }
+      M.compose(P.set(x, rule.float ? .02 : s.h, z), Q.setFromAxisAngle(UP, a * 6.283), S.setScalar(sc)); (lists[rule.prop] ??= []).push(M.clone());
+      if (rule.solid && (z < SHORE.bounds.z[1] + 1 || x < -44 || land === 'swamp')) { const o = { x, z, r: rule.solid * sc * .7 }; obstacles.push(o); grp.solids.push(o); }
     }
     for (const name in lists) {
       const L = lists[name], m = new THREE.InstancedMesh(geometry(name), material(name), L.length); L.forEach((q, i) => m.setMatrixAt(i, q));
@@ -109,10 +115,11 @@ export class World {
   place() {
     const still = {}, keep = (g, x, y, z, turn) => { g = g.clone(); g.rotateY(turn); g.translate(x, y, z); g.computeBoundingBox(); const b = g.boundingBox, k = Math.round((b.min.x + b.max.x) / 72) + ',' + Math.round((b.min.z + b.max.z) / 72); (still[k] ??= []).push(g); };
     const add = (g, name) => { const m = new THREE.Mesh(g, material(name)); m.castShadow = m.receiveShadow = true; this.scene.add(m); return m; };
-    for (const p of [...SHORE.platforms, ...RIVER.platforms]) if (p.wood) keep(deck(p), 0, 0, 0, 0);
-    for (const p of [...SHORE.props, ...RIVER.props]) {
+    for (const p of [...SHORE.platforms, ...RIVER.platforms, ...SWAMP.platforms]) if (p.wood) keep(deck(p), 0, 0, 0, 0);
+    for (const p of [...SHORE.props, ...RIVER.props, ...SWAMP.props]) {
       const [x, z] = p.at; keep(geometry(p.prop), x, p.y ?? surface(x, z), z, p.turn || 0);
       if (p.block) obstacles.push({ x, z, r: p.block, fixed: true });
+      if (p.box) { const [w, d] = p.box; for (let i = 0; i <= Math.ceil(w * 1.5); i++) for (const s of [-1, 0, 1]) obstacles.push({ x: x - w + .55 + i / Math.ceil(w * 1.5) * (w * 2 - 1.1), z: z + s * (d - .55), r: s ? .6 : d - .6, fixed: true }); } // a building's four sides, as a row of rounds
     }
     for (const L of Object.values(still)) add(merge(L), 'deck');
     for (const p of SHORE.floats) { const m = add(geometry(p.prop), p.prop); m.position.set(p.at[0], 0, p.at[1]); m.rotation.y = p.turn; this.floats.push(m); }
@@ -127,7 +134,7 @@ export class World {
   }
   makeWater() {
     const w = 384, d = 384, data = new Uint16Array(w * d * 2), half = THREE.DataUtils.toHalfFloat;
-    for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) { const x = MAP.x + (i + .5) * MAP.w / w, z = MAP.z + (j + .5) * MAP.d / d, o = (j * w + i) * 2; data[o] = half(x < -40 && lakeShore(x, z).e < 5 ? 9 : height(x, z)); /* the lake has water of its own */ data[o + 1] = half(exposure(x, z)); }
+    for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) { const x = MAP.x + (i + .5) * MAP.w / w, z = MAP.z + (j + .5) * MAP.d / d, o = (j * w + i) * 2; data[o] = half(x < -40 && lakeShore(x, z).e < 5 || z > 34 ? 9 : height(x, z)); /* the lake and the swamp have water of their own */ data[o + 1] = half(exposure(x, z)); }
     const t = new THREE.DataTexture(data, w, d, THREE.RGFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
     const W = SHORE.water, col = c => ({ value: new THREE.Color(c) });
     const mat = new THREE.ShaderMaterial({

@@ -66,7 +66,7 @@ export const SHORE = {
     { prop: 'duneGrass', per: 1.5, where: { marsh: [0, .5], d: [11, 40], patch: [.46, 1] }, scale: [.7, 1.2] },
     { prop: 'cattail', per: .16, where: { marsh: [.6, 1], h: [.02, .4], d: [6, 99] }, scale: [.8, 1.2] },
     { prop: 'bush', per: .1, where: { marsh: [0, .8], d: [15, 26], patch: [.55, 1] }, scale: [.6, 1.1], solid: .6 },
-    { prop: 'bush', per: .32, where: { d: [29, 99] }, scale: [1, 1.9] },
+    { prop: 'thicket', per: .26, where: { d: [29, 99] }, scale: [1, 1.9] },
     { prop: 'pine', per: .1, where: { d: [32, 99] }, scale: [.9, 1.6] },
     { prop: 'rose', per: .09, where: { marsh: [0, .4], d: [12, 24], patch: [.5, 1] }, scale: [.7, 1.1] },
     { prop: 'goldenrod', per: .12, where: { marsh: [.3, 1], h: [.2, 2], d: [8, 26], patch: [.5, 1] }, scale: [.8, 1.2] },

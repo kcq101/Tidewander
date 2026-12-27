@@ -11,7 +11,8 @@ const W = 6.4, D = 4.7, WOOD = 0x6b4c36, DARK = 0x4a3528, PALE = 0x9a7350, PLAST
 const SOLID = [[-6.4, -2.55, -2.5, -1.5], [-.5, 2.5, -4.7, -3.5], [1.7, 3.5, .9, 2.4], [-2.6, -.6, .6, 2.1], [4.9, 6.4, -4.7, -3.6], [5.2, 6.4, 2.6, 4.7]]; // x0, x1, z0, z1
 export const DOOR = { at: [-5.7, 2.6], out: [-86.2, 10.6] };
 export class Tavern {
-  constructor(scale) { this.scale = scale; this.on = false; this.room = { surface: () => 0, canStand: (x, z) => Math.abs(x) < W - .4 && z > -D + .4 && z < D - .3 && !SOLID.some(([a, b, c, d]) => x > a - .3 && x < b + .3 && z > c - .3 && z < d + .3) && !Object.values(this.people).some(p => Math.hypot(x - p.x, z - p.z) < .75) }; }
+  door = DOOR; solid = SOLID;
+  constructor(scale) { this.scale = scale; this.on = false; this.room = { surface: () => 0, canStand: (x, z) => Math.abs(x) < W - .4 && z > -D + .4 && z < D - .3 && !this.solid.some(([a, b, c, d]) => x > a - .3 && x < b + .3 && z > c - .3 && z < d + .3) && !Object.values(this.people).some(p => Math.hypot(x - p.x, z - p.z) < .75) }; }
   build() {
     const S = this.scene = new THREE.Scene(); S.background = new THREE.Color(0x140e0b); const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), add = L => { const m = new THREE.Mesh(merge(L), mat); m.castShadow = m.receiveShadow = true; S.add(m); return m; };
     S.add(new THREE.HemisphereLight(0xffe6c8, 0x7a5a44, 1.75)); const sun = new THREE.DirectionalLight(0xffd8a8, 1.7); sun.position.set(-3, 9, 6); sun.target.position.set(0, 0, -.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 7, bottom: -7, near: 1, far: 20 }); sun.shadow.bias = -.002; sun.shadow.normalBias = .03; S.add(sun, sun.target);
