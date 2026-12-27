@@ -4,7 +4,7 @@ import { clamp, lerp, smooth, noise } from './util.js';
 
 export const LEVEL = LAKE.level;
 // What is still shut. Opened by the story, set from the save in js/tale.js.
-export const shut = { mist: true, door: true, roots: true }; // roots: the way into the Blue Eye, in the swamp
+export const shut = { mist: true, door: true, roots: true, gate: true }; // roots: the way into the Blue Eye, in the swamp. gate: into the Kettle, on the island
 const near = (x, z) => x < -44 && z > -8 && x > -190 && z < 150;
 const melt = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 const oval = (x, z, [cx, cz, rx, rz]) => (Math.hypot((x - cx) / rx, (z - cz) / rz) - 1) * Math.min(rx, rz);

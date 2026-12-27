@@ -1,7 +1,8 @@
-// Hot-air balloons: one by the bay, one in the valley, one at the edge of the swamp. Step up to one and it carries you to another.
+// Hot-air balloons: one by the bay, one in the valley, one at the edge of the swamp, one on the volcanic island. Step up to one and it carries you to another.
 import * as THREE from 'three';
 import { RIVER } from './data/river.js';
 import { SWAMP } from './data/swamp.js';
+import { EMBER } from './data/ember.js';
 import { surface, obstacles, ride } from './terrain.js';
 import { U, box, cyl, ball, merge, tint, smooth, lerp, thin } from './util.js';
 const UP = 1.5, DOWN = 1.7, HIGH = 9, FLOOR = .3;
@@ -18,7 +19,7 @@ export class Balloons {
   // g: { audio, fade(fn), onArrive(where) }
   constructor(scene, g) {
     Object.assign(this, g); const geo = shapes(), mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.onBeforeCompile = thin; this.trip = null; this.at = {};
-    for (const [k, b] of Object.entries({ ...RIVER.balloons, swamp: SWAMP.balloon })) { const m = new THREE.Mesh(geo, mat), [x, z] = b.at; m.castShadow = m.receiveShadow = true; m.position.set(x, this.ground(x, z), z); scene.add(m); this.at[k] = { k, m, x, z, y: m.position.y, off: b.off }; obstacles.push({ x, z, r: .95, fixed: true }); }
+    for (const [k, b] of Object.entries({ ...RIVER.balloons, swamp: SWAMP.balloon, ember: EMBER.balloon })) { const m = new THREE.Mesh(geo, mat), [x, z] = b.at; m.castShadow = m.receiveShadow = true; m.position.set(x, this.ground(x, z), z); scene.add(m); this.at[k] = { k, m, x, z, y: m.position.y, off: b.off }; obstacles.push({ x, z, r: .95, fixed: true }); }
   }
   ground(x, z) { return Math.max(surface(x, z), surface(x + .6, z), surface(x - .6, z), surface(x, z + .6), surface(x, z - .6)) - .06; }
   near(P) { for (const b of Object.values(this.at)) if (Math.hypot(P.x - b.x, P.z - b.z) < 2.5) return b; return null; }

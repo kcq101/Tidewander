@@ -88,10 +88,35 @@ class Frogs extends Panel {
     const r = this.held ? this.reach : 0, a = X(this.me.x); $('#race').innerHTML = `<rect width="300" height="300" rx="14" fill="#2f6a66"/>${[40, 130, 245, 280].map((y, i) => `<path d="M${(20 + i * 63 - this.cam * .6 % 60)} ${y}q9-7 18 0t18 0" stroke="#7fb0a6" stroke-width="2.500" fill="none" opacity=".5"/>`).join('')}${lane(96, this.her, '#b98148', '#8a5a30')}${lane(212, this.me, '#7fc08a', '#4f9060')}${r ? `<path d="M${a} 200q${r / 2}-92 ${r} 0" fill="none" stroke="#f3ecdc" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><circle cx="${a + r}" cy="214" r="6" fill="none" stroke="#f3ecdc" stroke-width="3"/>` : ''}<text x="14" y="26" fill="#e3d7b4" font-size="15">Duchess</text><text x="14" y="150" fill="#e3d7b4" font-size="15">You</text>`;
   }
 }
+// Drums: beats come down two tracks, low on the left and high on the right. Hit each as it crosses the line. A steady tune, a little fuller each time round.
+const TUNES = ['L.R.L.R.L.LRL.R.L.R.LLR.L.LRLRR.', 'L.LRL.R.LLR.L.RRL.LRL.RRLRLRL.R.', 'LLR.LRR.L.RLLRR.LRLRL.R.LLRRLRR.'], STEPB = .27, LEAD = 1.9, LATE = .15;
+class Drums extends Panel {
+  kind = 'drum';
+  start() {
+    const tune = TUNES[this.round = ((this.round ?? -1) + 1) % TUNES.length]; this.beats = [...tune].flatMap((c, i) => c === '.' ? [] : [{ side: c === 'L' ? 0 : 1, t: i * STEPB }]); this.t = -LEAD - .7; this.good = 0; this.past = 0; this.streak = 0; this.over = false; this.flash = [0, 0]; this.pulse = -8;
+    this.begin('Drums', 'drum', '<svg id="drums" viewBox="0 0 300 330"></svg>', ''); this.say('Hit each beat as it reaches its drum. Left thumb low, right thumb high.');
+    const pad = this.root.querySelector('.play'); pad.onpointerdown = e => { const r = pad.getBoundingClientRect(); this.hit(e.clientX < r.x + r.width / 2 ? 0 : 1); }; this.keys ??= addEventListener('keydown', e => { if (!this.open || e.repeat) return; if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.hit(0); if (e.code === 'ArrowRight' || e.code === 'KeyD') this.hit(1); }) || 1; this.draw();
+  }
+  say(t) { this.foot.innerHTML = `<p>${t}</p>${this.over ? `<div class="answers"><button data-again>${ART.drum}<b>Again</b></button><button data-close>${ART.close}<b>Done</b></button></div>` : ''}`; }
+  thump(side, vol = 1) { this.audio.tone(side ? 210 : 105, { type: 'triangle', dur: side ? .2 : .32, to: side ? 150 : 58, vol: .5 * vol }); this.audio.hush({ f: side ? 1500 : 500, dur: .06, vol: .3 * vol }); }
+  hit(side) {
+    if (this.over) return; this.flash[side] = 1; this.thump(side); const b = this.beats.filter(b => !b.done && b.side === side).sort((a, c) => Math.abs(a.t - this.t) - Math.abs(c.t - this.t))[0]; if (!b || Math.abs(b.t - this.t) > LATE * 1.7) { this.streak = 0; return; }
+    b.done = Math.abs(b.t - this.t) < LATE ? 'good' : 'near'; b.at = this.t; if (b.done === 'good') { this.good++; this.streak++; if (this.streak % 8 === 0) this.audio.mallet(7 + this.streak / 8, .16); } else { this.good += .5; this.streak = 0; }
+  }
+  update(dt) {
+    if (this.over) return; this.t += dt; this.flash = this.flash.map(f => Math.max(0, f - dt * 6)); const k = Math.floor(this.t / (STEPB * 4)); if (k !== this.pulse) { this.pulse = k; this.audio.hush({ f: 5200, dur: .04, vol: .09 }); } // Rafferty keeps time on the rim
+    for (const b of this.beats) if (!b.done && this.t > b.t + LATE * 1.7) { b.done = 'missed'; b.at = this.t; this.streak = 0; }
+    if (this.t > this.beats.at(-1).t + 1) { const share = this.good / this.beats.length, won = share >= .72; this.over = true; this.say(won ? `${Math.round(share * 100)} in a hundred on the beat. The mountain joined in on the last bar.` : `${Math.round(share * 100)} in a hundred on the beat. It takes 72. Rafferty says your left hand is talking over your right.`); if (won) this.audio.fanfare(2); this.onEnd('drum', won, share); } this.draw();
+  }
+  draw() {
+    const line = 262, X = [85, 215], C = ['#c8573c', '#dcb56a'], y = b => line - (b.t - this.t) / LEAD * 270, e = document.querySelector('#drums'); if (!e) return;
+    e.innerHTML = `<rect width="300" height="330" rx="14" fill="#33262a"/>${X.map((x, i) => `<path d="M${x - 14} 0h28l12 ${line}h-52z" fill="#fff" opacity=".05"/><ellipse cx="${x}" cy="${line + 16}" rx="50" ry="30" fill="#6b4634"/><ellipse cx="${x}" cy="${line}" rx="${50 + this.flash[i] * 5}" ry="${27 + this.flash[i] * 3}" fill="#ead9b8" stroke="${C[i]}" stroke-width="${5 + this.flash[i] * 5}"/><ellipse cx="${x}" cy="${line}" rx="25" ry="12" fill="none" stroke="#b79f7a" stroke-width="2.500"/>`).join('')}${this.beats.map(b => { const at = b.done ? line : y(b), age = b.done ? this.t - b.at : 0; if (at < -20 || b.done && age > .35) return ''; const good = b.done === 'good', miss = b.done === 'missed'; return `<ellipse cx="${X[b.side]}" cy="${(miss ? line + age * 90 : at).toFixed(1)}" rx="${(23 + (good ? age * 90 : 0)).toFixed(1)}" ry="${(11 + (good ? age * 45 : 0)).toFixed(1)}" fill="${good ? 'none' : miss ? '#77696a' : C[b.side]}" stroke="${good ? '#fff3d6' : '#1f1719'}" stroke-width="${good ? 4 : 2}" opacity="${b.done ? 1 - age / .35 : 1}"/>`; }).join('')}<text x="150" y="${line + 8}" text-anchor="middle" fill="#ead9b8" font-size="22">${Math.floor(this.good)}</text>`;
+  }
+}
 export class Games {
   // g: { audio, onEnd(kind, won, score), onTurn(at), onOpen, onClose }
   constructor(g) {
-    Object.assign(this, g); this.all = { darts: new Darts(g), stones: new Stones(g), door: new Door(g), frog: new Frogs(g) }; this.now = null;
+    Object.assign(this, g); this.all = { darts: new Darts(g), stones: new Stones(g), door: new Door(g), frog: new Frogs(g), drum: new Drums(g) }; this.now = null;
     // Presses are read from the finger itself: right after a drag, such as a throw, phones swallow the next click.
     const root = $('#game'), on = e => e.target.closest?.('button, [data-ring]'); let down = null; root.addEventListener('pointerdown', e => { down = on(e); }); root.addEventListener('pointerup', e => { const u = document.elementFromPoint(e.clientX, e.clientY)?.closest('button, [data-ring]'); if (u && u === down) this.press(u); down = null; }); root.addEventListener('click', e => { if (e.detail === 0 && on(e)) this.press(on(e)); }); // detail 0: a keyboard
   }

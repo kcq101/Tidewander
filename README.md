@@ -22,9 +22,13 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Lowbell Harbor:** the balloon lands here. Tap a villager, or walk up and press the button, to talk. The tavern has a room to walk into, with darts and a stones game; the inn lets you pick when to wake. Maren, in the tavern, starts the story of the keeper's lantern. Clues are kept on the notes page of the journal.
 
-**Swamp and lagoon:** take the trail south through the pines, or the balloon, to Stiltwater, a village on posts. The balloon now asks where to go: beach, mountains or swamp. Eight more fish live among the mangroves, the cypresses and the open lagoon, and the store sells baits that call them. The Hollow Reed is the tavern, with a frog race.
+**Swamp and lagoon:** take the trail south through the pines, or the balloon, to Stiltwater, a village on posts. The balloon asks where to go. Eight more fish live among the mangroves, the cypresses and the open lagoon, and the store sells baits that call them. The Hollow Reed is the tavern, with a frog race.
 
 **The light puzzle:** Odile, in the Hollow Reed, starts it. Once the lamp is lit, turn six bronze mirrors, one notch at a time, until the light passes three moon lilies and reaches the living roots. The lamp mender gives picture hints if asked, and the notes page keeps a chart of the light as it stands. Only the Blue Eye, behind the roots, is locked.
+
+**Volcanic island:** sail east from the boardwalk pier, toward the smoke. Once you have landed, the balloon goes there too. Cinder Quay is a village of black stone with a tavern, the Bellows, an inn, a store kept by a hermit crab, and a coral reef with eight more fish. Lava runs down to the sea on the east side: jump the two stones, or sail round. Calla has lost five glass floats, and Rafferty plays a drum game.
+
+**The chime puzzle:** Oswin, west of the village, starts it. Five steam vents each breathe a verse of three notes. Listen at all of them, work out the order, and play the whole song on the five stone chimes. It works with the sound off: a jet of steam rises higher for a higher note, and every verse is drawn as colored bars. Oswin gives hints if asked. Only the Kettle, the pool behind the gate, is locked.
 
 **Boat:** walk to the rowboat by the dock and press the big boat button. Steer like walking, press **fish** to cast over the side, and press the feet button near land to hop out. The pelican sells two faster boats. Going to the shop from sea brings you and the boat home.
 
@@ -54,6 +58,8 @@ A naturalist's field journal: dark sea-ink controls with thin lines and brass, p
 | The lake: its shape, islands, village buildings, fish and place names | `js/data/lake.js` |
 | The swamp: its shape, village, trees, waters and colors | `js/data/swamp.js` |
 | The swamp's people, story, mirrors and their answer | `js/data/marsh.js` |
+| The volcanic island: its shape, lava, village, plants, reef and colors | `js/data/ember.js` |
+| The island's people, story, verses and the song | `js/data/song.js` |
 | The villagers: looks and where they stand | `js/data/village.js` |
 | What villagers say, the story, puzzle answers | `js/data/tale.js` |
 | The map: what can be found on it, how far you see | `js/data/map.js` |

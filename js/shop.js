@@ -1,9 +1,10 @@
-// The pelican by the shack, the beaver up the river and the caiman in the swamp: they buy your fish and sell gear. Walk up to open, or tap the pelican from anywhere.
+// The pelican by the shack, the beaver up the river, the caiman in the swamp and the hermit crab on the island: they buy your fish and sell gear. Walk up to open, or tap the pelican from anywhere.
 import * as THREE from 'three';
 import { SHORE } from './data/biomes.js';
 import { FISH } from './data/fish.js';
 import { RIVER } from './data/river.js';
 import { SWAMP } from './data/swamp.js';
+import { EMBER } from './data/ember.js';
 import { GEAR, STOCK } from './data/gear.js';
 import { coinsFor } from './save.js';
 import { ART } from './icons.js';
@@ -22,7 +23,7 @@ export function about(kind, g) {
 
 export class Keeper {
   constructor(scene, where = 'shore') {
-    this.where = where; const S = { river: RIVER, swamp: SWAMP, shore: SHORE }[where].shop, [x, z] = S.at, mat = new THREE.MeshLambertMaterial({ vertexColors: true }), y = surface(x, z), add = (L, p) => { const m = new THREE.Mesh(merge(L), mat); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
+    this.where = where; const S = { river: RIVER, swamp: SWAMP, ember: EMBER, shore: SHORE }[where].shop, [x, z] = S.at, mat = new THREE.MeshLambertMaterial({ vertexColors: true }), y = surface(x, z), add = (L, p) => { const m = new THREE.Mesh(merge(L), mat); m.castShadow = m.receiveShadow = true; p.add(m); return m; };
     this.at = new THREE.Vector3(x, y, z); this.stand = { x: S.stand[0], z: S.stand[1] }; this.hop = 0; obstacles.push({ x, z, r: .95, fixed: true });
     const g = this.root = new THREE.Group(); g.position.copy(this.at); g.rotation.y = S.turn; scene.add(g);
     // a crate counter with a coin sign and a basket for fish
@@ -30,7 +31,7 @@ export class Keeper {
       cyl(.05, .05, 2.5, 0x9c744c, { at: [.92, 1.2, -.3] }, 6), cyl(.42, .42, .1, 0xdd9a1c, { at: [.92, 2.55, -.28], rot: [1.57, 0, 0], shade: 0 }, 20), cyl(.34, .34, .13, 0xffcf45, { at: [.92, 2.55, -.28], rot: [1.57, 0, 0], shade: 0 }, 20), ball(.14, 0xd08f17, { at: [.89, 2.55, -.21], scale: [1.3, .8, .3], shade: 0 }), cone(.1, .15, 0xd08f17, { at: [1.1, 2.55, -.21], rot: [0, 0, 1.57], scale: [1, 1, .3], shade: 0 }, 6),
       cyl(.27, .21, .24, 0xb98a52, { at: [-.6, 1.02, .22] }, 10), ball(.13, 0x9cc9d2, { at: [-.66, 1.16, .2], scale: [1.5, .7, .7], rot: [0, 0, .4] }), ball(.13, 0xf5a13c, { at: [-.52, 1.15, .27], scale: [1.5, .7, .7], rot: [0, .5, -.4] })], g);
     const b = this.bird = new THREE.Group(); b.position.set(.1, .9, .05); g.add(b);
-    if (where === 'river') return this.beaver(add, b); if (where === 'swamp') return this.caiman(add, b);
+    if (where === 'river') return this.beaver(add, b); if (where === 'swamp') return this.caiman(add, b); if (where === 'ember') return this.hermit(add, b);
     add([ball(.36, 0xfffaf0, { at: [0, .42, -.06], scale: [.95, 1.05, 1.1], shade: .14 }, 16), ...[-1, 1].map(s => ball(.24, 0xe6dccb, { at: [s * .27, .44, -.12], scale: [.4, .8, 1.25], rot: [.45, 0, 0] }, 12)), ...[-1, 1].flatMap(s => [cyl(.03, .03, .16, 0xf0923a, { at: [s * .13, .06, 0] }, 6), ball(.09, 0xf0923a, { at: [s * .13, .01, .07], scale: [1, .3, 1.4], shade: 0 }, 8)]), cone(.16, .3, 0xe6dccb, { at: [0, .34, -.45], rot: [-1.9, 0, 0], scale: [1, 1, .5] }, 8)], b);
     const h = this.head = new THREE.Group(); h.position.set(0, .72, .08); b.add(h);
     add([cyl(.1, .15, .42, 0xfffaf0, { at: [0, .1, 0], shade: .08 }, 10), ball(.19, 0xfffaf0, { at: [0, .36, .03], shade: 0 }, 14), cone(.12, .6, 0xf6a93f, { at: [0, .3, .42], rot: [1.62, 0, 0], scale: [1, 1, .55], shade: 0 }, 9), ball(.17, 0xf28c3c, { at: [0, .2, .34], scale: [.7, .72, 1.45], shade: .1 }, 12), ...[-1, 1].flatMap(s => [ball(.05, 0x2b2420, { at: [s * .13, .42, .14], shade: 0 }, 8), ball(.017, 0xffffff, { at: [s * .15, .445, .175], shade: 0 }, 5)]),
@@ -49,6 +50,14 @@ export class Keeper {
     const h = this.head = new THREE.Group(); h.position.set(0, .82, .04); b.add(h);
     add([ball(.27, G, { at: [0, .14, 0], scale: [1.08, .9, 1], shade: .06 }, 16), ball(.2, G, { at: [0, .08, .38], scale: [.95, .45, 1.65], shade: .05 }, 13), ball(.19, C, { at: [0, .01, .35], scale: [.92, .4, 1.6], shade: 0 }, 13), ...[-1, 1].flatMap(s => [ball(.035, 0x39422c, { at: [s * .07, .17, .66], shade: 0 }, 7), ball(.09, G, { at: [s * .15, .3, .13], shade: 0 }, 10), ball(.055, 0xe2bd5a, { at: [s * .165, .31, .195], shade: 0 }, 9), box(.018, .07, .02, 0x2b2420, { at: [s * .17, .31, .243], shade: 0 }), ...[.3, .44, .56].map(z => cone(.02, .055, 0xfffaf0, { at: [s * (.19 - (z - .3) * .16), .035, z], rot: [3.14, 0, 0], shade: 0 }, 4))]),
       cyl(.5, .53, .045, 0xd9b871, { at: [0, .4, -.06], rot: [-.1, 0, 0], shade: 0 }, 22), cyl(.22, .27, .22, 0xd9b871, { at: [0, .51, -.07], rot: [-.1, 0, 0], shade: .06 }, 16), cyl(.275, .28, .06, 0xa8503c, { at: [0, .43, -.06], rot: [-.1, 0, 0], shade: 0 }, 16)], h);
+  }
+  // Between shells, so he wears a copper kettle.
+  hermit(add, b) {
+    const R = 0xc8593f, R2 = 0xa8452f, P = 0xf0b48c, C = 0xb8743f, C2 = 0xd99a5a;
+    add([ball(.44, C, { at: [0, .5, -.2], scale: [1.05, .95, 1.05], shade: .22 }, 18), cyl(.24, .3, .1, C2, { at: [0, .92, -.24], shade: 0 }, 16), ball(.07, 0x3a2a20, { at: [0, 1.02, -.24], shade: 0 }, 8), cone(.13, .5, C2, { at: [.5, .66, -.3], rot: [0, 0, -.9], shade: .1 }, 9), cyl(.46, .46, .05, C2, { at: [0, .36, -.2], shade: 0 }, 18), ...[-1, 1].flatMap(s => [0, 1, 2].flatMap(i => [cyl(.045, .06, .4, R, { at: [s * (.36 + i * .03), .16, .22 - i * .2], rot: [.2 - i * .2, 0, s * .95], shade: .1 }, 6), cone(.045, .24, R2, { at: [s * (.56 + i * .03), .06, .24 - i * .24], rot: [0, 0, s * 2.7], shade: 0 }, 6)])),
+      ball(.2, R, { at: [-.42, .4, .32], scale: [1, .8, 1.3], shade: .1 }, 11), ball(.13, R2, { at: [-.5, .47, .54], scale: [.6, .7, 1.4], rot: [-.2, .2, 0], shade: 0 }, 9), ball(.1, R2, { at: [-.34, .36, .56], scale: [.6, .6, 1.3], shade: 0 }, 8), ball(.13, R, { at: [.4, .36, .36], scale: [1, .8, 1.2], shade: .1 }, 9)], b);
+    const h = this.head = new THREE.Group(); h.position.set(0, .5, .2); b.add(h);
+    add([ball(.24, R, { at: [0, .02, .04], scale: [1.05, .85, .9], shade: .08 }, 14), ball(.15, P, { at: [0, -.06, .2], scale: [1.1, .7, .7], shade: 0 }, 10), ...[-1, 1].flatMap(s => [cyl(.028, .036, .34, R, { at: [s * .11, .28, .1], rot: [.12, 0, -s * .14], shade: 0 }, 6), ball(.085, 0xfdf6e6, { at: [s * .135, .48, .13], shade: 0 }, 11), ball(.045, 0x2b2420, { at: [s * .14, .485, .195], shade: 0 }, 8), ball(.015, 0xffffff, { at: [s * .155, .51, .23], shade: 0 }, 5), cyl(.008, .012, .5, R2, { at: [s * .2, .14, .34], rot: [1.1, 0, -s * .7], shade: 0 }, 4), box(.1, .016, .03, R2, { at: [s * .135, .59, .14], rot: [0, 0, -s * .22], shade: 0 })])], h);
   }
   cheer() { this.hop = 1; }
   update(t, dt, player) {

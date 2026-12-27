@@ -10,6 +10,7 @@ import { depth, level } from './terrain.js';
 import { waters as river, flowAt } from './river.js';
 import { LAKE } from './data/lake.js';
 import { SWAMP } from './data/swamp.js';
+import { EMBER } from './data/ember.js';
 import { Fly } from './fly.js';
 import { rand, lerp, pickWeighted, clamp, damp, angleTo, smooth } from './util.js';
 
@@ -56,7 +57,7 @@ export class Fishing {
     this.wiggle = 1; this.fx.ripple(this.bobber.position.x, this.bobber.position.z, 1.5); this.audio.nibble(0); this.lure = Math.max(0, this.lure - 1); if (this.wild && !this.visitor) { const f = this.fly.skate(this.target); if (f) this.rise(f); } return true;
   }
   guest(dist, called) { // nobody around? someone swims in from the blue. called: one that likes the bait, if any live here
-    const b = this.bobber.position, w = (this.wild ? river : b.x < -44 ? LAKE.waters : b.z > 40 ? SWAMP.waters : SHORE.waters).reduce((m, q) => { const d = Math.hypot(q.at[0] - b.x, q.at[1] - b.z) - q.r; return d < m[0] ? [d, q] : m; }, [1e9])[1], at = this.shoal.spot(w, [b.x, b.z], dist) || [b.x, b.z];
+    const b = this.bobber.position, w = (this.wild ? river : b.x < -44 ? LAKE.waters : b.z > 40 ? SWAMP.waters : b.x > 78 ? EMBER.waters : SHORE.waters).reduce((m, q) => { const d = Math.hypot(q.at[0] - b.x, q.at[1] - b.z) - q.r; return d < m[0] ? [d, q] : m; }, [1e9])[1], at = this.shoal.spot(w, [b.x, b.z], dist) || [b.x, b.z];
     const B = this.bait, likes = Object.keys(w.fish).filter(id => B.likes.includes(id)); if (called && !likes.length && !B.big && !B.rare) return null;
     const id = pickWeighted(Object.fromEntries(Object.entries(w.fish).filter(([id]) => !called || !likes.length || likes.includes(id)).map(([id, n]) => [id, n * (likes.includes(id) ? 3 : 1) * (B.rare ? [0, .25, 1, 3, 5][FISH[id].rarity] : 1) * (this.shoal.keen?.(id) ?? 1)]))), f = this.shoal.add(w, at, 1, id, B.big); if (f) f.guest = true; return f;
   }

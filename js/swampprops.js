@@ -8,14 +8,14 @@ import { rough } from './villageprops.js';
 const F = { shade: 0 }, POLE = 0x6b5138, POLE2 = 0x84664a, REED = 0xc0a56a, REED2 = 0xa98d55, THATCH = [0xa58a55, 0x8f7646, 0xb79a62], GLASS = 0xffcf80, ROPE = 0xcdb98c, IRON = 0x33393b, BRASS = 0xc99a45, VERDI = 0x6f9f8c, BARK = 0x6a5644, PALE = 0x8d7a64;
 const r = seeded(47), j = (a, b) => a + r() * (b - a), both = f => [-1, 1].flatMap(f), around = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * 6.2832, i)).flat();
 // A bent pole through points: [x, y, z]. thick: from, to
-const bent = (P, a, b, c, seg = 5) => P.slice(1).map((q, i) => { const p = P[i], d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), l = d.length(), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())), n = P.length - 1, w = k => a + (b - a) * k / n; return cyl(w(i + 1), w(i), l * 1.06, c, { at: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], rot: [e.x, e.y, e.z], shade: .06 }, seg); });
+export const bent = (P, a, b, c, seg = 5) => P.slice(1).map((q, i) => { const p = P[i], d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), l = d.length(), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())), n = P.length - 1, w = k => a + (b - a) * k / n; return cyl(w(i + 1), w(i), l * 1.06, c, { at: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], rot: [e.x, e.y, e.z], shade: .06 }, seg); });
 // A flat leaf along +z that droops: base at the origin
-function leaf(len, wide, up, droop, c1, c2, turn = 0, at = [0, 0, 0]) {
+export function leaf(len, wide, up, droop, c1, c2, turn = 0, at = [0, 0, 0]) {
   const p = [], c = [], A = new THREE.Color(c1), B = new THREE.Color(c2), n = 4, q = k => { const t = k / n; return [t * len, up * t - droop * t * t, Math.sin(Math.min(1, t * 1.15 + .12) * 3.1416) * wide]; }, s = Math.sin(turn), o = Math.cos(turn), put = (x, y, z, k) => { p.push(x * o + z * s + at[0], y + at[1], z * o - x * s + at[2]); const K = A.clone().lerp(B, k); c.push(K.r, K.g, K.b); };
   for (let i = 0; i < n; i++) { const [z0, y0, w0] = q(i), [z1, y1, w1] = q(i + 1); for (const m of [-1, 1]) { const a = [0, y0, z0, i / n], b = [m * w0, y0 - w0 * .35, z0, i / n + .15], d = [0, y1, z1, (i + 1) / n], e = [m * w1, y1 - w1 * .35, z1, (i + 1) / n + .15]; for (const v of m > 0 ? [a, b, d, b, e, d] : [a, d, b, b, d, e]) put(...v); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); const nn = new Float32Array(p.length); for (let i = 1; i < nn.length; i += 3) nn[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); return g;
 }
-const crown = (list, c) => list.map(([x, y, z, s, k = .6], i) => blob(s, c[i % c.length], { at: [x, y, z], scale: [1.15, k, 1.1], rot: [0, i, 0], shade: .42 }));
+export const crown = (list, c) => list.map(([x, y, z, s, k = .6], i) => blob(s, c[i % c.length], { at: [x, y, z], scale: [1.15, k, 1.1], rot: [0, i, 0], shade: .42 }));
 // Moss that hangs in thin strips
 const moss = (x, y, z, l) => [cone(.1, l, 0x9aa678, { at: [x, y - l / 2, z], rot: [3.1416, 0, 0], scale: [1.5, 1, .5], shade: .1 }, 4)];
 

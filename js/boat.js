@@ -5,6 +5,7 @@ import { gear } from './data/gear.js';
 import { geometry, material } from './props.js';
 import { LAKE } from './data/lake.js';
 import { SWAMP } from './data/swamp.js';
+import { EMBER } from './data/ember.js';
 import { canFloat, canStand, height, level, surface, platformAt, ride } from './terrain.js';
 import { U, angleTo, damp, clamp, rand } from './util.js';
 
@@ -12,9 +13,9 @@ export class Boat {
   constructor(scene, fx, audio) {
     Object.assign(this, { fx, audio }); this.root = new THREE.Group(); this.hull = new THREE.Mesh(geometry('rowboat'), material('rowboat')); this.hull.castShadow = this.hull.receiveShadow = true; this.root.add(this.hull); scene.add(this.root); this.pos = this.root.position; this.aboard = false; this.speed = 0; this.wake = 0; this.spec = gear('boat', 'rowboat'); this.equip(this.spec); this.home();
   }
-  equip(spec) { this.spec = spec; this.hull.geometry = geometry(spec.prop); this.hull.scale.setScalar(spec.id === 'rowboat' ? 1.12 : 1); this.hull.position.y = this.lift = { rowboat: .24, skiff: .2 }[spec.id] ?? .14; this.hull.position.z = spec.id === 'cruiser' ? .3 : 0; } // high enough to keep the sea out
-  // Back to its mooring: the bay's dock, up at the mountain lake, or by the lagoon.
-  home(where = 'shore') { const b = { shore: SHORE, river: LAKE, swamp: SWAMP }[where].boat; this.aboard = ride.on = false; this.base = where === 'river' ? LAKE.level : 0; this.pos.set(b.at[0], this.base, b.at[1]); this.heading = this.want = b.turn; this.speed = 0; }
+  equip(spec) { this.spec = spec; this.hull.geometry = geometry(spec.prop); this.hull.scale.setScalar(spec.id === 'rowboat' ? 1.12 : 1); this.hull.position.y = this.lift = { rowboat: .24, skiff: .2, outrigger: .2 }[spec.id] ?? .14; this.hull.position.z = spec.id === 'cruiser' ? .3 : 0; } // high enough to keep the sea out
+  // Back to its mooring: the bay's dock, up at the mountain lake, by the lagoon, or at the island's pier.
+  home(where = 'shore') { const b = { shore: SHORE, river: LAKE, swamp: SWAMP, ember: EMBER }[where].boat; this.aboard = ride.on = false; this.base = where === 'river' ? LAKE.level : 0; this.pos.set(b.at[0], this.base, b.at[1]); this.heading = this.want = b.turn; this.speed = 0; }
   near(p) { return Math.hypot(p.x - this.pos.x, p.z - this.pos.z) < 3.2; }
   board(player) { this.aboard = true; this.speed = 0; this.carry(player); player.pos.y = this.pos.y + 1.2; this.fx.splash(this.pos.x, this.pos.z, .4); }
   // The closest dry place to step out, or null.

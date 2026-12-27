@@ -6,7 +6,7 @@ import { sample } from './terrain.js';
 import { geometry } from './props.js';
 import { U, blob, box, cyl, merge, cone, hash, noise, seeded, smooth, lerp } from './util.js';
 
-const F = SKYLINE.far, TILE = 64, FAR = ['spruce', 'pine', 'mangrove', 'cypress', 'palm']; // plants tall enough to see from far off
+const F = SKYLINE.far, TILE = 64, FAR = ['spruce', 'pine', 'mangrove', 'cypress', 'palm', 'treeFern']; // plants tall enough to see from far off
 // Plants are laid out per 16-unit chunk from a seed, so the far trees stand exactly where the near ones will.
 export const chunkSeed = (cx, cz) => seeded(Math.floor(hash(cx, cz) * 1e9));
 
@@ -41,7 +41,7 @@ export class Horizon {
         (tiles[rule.prop + Math.floor(x / TILE) + ',' + Math.floor(z / TILE)] ??= []).push(M.compose(P.set(x, y, z), Q, V.setScalar(sc)).clone());
       }
     }
-    const tufts = l => merge(l.map(([r, y, c, k]) => blob(r, c, { at: [0, y, 0], scale: [1, k, 1], shade: .4 }, 0))), tree = l => merge(l.map(([r, h, y, c]) => cone(r, h, c, { at: [0, y, 0], shade: .4 }, 5))), geo = { spruce: tree([[1.2, 2.6, 2, 0x337062], [.75, 2.4, 3.5, 0x49896f]]), pine: tree([[1.1, 2, 1.9, 0x54824e], [.7, 1.8, 2.9, 0x659453]]), mangrove: tufts([[1.75, 3.5, 0x4c7a3f, .75], [.9, 1.2, 0x55483a, 1.2]]), cypress: tufts([[1.7, 5.7, 0x5d8250, .6], [.32, 2.6, 0x7a6a58, 9]]), palm: tufts([[1.5, 4.3, 0x6f9a4c, .35], [.15, 2, 0x9a8468, 14]]) }, near = this.near;
+    const tufts = l => merge(l.map(([r, y, c, k]) => blob(r, c, { at: [0, y, 0], scale: [1, k, 1], shade: .4 }, 0))), tree = l => merge(l.map(([r, h, y, c]) => cone(r, h, c, { at: [0, y, 0], shade: .4 }, 5))), geo = { spruce: tree([[1.2, 2.6, 2, 0x337062], [.75, 2.4, 3.5, 0x49896f]]), pine: tree([[1.1, 2, 1.9, 0x54824e], [.7, 1.8, 2.9, 0x659453]]), mangrove: tufts([[1.75, 3.5, 0x4c7a3f, .75], [.9, 1.2, 0x55483a, 1.2]]), cypress: tufts([[1.7, 5.7, 0x5d8250, .6], [.32, 2.6, 0x7a6a58, 9]]), treeFern: tufts([[1.25, 2.7, 0x5c8a44, .4], [.13, 1.3, 0x5a4636, 10]]), palm: tufts([[1.5, 4.3, 0x6f9a4c, .35], [.15, 2, 0x9a8468, 14]]) }, near = this.near;
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = s => { s.uniforms.uNear = near; s.vertexShader = 'uniform vec4 uNear;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { vec3 ip = instanceMatrix[3].xyz; if (ip.x > uNear.x && ip.x < uNear.y && ip.z > uNear.z && ip.z < uNear.w) transformed *= 0.; }'); };
     this.woods = Object.entries(tiles).map(([k, L]) => { const m = new THREE.InstancedMesh(geo[k.match(/^[a-z]+/)[0]], mat, L.length); L.forEach((q, i) => m.setMatrixAt(i, q)); m.computeBoundingSphere(); this.scene.add(m); return m; });
   }
