@@ -524,6 +524,129 @@ export const FISH = {
     },
     paint: { back: '#3f5a50', side: '#8fa88e', belly: '#e9d8c0', fin: '#a83c30', eye: '#f0c45a', scales: true, flecks: { color: '#d8432f' } },
   },
+
+  // ---- the reef round the volcanic island
+  parrotfish: {
+    name: 'Parrotfish', rarity: 1, size: [8, 22], coins: [5, 13], speed: 0.9,
+    active: { dawn: 1.2, day: 1.8, dusk: 0.9, night: 0.2, rain: 0.8 },
+    shadow: { row: 6, stretch: 1.05 },
+    fight: { style: 'spinner', pull: 1.12, reel: 1.1, rest: [1.5, 2.4], run: [1, 1.7], weave: 0.9, flip: 0 },
+    reveal: 'chomp',
+    body: {
+      top: [[0, .045], [.05, .095], [.15, .145], [.32, .17], [.52, .155], [.72, .11], [.88, .07], [1, .064]],
+      bottom: [[0, .04], [.05, .08], [.16, .125], [.34, .15], [.54, .14], [.72, .1], [.88, .066], [1, .06]],
+      thick: .5, tail: { len: .16, spread: .16, fork: .12 },
+      fins: [
+        { on: 'top', from: .22, to: .9, h: .07, kind: 'fringe' }, { on: 'bottom', from: .52, to: .88, h: .06, kind: 'fringe' }, { on: 'bottom', from: .3, to: .39, h: .1, kind: 'soft' }, { on: 'side', from: .27, len: .14 }],
+    },
+    paint: { back: '#1f7f86', side: '#3fb7a8', belly: '#f0b48a', fin: '#d8568a', eye: '#f2c64f', scales: true, band: '#e77f9a', flecks: { color: '#8fe3c8' } },
+  },
+  butterflyfish: {
+    name: 'Threadfin Butterflyfish', rarity: 1, size: [4, 9], coins: [4, 9], speed: 1,
+    active: { dawn: 1, day: 1.8, dusk: 0.8, night: 0.1, rain: 0.7 },
+    shadow: { row: 6, stretch: .85 },
+    fight: { style: 'spinner', pull: 1.05, reel: 1.3, rest: [1.6, 2.4], run: [.8, 1.3], weave: 1.1, flip: 0 },
+    reveal: 'flourish',
+    body: {
+      top: [[0, .012], [.05, .03], [.12, .09], [.25, .2], [.42, .25], [.62, .235], [.8, .15], [.92, .06], [1, .045]],
+      bottom: [[0, .018], [.05, .034], [.12, .085], [.25, .175], [.42, .225], [.62, .22], [.8, .14], [.92, .056], [1, .042]],
+      thick: .28, tail: { len: .13, spread: .1, fork: 0 },
+      fins: [
+        { on: 'top', from: .3, to: .92, h: .09, kind: 'spiny' }, { on: 'bottom', from: .52, to: .92, h: .09, kind: 'soft' }, { on: 'bottom', from: .28, to: .36, h: .1, kind: 'soft' }, { on: 'side', from: .32, len: .11 }],
+    },
+    paint: { back: '#e7b52f', side: '#f6efd9', belly: '#fffaf0', fin: '#eebf38', eye: '#2a2a2e', bars: { count: 6, color: '#6a6f7a' } },
+  },
+  clown_triggerfish: {
+    name: 'Clown Triggerfish', rarity: 2, size: [8, 20], coins: [10, 24], speed: 0.8,
+    active: { dawn: 0.9, day: 1.8, dusk: 0.9, night: 0.1, rain: 0.8 },
+    shadow: { row: 6, stretch: .95 },
+    fight: { style: 'bulldog', pull: 1.22, reel: 0.95, rest: [1.2, 2], run: [1.3, 2.1], weave: 0.7, flip: 1.6 },
+    reveal: 'chomp',
+    body: {
+      top: [[0, .02], [.05, .055], [.16, .12], [.32, .185], [.48, .2], [.66, .165], [.82, .09], [.93, .05], [1, .046]],
+      bottom: [[0, .035], [.05, .075], [.18, .145], [.36, .2], [.5, .205], [.66, .165], [.82, .088], [.93, .048], [1, .044]],
+      thick: .4, tail: { len: .14, spread: .13, fork: -.2 },
+      fins: [
+        { on: 'top', from: .3, to: .42, h: .12, kind: 'spiny' }, { on: 'top', from: .56, to: .86, h: .12, kind: 'soft' }, { on: 'bottom', from: .58, to: .86, h: .11, kind: 'soft' }, { on: 'side', from: .34, len: .08 }],
+    },
+    paint: { back: '#4a4326', side: '#1f2228', belly: '#17191f', fin: '#e6b93a', eye: '#f3ead0', spots: { count: 26, color: '#f6f1e2', ring: '#17191f' }, crown: '#d9b244' },
+  },
+  coral_grouper: {
+    name: 'Coral Grouper', rarity: 2, size: [12, 34], coins: [10, 28], speed: 0.8,
+    active: { dawn: 1.7, day: 0.9, dusk: 1.8, night: 0.9, rain: 1.2 },
+    shadow: { row: 0, stretch: 1.05 },
+    fight: { style: 'bulldog', pull: 1.26, reel: 0.85, rest: [1.5, 2.4], run: [1.6, 2.5], weave: 0.5, flip: 1.6 },
+    reveal: 'gleam',
+    body: {
+      top: [[0, .02], [.06, .06], [.16, .11], [.32, .145], [.52, .14], [.7, .108], [.88, .066], [1, .06]],
+      bottom: [[0, .045], [.06, .085], [.18, .118], [.36, .135], [.54, .126], [.72, .1], [.88, .062], [1, .056]],
+      thick: .56, tail: { len: .15, spread: .13, fork: -.25 },
+      fins: [
+        { on: 'top', from: .28, to: .6, h: .1, kind: 'spiny' }, { on: 'top', from: .6, to: .86, h: .11, kind: 'soft' }, { on: 'bottom', from: .64, to: .84, h: .1, kind: 'soft' }, { on: 'bottom', from: .3, to: .4, h: .11, kind: 'soft' }, { on: 'side', from: .28, len: .15 }],
+    },
+    paint: { back: '#8f2a22', side: '#d3492f', belly: '#ec8a5c', fin: '#a8322a', eye: '#f2c14e', spots: { count: 70, color: '#7fc8ef' } },
+  },
+  moray_eel: {
+    name: 'Moray Eel', rarity: 2, size: [24, 60], coins: [14, 36], speed: 0.6,
+    active: { dawn: 1.1, day: 0.4, dusk: 1.7, night: 2, rain: 1.2 },
+    shadow: { row: 9, stretch: 1.35 },
+    fight: { style: 'spinner', pull: 1.24, reel: 0.85, rest: [1.6, 2.5], run: [1.3, 2], weave: 1, flip: 0 },
+    reveal: 'chomp', teeth: true,
+    body: {
+      top: [[0, .02], [.04, .042], [.1, .068], [.18, .082], [.34, .074], [.6, .062], [.82, .044], [.94, .028], [1, .018]],
+      bottom: [[0, .03], [.04, .052], [.1, .07], [.18, .076], [.34, .072], [.6, .06], [.82, .04], [.94, .022], [1, .014]],
+      thick: .72, tail: { len: .05, spread: .03, fork: -.8 },
+      fins: [
+        { on: 'top', from: .14, to: .99, h: .055, kind: 'fringe' }, { on: 'bottom', from: .45, to: .99, h: .035, kind: 'fringe' }],
+    },
+    paint: { back: '#5a4a24', side: '#c79a3c', belly: '#e6cf8a', fin: '#8a7436', eye: '#f7f0d8', spots: { count: 60, color: '#3a2f1c', ring: '#d9b45a' } },
+  },
+  barracuda: {
+    name: 'Great Barracuda', rarity: 2, size: [20, 58], coins: [12, 34], speed: 1.6,
+    active: { dawn: 1.6, day: 1.3, dusk: 1.6, night: 0.4, rain: 0.9 },
+    shadow: { row: 2, stretch: 1.35 },
+    fight: { style: 'sprinter', pull: 1.3, reel: 0.85, rest: [1.3, 2], run: [1.5, 2.4], weave: 0.7, flip: 1.7 },
+    reveal: 'chomp', teeth: true,
+    body: {
+      top: [[0, .012], [.06, .026], [.14, .044], [.26, .062], [.46, .068], [.66, .062], [.86, .04], [1, .032]],
+      bottom: [[0, .03], [.06, .044], [.14, .056], [.26, .068], [.46, .07], [.66, .062], [.86, .038], [1, .03]],
+      thick: .72, tail: { len: .17, spread: .14, fork: .7 },
+      fins: [
+        { on: 'top', from: .42, to: .5, h: .07, kind: 'sweep' }, { on: 'top', from: .7, to: .8, h: .08, kind: 'sweep' }, { on: 'bottom', from: .7, to: .8, h: .075, kind: 'sweep' }, { on: 'bottom', from: .36, to: .42, h: .05, kind: 'soft' }, { on: 'side', from: .29, len: .08 }],
+    },
+    paint: { back: '#4a5f66', side: '#c9d6d6', belly: '#f8faf6', fin: '#4f5f64', eye: '#f0e2a0', bars: { count: 6, color: '#5a6f74' }, scales: true },
+  },
+  giant_trevally: {
+    name: 'Giant Trevally', rarity: 3, size: [22, 66], coins: [24, 72], speed: 1.5,
+    active: { dawn: 1.8, day: 1, dusk: 1.8, night: 0.8, rain: 1.2 },
+    shadow: { row: 7, stretch: 1.1 },
+    fight: { style: 'sprinter', pull: 1.35, reel: 0.65, rest: [1.1, 1.8], run: [2, 3.1], weave: 0.8, flip: 1.3 },
+    reveal: 'gleam',
+    body: {
+      top: [[0, .035], [.05, .095], [.14, .15], [.3, .175], [.48, .16], [.68, .1], [.86, .036], [1, .022]],
+      bottom: [[0, .05], [.05, .08], [.16, .115], [.32, .14], [.5, .138], [.68, .092], [.86, .034], [1, .02]],
+      thick: .46, tail: { len: .19, spread: .2, fork: .85 },
+      fins: [
+        { on: 'top', from: .34, to: .46, h: .07, kind: 'spiny' }, { on: 'top', from: .5, to: .82, h: .13, kind: 'sweep' }, { on: 'bottom', from: .54, to: .82, h: .12, kind: 'sweep' }, { on: 'side', from: .28, len: .18 }],
+    },
+    paint: { back: '#4a5058', side: '#a9b3b6', belly: '#eef0ea', fin: '#3a3f46', eye: '#e6d08a', scales: true, flecks: { color: '#3f464c' } },
+  },
+  coelacanth: {
+    name: 'Coelacanth', rarity: 4, size: [38, 72], coins: [80, 170], speed: 0.5,
+    active: { dawn: 1.1, day: 0.7, dusk: 1.4, night: 1.9, rain: 1.2 },
+    shadow: { row: 0, stretch: 1.3 },
+    fight: { style: 'bulldog', pull: 1.34, reel: 0.55, rest: [1.5, 2.4], run: [2.1, 3.2], weave: 0.6, flip: 1.8 },
+    reveal: 'flourish',
+    body: {
+      top: [[0, .03], [.05, .066], [.14, .1], [.3, .126], [.5, .13], [.7, .118], [.86, .092], [1, .074]],
+      bottom: [[0, .05], [.05, .08], [.16, .11], [.32, .13], [.5, .132], [.7, .116], [.86, .09], [1, .07]],
+      thick: .62, tail: { len: .15, spread: .12, fork: -.7 },
+      fins: [
+        { on: 'top', from: .32, to: .42, h: .13, kind: 'spiny' }, { on: 'top', from: .62, to: .72, h: .14, kind: 'soft' }, { on: 'top', from: .84, to: .99, h: .07, kind: 'fringe' },
+        { on: 'bottom', from: .46, to: .55, h: .14, kind: 'soft' }, { on: 'bottom', from: .68, to: .78, h: .14, kind: 'soft' }, { on: 'bottom', from: .84, to: .99, h: .065, kind: 'fringe' }, { on: 'side', from: .28, len: .19 }],
+    },
+    paint: { back: '#1c2f52', side: '#33558a', belly: '#5a7bab', fin: '#24406e', eye: '#d8f0d0', scales: true, spots: { count: 30, color: '#e6ecf2' } },
+  },
 };
 // Medals for size, judged against the biggest of its kind: bronze, silver, gold.
 export const MEDALS = [.35, .65, .9];

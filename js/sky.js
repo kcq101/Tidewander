@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SHORE } from './data/biomes.js';
 import { RIVER } from './data/river.js';
 import { SWAMP } from './data/swamp.js';
+import { EMBER } from './data/ember.js';
 import { DAY, WEATHER } from './data/sky.js';
 import { SKYLINE } from './data/horizon.js';
 import { FISH } from './data/fish.js';
@@ -10,12 +11,12 @@ import { surface, level } from './terrain.js';
 import { U, clamp, damp, lerp, rand, pickWeighted, cyl, box, merge } from './util.js';
 
 const KEYS = DAY.keys.map(([t, sun, power, sky, bounce, fill, haze, tint, glow, top]) => ({ top: new THREE.Color(top), t, power, fill, glow, sun: new THREE.Color(sun), sky: new THREE.Color(sky), bounce: new THREE.Color(bounce), haze: new THREE.Color(haze), tint: new THREE.Vector3(...tint) }));
-const tones = L => ({ haze: new THREE.Color(L.haze), bounce: new THREE.Color(L.bounce) }), VALLEY = tones(RIVER.light), JUNGLE = tones(SWAMP.light), v3 = new THREE.Color();
+const tones = L => ({ haze: new THREE.Color(L.haze), bounce: new THREE.Color(L.bounce) }), VALLEY = tones(RIVER.light), JUNGLE = tones(SWAMP.light), WARM = tones(EMBER.light), v3 = new THREE.Color();
 const GREY = new THREE.Color(0x8fa3ae), additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
 
 export class Sky {
   constructor(scene, world, fx, shoal) {
-    Object.assign(this, { scene, world, fx, shoal }); this.t = .1; this.kind = 'clear'; this.left = 150; this.rain = this.fog = this.dim = 0; this.skip = 0; this.wild = 0; this.wet = 0; this.glow = { value: 0 }; this.scale = { value: 900 };
+    Object.assign(this, { scene, world, fx, shoal }); this.t = .1; this.kind = 'clear'; this.left = 150; this.rain = this.fog = this.dim = 0; this.skip = 0; this.wild = 0; this.wet = 0; this.warm = 0; this.glow = { value: 0 }; this.scale = { value: 900 };
     this.c = { top: new THREE.Color(), sun: new THREE.Color(), sky: new THREE.Color(), bounce: new THREE.Color(), haze: new THREE.Color(), tint: new THREE.Vector3() };
     this.lamps(); this.beam(); this.wheel(); this.flies(); this.makeRain();
   }
@@ -31,7 +32,7 @@ export class Sky {
     p.frustumCulled = false; p.renderOrder = 7; parent.add(p); return p;
   }
   lamps() {
-    const posts = SHORE.props.filter(p => p.prop === 'lamp').map(p => [p.at[0], surface(...p.at) + 2.6, p.at[1], 3.6, 0xffcf86]), all = [...posts, ...SHORE.glows, ...RIVER.glows, ...SWAMP.glows]; this.dots([...all, ...SKYLINE.glows], this.scene);
+    const posts = SHORE.props.filter(p => p.prop === 'lamp').map(p => [p.at[0], surface(...p.at) + 2.6, p.at[1], 3.6, 0xffcf86]), all = [...posts, ...SHORE.glows, ...RIVER.glows, ...SWAMP.glows, ...EMBER.glows]; this.dots([...all, ...SKYLINE.glows], this.scene);
     // pools of light on the ground below
     const pos = [], uv = [], col = [], c = new THREE.Color(); for (const [x, y, z, s, k] of all) { if (y > 5) continue; const r = s * .85, h = Math.max(.14, surface(x, z)) + .07; if (z > 44 && x > -40 && h < .9) continue; /* over the swamp's water a glow is enough */ c.set(k); for (const [a, b] of [[-1, -1], [-1, 1], [1, 1], [-1, -1], [1, 1], [1, -1]]) { pos.push(x + a * r, h, z + b * r); uv.push(a, b); col.push(c.r, c.g, c.b); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -66,7 +67,7 @@ export class Sky {
     if ((this.left -= dt) < 0) { const kinds = Object.fromEntries(Object.entries(WEATHER).filter(([k]) => k !== this.kind).map(([k, w]) => [k, w.odds])); this.kind = pickWeighted(kinds); this.left = rand(...WEATHER[this.kind].last); }
     const w = WEATHER[this.kind], c = this.c; this.rain = damp(this.rain, w.rain || 0, .5, dt); this.fog = damp(this.fog, w.fog || 0, .4, dt); this.dim = damp(this.dim, w.dim || 0, .5, dt);
     let i = 0; while (KEYS[i + 2] && KEYS[i + 1].t <= this.t) i++; const a = KEYS[i], b = KEYS[i + 1], k = clamp((this.t - a.t) / (b.t - a.t), 0, 1), night = this.night = this.glow.value = clamp(lerp(a.glow, b.glow, k) + this.dim * .8 * (this.rain + this.fog), 0, 1);
-    for (const n of ['sun', 'sky', 'bounce', 'haze', 'top']) c[n].lerpColors(a[n], b[n], k); c.tint.lerpVectors(a.tint, b.tint, k); if (this.wild > .01) this.mountain(c, VALLEY, this.wild); if (this.wet > .01) this.mountain(c, JUNGLE, this.wet); const lum = c.haze.r * .3 + c.haze.g * .5 + c.haze.b * .2; c.haze.lerp(GREY.clone().multiplyScalar(clamp(lum * 1.5, .25, 1)), Math.min(.8, this.dim * 2.2)); c.top.lerp(GREY.clone().multiplyScalar(clamp(lum * 1.15, .1, .85)), Math.min(.85, this.dim * 2.6)); c.tint.multiplyScalar(1 - this.dim * .55);
+    for (const n of ['sun', 'sky', 'bounce', 'haze', 'top']) c[n].lerpColors(a[n], b[n], k); c.tint.lerpVectors(a.tint, b.tint, k); if (this.wild > .01) this.mountain(c, VALLEY, this.wild); if (this.wet > .01) this.mountain(c, JUNGLE, this.wet); if (this.warm > .01) this.mountain(c, WARM, this.warm); const lum = c.haze.r * .3 + c.haze.g * .5 + c.haze.b * .2; c.haze.lerp(GREY.clone().multiplyScalar(clamp(lum * 1.5, .25, 1)), Math.min(.8, this.dim * 2.2)); c.top.lerp(GREY.clone().multiplyScalar(clamp(lum * 1.15, .1, .85)), Math.min(.85, this.dim * 2.6)); c.tint.multiplyScalar(1 - this.dim * .55);
     const W = this.world, S = this.scene; W.sun.color.copy(c.sun); W.sun.intensity = lerp(a.power, b.power, k) * (1 - this.dim * 1.7); W.hemi.color.copy(c.sky); W.hemi.groundColor.copy(c.bounce); W.hemi.intensity = lerp(a.fill, b.fill, k) * (1 - this.dim * .35); S.background.copy(c.haze); S.fog.color.copy(c.haze); const thick = Math.max(this.fog, this.rain * .55); S.fog.near = lerp(SKYLINE.fog[0], 13, thick); S.fog.far = lerp(SKYLINE.fog[1], 48, thick ** .6);
     // The sun crosses from one side to the other; the moon stands still.
     const q = clamp(this.t / .62, 0, 1), up = Math.sin(clamp(q, .12, .88) * 3.1416); W.sunFrom = this.t < .65 ? [lerp(11, -13, q), 7 + 8.5 * up, 6] : [-8, 14, 6];

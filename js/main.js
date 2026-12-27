@@ -4,6 +4,7 @@ import { LOOKS } from './data/characters.js';
 import { SHORE } from './data/biomes.js';
 import './villageprops.js';
 import './swampprops.js';
+import './emberprops.js';
 import { World } from './world.js';
 import { Village } from './village.js';
 import { grade } from './grade.js';
@@ -37,6 +38,9 @@ import { Tavern } from './tavern.js';
 import { Reed } from './reed.js';
 import { Tale } from './tale.js';
 import { Marsh } from './marsh.js';
+import { Bellows } from './bellows.js';
+import { Song } from './song.js';
+import { lay } from './ember.js';
 import { BADGES } from './icons.js';
 import { U, clamp, damp, lerp, smooth, angleTo } from './util.js';
 import { room, canStand, hitGround, findCast, route, surface, height, level, platformAt, shoreZ, ride } from './terrain.js';
@@ -76,7 +80,7 @@ let region = 'shore', wild = false, ready = false, goTo = null, walked = 0, lear
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), size = { w: 1, h: 1 };
 const pick = (x, y) => { ndc.set(x / size.w * 2 - 1, 1 - y / size.h * 2); ray.setFromCamera(ndc, camera); return hitGround(ray.ray); };
 function play(who) {
-  if (playing) return; fresh = !!who.look; save = who; fishing.use(save); boat.equip(save.gear('boat')); sky.t = save.time; tale.use(save); marsh.use(save); atlas.use(save); ui.purse(save); setMode(DIFFICULTY[save.mode] ? save.mode : 'easy'); player.setColor?.(BADGES[save.badge]?.color ?? null);
+  if (playing) return; fresh = !!who.look; save = who; fishing.use(save); boat.equip(save.gear('boat')); sky.t = save.time; tale.use(save); marsh.use(save); song.use(save); atlas.use(save); ui.purse(save); setMode(DIFFICULTY[save.mode] ? save.mode : 'easy'); player.setColor?.(BADGES[save.badge]?.color ?? null);
   if (save.look && !store.get('met.' + save.slot)) { save.look = 'angler'; if (save.badge) save.write(); } if (save.badge) store.set('met.' + save.slot, '1'); /* everyone meets the new angler once; the arrows still change who you are */
   if (save.look) player.wear?.(save.look); else if (player.look) { save.look = player.look; if (save.badge) save.write(); } // each player keeps their own character
   if (save.species) { learned = { tap: true, holds: 9 }; walked = 9; learnedAim.casts = 2; } else { learned = { tap: false, holds: 0 }; walked = 0; learnedAim.casts = 0; } // someone who has caught a fish needs no hints
@@ -85,24 +89,24 @@ function play(who) {
 function leave() { stopFishing(); talk.hide(); games.hide(); hall().leave(player); balloons.trip = null; save.time = sky.t; atlas.store(); roam('shore', true); boat.home(); input.reset(); input.enabled = playing = false; goTo = null; player.pos.set(SHORE.start[0], surface(...SHORE.start), SHORE.start[1]); view.yaw = view.tilt = 0; snap = true; document.body.classList.remove('playing'); start.show(); }
 
 // ---- the journal and the shop. The angler stands still while one is open.
-const keepers = { shore: new Keeper(scene), river: new Keeper(scene, 'river'), swamp: new Keeper(scene, 'swamp') }; let keeper = keepers.shore; // whoever is nearer
+const keepers = { shore: new Keeper(scene), river: new Keeper(scene, 'river'), swamp: new Keeper(scene, 'swamp'), ember: new Keeper(scene, 'ember') }; let keeper = keepers.shore; // whoever is nearer
 const pics = new Pictures(renderer, id => fishing.model(id), () => draw());
 const closed = () => { input.enabled = playing; ui.purse(save); document.body.classList.remove('panel'); still = 0; };
 const atlas = new Atlas({ audio, ui, player, boat, where: () => room.now ? { x: hall().door.out[0], z: hall().door.out[1] } : player.pos, onOpen: () => { if (free()) panel(atlas); }, onClose: () => closed() });
 const book = new Book({ audio, ui, pics, atlas, onClose: closed, onSwitch: leave }), shop = new Shop({ audio, ui, pics, keeper, onClose: closed, onGear: () => { fishing.equip(); boat.equip(save.gear('boat')); }, onSold: () => fx.sparkle(keeper.at.x, keeper.at.y + 1.6, keeper.at.z + .6, 26, [0xdcb56a, 0xf6e6bd], 3.4) });
 const tackle = new Tackle({ audio, pics, lure: () => fishing.wild ? 'fly' : 'bait', onGear: () => fishing.equip(), onClose: closed });
-const start = new Start({ audio, onPlay: play }), free = () => playing && !balloons.trip && !book.open && !atlas.open && !shop.open && !tackle.open && !talk.open && !games.open && !tale.busy && !marsh.busy && !['reel', 'bite', 'land', 'show'].includes(fishing.state);
+const start = new Start({ audio, onPlay: play }), free = () => playing && !balloons.trip && !book.open && !atlas.open && !shop.open && !tackle.open && !talk.open && !games.open && !tale.busy && !marsh.busy && !song.busy && !['reel', 'bite', 'land', 'show'].includes(fishing.state);
 function panel(p) { fishing.cancel(); input.reset(); input.enabled = false; goTo = null; document.body.classList.add('panel'); p.show(save); }
-// ---- the villages: conversations, games, the taverns' rooms and the two stories. story() is the one for where you are.
+// ---- the villages: conversations, games, the taverns' rooms and the three stories. story() is the one for where you are.
 const hush = () => { stopFishing(); input.reset(); input.enabled = false; goTo = null; player.speed = 0; document.body.classList.add('panel'); }, calmed = () => { if (!talk.open && !games.open) closed(); };
-const tavern = new Tavern(sky.scale), reed = new Reed(sky.scale), hall = () => region === 'swamp' ? reed : tavern, story = () => region === 'swamp' ? marsh : tale;
+const tavern = new Tavern(sky.scale), reed = new Reed(sky.scale), bellows = new Bellows(sky.scale), hall = () => ({ swamp: reed, ember: bellows })[region] || tavern, story = () => ({ swamp: marsh, ember: song })[region] || tale;
 const talk = new Talk({ audio, pics, art: n => story().art(n), view: id => tale.view(id), icons: ICON, onOpen: hush, onClose: calmed });
 const games = new Games({ audio, onOpen: hush, onClose: kind => { calmed(); story().after(kind); }, onEnd: (...a) => story().played(...a), onTurn: at => story().turned(at) });
 const inside = () => fade(() => { fresh = false; $('#swap').classList.remove('show'); hall().enter(player); hall().hang(save.tale.views, id => tale.view(id)); view.yaw = view.tilt = 0; renderer.compile(hall().scene, camera); audio.step('wood'); });
 const outside = then => fade(() => { hall().leave(player); const [x, z] = hall().door.out; player.pos.set(x, surface(x, z), z); player.want = player.heading = 0; view.yaw = 0; view.tilt = 0; then?.(); });
-const parts = { scene, village, talk, games, audio, ui, sky, fx, player, boat, pics, book, fade, go: { in: inside, out: () => outside() }, onGear: () => fishing.equip() }, tale = new Tale({ ...parts, tavern }), marsh = new Marsh({ ...parts, tavern: reed, tale });
-book.notes = () => region === 'swamp' ? marsh.notes() + (save.hiked ? tale.notes() : '') : tale.notes() + (save.waded ? marsh.notes() : ''); book.where = atlas.where; fishing.snag = p => tale.snag(p); fishing.lamp = () => tale.lit; tale.use(save); marsh.use(save);
-const folk = () => Object.values(room.now ? hall().people : region === 'swamp' ? marsh.people : village.people);
+const parts = { scene, village, talk, games, audio, ui, sky, fx, player, boat, pics, book, fade, go: { in: inside, out: () => outside() }, onGear: () => fishing.equip() }, tale = new Tale({ ...parts, tavern }), marsh = new Marsh({ ...parts, tavern: reed, tale }), song = new Song({ ...parts, tavern: bellows, tale, screen: (...a) => screen(...a), onQuiet: on => { document.body.classList.toggle('panel', on); if (on) hush(); else closed(); } }); song.tone = sky.now?.tint ?? world.water.material.uniforms.uTint.value;
+book.notes = () => { const here = story(), all = [[tale, save.hiked || !(save.waded || save.landed)], [marsh, save.waded], [song, save.landed]]; return here.notes() + all.filter(([s, been]) => s !== here && been).map(([s]) => s.notes()).join(''); }; book.where = atlas.where; fishing.snag = p => tale.snag(p); fishing.lamp = () => tale.lit; tale.use(save); marsh.use(save); song.use(save);
+const folk = () => Object.values(room.now ? hall().people : region === 'swamp' ? marsh.people : region === 'ember' ? song.people : village.people);
 // Walk up to someone, then talk.
 function meet(p) { const P = player.pos; if (Math.hypot(P.x - p.x, P.z - p.z) < 2.7) return story().chat(p.id, p); if (boat.aboard) return; const to = p.stand ? { x: p.stand[0], z: p.stand[1] } : { x: p.x + Math.sin(p.home) * 1.7, z: p.z + Math.cos(p.home) * 1.7 }, way = route(P, to) || (room.now ? [to] : null); if (way) goTo = { ...way[0], way, t: 0, stuck: 0, tries: 9, meet: p }; }
 const toShop = () => Math.hypot(player.pos.x - keeper.stand.x, player.pos.z - keeper.stand.z), begin = mode => { const s = new Save(1); s.mode = mode; play(s); };
@@ -112,20 +116,21 @@ function goShop() { if (!free()) return; if (room.now) return outside(); stopFis
 function fade(then) { document.body.classList.add('fade'); input.reset(); input.enabled = false; setTimeout(() => { then(); snap = true; if (!room.now) world.stream(player.pos, true); document.body.classList.remove('fade'); input.enabled = playing; }, 450); }
 // Out at sea, or on an island: a soft fade carries everyone home, boat and all.
 function goHome() { stopFishing(); audio.page(); fade(() => { boat.home(region); const K = keeper.stand; player.pos.set(K.x - .8, surface(K.x - .8, K.z + .4), K.z + .4); shopArmed = true; }); }
-// Crossing between the bay, the valley and the swamp changes the keeper, the tackle, the light and the sounds.
-// region: 'shore', 'river' or 'swamp'. wild: the valley, for all that only happens there.
-const balloons = new Balloons(scene, { audio, fade, onArrive: where => { roam(where, true); sky.wild = wild ? 1 : 0; sky.wet = region === 'swamp' ? 1 : 0; } });
-const FLIGHTS = { shore: ['waves', 'The beach'], river: ['mountain', 'The mountains'], swamp: ['stilts', 'The swamp'] };
-function flights(b) { talk.start({ name: 'The balloon', icon: 'balloon' }, { text: 'The basket creaks. Where to?', wide: true, choices: [...Object.entries(FLIGHTS).filter(([k]) => k !== b.k).map(([k, [icon, name]]) => [icon, name, () => { talk.after = () => balloons.board(b, player, k); return null; }]), ['close', 'Stay here']] }); }
+// Crossing between the bay, the valley, the swamp and the island changes the keeper, the tackle, the light and the sounds.
+// region: 'shore', 'river', 'swamp' or 'ember'. wild: the valley, for all that only happens there.
+const balloons = new Balloons(scene, { audio, fade, onArrive: where => { roam(where, true); sky.wild = wild ? 1 : 0; sky.wet = region === 'swamp' ? 1 : 0; sky.warm = region === 'ember' ? 1 : 0; } });
+const FLIGHTS = { shore: ['waves', 'The beach'], river: ['mountain', 'The mountains'], swamp: ['stilts', 'The swamp'], ember: ['grumble', 'The island'] };
+function flights(b) { talk.start({ name: 'The balloon', icon: 'balloon' }, { text: 'The basket creaks. Where to?', wide: true, choices: [...Object.entries(FLIGHTS).filter(([k]) => k !== b.k).map(([k, [icon, name]]) => [icon, name, k === 'ember' && !save.landed ? { text: 'No rope is tied up there yet. Somebody has to sail over first. It is east of the boardwalk pier. Look for the smoke.', choices: [['boat', 'I\'ll sail there']] } : () => { talk.after = () => balloons.board(b, player, k); return null; }]), ['close', 'Stay here']] }); }
 // Where a spot belongs. The path through the pines is still the shore; coming back out, the swamp holds on a little longer.
-const regionAt = (x, z) => inland(x, z) > .5 ? 'river' : x > -44 && z > (region === 'swamp' ? 31 : 37) ? 'swamp' : 'shore';
+const regionAt = (x, z) => inland(x, z) > .5 ? 'river' : x > -44 && z > (region === 'swamp' ? 31 : 37) ? 'swamp' : z < -22 && x > (region === 'ember' ? 72 : 82) ? 'ember' : 'shore';
 function roam(to, now) {
-  if (to === region || !now && fishing.busy) return; region = to; wild = to === 'river'; keeper = shop.keeper = keepers[to]; ui.keeper(to); boat.home(to); sea.wild = to !== 'shore';
+  if (to === region || !now && fishing.busy) return; region = to; wild = to === 'river'; keeper = shop.keeper = keepers[to]; ui.keeper(to); if (!boat.aboard) boat.home(to); /* the island is reached by sailing */ sea.wild = to === 'river' || to === 'swamp';
+  if (to === 'ember' && playing && !save.landed) { save.landed = true; if (save.badge) save.write(); ui.toast('grumble', 'A new island!'); audio.fanfare(2); }
   if (to === 'swamp' && playing && !save.waded) { save.waded = true; if (save.badge) save.write(); audio.fanfare(2); }
   if (wild && playing) { ui.toast('mountain', '!'); if (!save.hiked) { save.hiked = true; if (save.badge) save.write(); audio.fanfare(2); } }
 }
 let landAt = null, landT = 0;
-function hop() { if (!free() || aiming || player.air) return; const it = story().near(player.pos, boat.aboard); stopFishing(); if (it) { goTo = null; landT = 0; return it.act(); } if (room.now) return; goTo = null; const up = !boat.aboard && balloons.near(player.pos); if (up) flights(up); else if (boat.aboard) { if (!landAt) return; boat.leave(player, landAt); audio.step('sand'); } else if (boat.near(player.pos)) { boat.board(player); audio.step('wood'); audio.splash(.3); const trip = { shore: 'sailed', river: 'rowed', swamp: 'waded' }[region]; if (!save[trip]) { save[trip] = true; if (save.badge) save.write(); } } landT = 0; }
+function hop() { if (!free() || aiming || player.air) return; const it = story().near(player.pos, boat.aboard); stopFishing(); if (it) { goTo = null; landT = 0; return it.act(); } if (room.now) return; goTo = null; const up = !boat.aboard && balloons.near(player.pos); if (up) flights(up); else if (boat.aboard) { if (!landAt) return; boat.leave(player, landAt); audio.step('sand'); } else if (boat.near(player.pos)) { boat.board(player); audio.step('wood'); audio.splash(.3); const trip = { shore: 'sailed', river: 'rowed', swamp: 'waded', ember: 'landed' }[region]; if (!save[trip]) { save[trip] = true; if (save.badge) save.write(); } } landT = 0; }
 // Swapping between walking and fishing.
 function stopFishing() { ready = false; fishing.cancel(); if (aiming) { aiming = false; aim3.end(); player.setPose('idle'); } }
 const canFish = () => free() && !room.now;
@@ -237,7 +242,7 @@ player.onStep = side => {
   const P = player.pos, plat = platformAt(P.x, P.z), h = height(P.x, P.z), a = player.heading, x = P.x + Math.cos(a) * .15 * side, z = P.z - Math.sin(a) * .15 * side;
   const l = level(P.x, P.z), kind = plat ? 'wood' : stoneAt(P.x, P.z) ? 'stone' : h < l + .02 ? 'water' : 'sand'; audio.step(plat && !plat.wood ? 'stone' : kind, player.speed / 5.4);
   if (kind === 'water') { fx.ripple(x, z, 1.1, .8); for (let i = 0; i < 3; i++) fx.drop(x, l + .1, z, (Math.random() - .5) * 2, 1.5 + Math.random() * 1.5, (Math.random() - .5) * 2, .05, 0xffffff, .5); }
-  else if (kind === 'sand' && !wild && P.z - shoreZ(P.x) < 13) { fx.mark(x, h + .035, z, .42, 1, 7, a); if (player.speed > 4) fx.puff(x, h, z); }
+  else if (kind === 'sand' && !wild && P.z - shoreZ(P.x) < 13 && (region !== 'ember' || h < .7)) { fx.mark(x, h + .035, z, .42, 1, 7, a); if (player.speed > 4) fx.puff(x, h, z); }
 };
 
 // ---- camera: low behind the angler while exploring, so the horizon shows, and high over the water to fish.
@@ -251,7 +256,7 @@ function aim(dt) {
   if (!playing) { drift += dt; x = P.x + .9 + Math.sin(drift * .12) * .6; y = P.y + 1.3; z = P.z - 1; yaw = .12 + Math.sin(drift * .1) * .1; pitch = .2; dist = tall ? 12.5 : 10; fov = VIEW.low.fov; k = 1.2; turn = 1.2; }
   else if (shop.open) { x = keeper.at.x + (tall ? -.7 : 3.4); y = keeper.at.y - (tall ? 2.1 : 0); z = keeper.at.z + (tall ? .6 : 0); yaw = 0; pitch = .6; dist = 9.9; k = turn = 4; }
   else if (talk.open && talk.body) { const q = talk.body, off = angleTo(0, Math.atan2(P.x - q.x, P.z - q.z)); yaw = off + .84; /* from the side, so nobody stands in front; indoors, whichever side is clearer, never through a wall */ if (room.now) { const X = lerp(q.x, P.x, .3), far = tall ? 6.4 : 5.6, fit = a => clamp(a, Math.max(-1, Math.asin(clamp((-5.7 - X) / far, -1, 0))), Math.min(1, Math.asin(clamp((5.7 - X) / far, 0, 1)))), a = fit(off + .8), b = fit(off - .8); yaw = Math.abs(a - off) > Math.abs(b - off) ? a : b; } x = lerp(q.x, P.x, .3); z = lerp(q.z, P.z, .3); y = q.root.position.y + (tall ? .55 : 1.2); if (!tall) { x += Math.cos(yaw) * 1.7; z -= Math.sin(yaw) * 1.7; } /* the card covers the right half */ pitch = .13; dist = tall ? 6.4 : 5.6; k = turn = 3.4; }
-  else if (story().showing?.wait < 0) { ({ x, y, z, yaw, pitch, dist } = story().showing); k = 1.6; turn = 1.8; }
+  else if (story().showing?.wait < 0) { ({ x, y, z, yaw, pitch, dist, k = 1.6, turn = 1.8 } = story().showing); }
   else if (room.now) { x = clamp(P.x, -3.9, 3.9) * (tall ? 1 : .6); y = 1.45; z = clamp(P.z, -2.2, 2) - .5; yaw = clamp(view.yaw = clamp(view.yaw, -.5, .5), -.5, .5); pitch = clamp(.32 + view.tilt, .12, .75); dist = tall ? 8.8 : 8; k = held ? 14 : 3.4; }
   else if (shown) { x = P.x; y = P.y + (tall ? 1.25 : 1.9); z = P.z; yaw = 0; pitch = tall ? .33 : .32; dist = tall ? clamp(2.9 + fishing.big(fishing.catch) * 1.5, 5.4, 7.4) : 6.6; /* close enough to see a smile, far enough for the whole fish */ k = turn = 4; }
   else {
@@ -318,13 +323,13 @@ function stepInside(dt) {
   if ((landT -= dt) < 0) { landT = .2; ui.hop(free() ? story().near(player.pos)?.kind : null); } ui.stick(input.finger('walk')?.drag ? input.finger('walk') : null); ui.ring(null); ui.point(null); ui.sky(sky.phase, sky.rain > .4); hints(dt); audio.night = 0; audio.rain = sky.rain * .3; audio.update(U.time.value, 40, 0, { near: 0, fast: 0 }, region === 'swamp');
 }
 function step(dt) {
-  if (playing) atlas.update(dt, !!balloons.trip || fishing.busy); if (room.now) { ui.jump(false); ui.rod(false, false); ui.tackle(false); return stepInside(dt); } tale.update(dt); marsh.update(dt); games.update(dt);
-  U.time.value += dt; walk(dt); boat.update(dt, player); balloons.update(dt); if (!balloons.trip) roam(regionAt(player.pos.x, player.pos.z)); if (!fishing.busy) fishing.roam(wild && !lakeside(player.pos.x, player.pos.z)); /* flies for the river, bait for still water */ sky.wild = damp(sky.wild, wild ? 1 : 0, .8, dt); sky.wet = damp(sky.wet, region === 'swamp' ? 1 : 0, .8, dt); U.fade.value = damp(U.fade.value, !playing || shop.open || story().showing || balloons.trip || ['show', 'land'].includes(fishing.state) ? 0 : 1, 6, dt); if ((landT -= dt) < 0) { landT = .25; landAt = boat.aboard && free() ? boat.landing() : null; const it = playing && free() && !aiming && ['idle', 'wait'].includes(fishing.state) ? story().near(player.pos, boat.aboard) : null; ui.hop(it ? it.kind : !playing || !free() || aiming || fishing.state !== 'idle' ? null : boat.aboard ? (landAt && boat.speed < 7 ? 'out' : null) : boat.near(player.pos) ? 'in' : balloons.near(player.pos) ? 'fly' : null); } const near = toShop(); if (near > 3.4) shopArmed = true; else if (near < 1.3 && shopArmed && free() && fishing.state === 'idle') { shopArmed = false; player.face(keeper.at.x, keeper.at.z); player.speed = 0; panel(shop); } keeper.update(U.time.value, dt, player.pos); player.sail = boat.aboard ? boat.speed : 0; player.stowed = talk.open; player.helm = boat.spec.id === 'cruiser'; player.notice(fishing, view.now, playing ? shoal.nearest(player.pos.x, player.pos.z, 9) : null); player.update(dt); U.player.value.copy(player.pos);
+  if (playing) atlas.update(dt, !!balloons.trip || fishing.busy); if (room.now) { ui.jump(false); ui.rod(false, false); ui.tackle(false); return stepInside(dt); } tale.update(dt); marsh.update(dt); song.update(dt); games.update(dt);
+  U.time.value += dt; walk(dt); boat.update(dt, player); balloons.update(dt); if (!balloons.trip) roam(regionAt(player.pos.x, player.pos.z)); if (!fishing.busy) fishing.roam(wild && !lakeside(player.pos.x, player.pos.z)); /* flies for the river, bait for still water */ sky.wild = damp(sky.wild, wild ? 1 : 0, .8, dt); sky.wet = damp(sky.wet, region === 'swamp' ? 1 : 0, .8, dt); sky.warm = damp(sky.warm, region === 'ember' ? 1 : 0, .8, dt); U.fade.value = damp(U.fade.value, !playing || shop.open || story().showing || balloons.trip || ['show', 'land'].includes(fishing.state) ? 0 : 1, 6, dt); if ((landT -= dt) < 0) { landT = .25; landAt = boat.aboard && free() ? boat.landing() : null; const it = playing && free() && !aiming && ['idle', 'wait'].includes(fishing.state) ? story().near(player.pos, boat.aboard) : null; ui.hop(it ? it.kind : !playing || !free() || aiming || fishing.state !== 'idle' ? null : boat.aboard ? (landAt && boat.speed < 7 ? 'out' : null) : boat.near(player.pos) ? 'in' : balloons.near(player.pos) ? 'fly' : null); } const near = toShop(); if (near > 3.4) shopArmed = true; else if (near < 1.3 && shopArmed && free() && fishing.state === 'idle') { shopArmed = false; player.face(keeper.at.x, keeper.at.z); player.speed = 0; panel(shop); } keeper.update(U.time.value, dt, player.pos); player.sail = boat.aboard ? boat.speed : 0; player.stowed = talk.open; player.helm = boat.spec.id === 'cruiser'; player.notice(fishing, view.now, playing ? shoal.nearest(player.pos.x, player.pos.z, 9) : null); player.update(dt); U.player.value.copy(player.pos);
   const lean = fishing.state === 'reel' && rules().twoThumb ? input.stick('lean') : null; player.side = fishing.state === 'reel' && rules().twoThumb ? leanSide() : 0; fishing.update(dt, input.reeling && playing, lean, view.now); shoal.update(dt); critters.update(dt); village.update(dt, player.pos); sky.update(dt); sea.update(dt, player.pos, boat.aboard, boat.spec.finder, playing); wildlife.update(dt, wild || sky.wild > .05, sky.night, sea.now?.hatch ? sea.now : null, sky.scale.value); audio.night = sky.night; audio.rain = sky.rain; fx.update(dt); world.update(player.pos, view.now); aim(dt);
   placeSwap(); ui.jump(canJump()); ui.rod(canFish(), ready, boat.aboard); ui.tackle(canTackle(), fishing.wild ? 'fly' : 'bait', fishing.bait, pics);
   const e = fishing.end; ui.place(screen(player.pos.x, player.pos.y + 1, player.pos.z), screen(e.x, e.y + .7, e.z)); ui.stick(input.finger('walk')?.drag ? input.finger('walk') : null); ui.pads(fishing.state === 'reel' && rules().twoThumb ? ui.reeling : null, CONTROLS.walkSide, fishing.landed || 0); ui.ring(playing && rules().split && s0() ? screen(player.pos.x, player.pos.y + .9, player.pos.z) : null); hints(dt);
   ui.sky(sky.phase, sky.rain > .4); if (playing) save.time = sky.t; { const n = playing && !shop.open && ['idle', 'wait', 'cast'].includes(fishing.state) ? sea.now : null, far = n && Math.hypot(n.x - player.pos.x, n.z - player.pos.z); let at = null; if (n && far > 9) { const c = Math.cos(view.now), q = Math.sin(view.now), dx = n.x - player.pos.x, dz = n.z - player.pos.z; at = { x: size.w / 2 + (dx * c - dz * q) * 32, y: size.h / 2 + (dx * q + dz * c) * 32 }; } ui.point(at, size.w, size.h, n?.hatch ? 'fly' : 'gulls'); if (n && !n.told) { n.told = true; ui.toast(n.hatch ? 'fly' : 'gulls', '!'); } }
-  audio.update(U.time.value, Math.max(0, player.pos.z - shoreZ(player.pos.x)), smooth(8, 20, player.pos.z), wild ? river() : region === 'swamp' ? { near: .12, fast: 0 } : null, region === 'swamp');
+  const ashore = region === 'ember' ? lay(player.pos.x, player.pos.z).e : player.pos.z - shoreZ(player.pos.x); audio.update(U.time.value, Math.max(0, ashore), region === 'ember' ? smooth(5, 14, ashore) : smooth(8, 20, player.pos.z), wild ? river() : region === 'swamp' ? { near: .12, fast: 0 } : null, region === 'swamp');
   if (input.reeling && fishing.state === 'reel' && !step.was) learned.holds++; step.was = input.reeling && fishing.state === 'reel';
 }
 // How near and how rough the water is, for the ears.
@@ -338,4 +343,4 @@ canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 await Promise.race([player.ready, new Promise(r => setTimeout(r, 9000))]); world.stream(player.pos, true); step(.016); renderer.compile(scene, camera); draw(); document.body.classList.add('ready');
 requestAnimationFrame(t => { last = t; loop(t); });
 // A handle for testing from the console.
-window.game = { marsh, reed, get region() { return region; }, tackle, swapMode, get ready() { return ready; }, jump, landing, atlas, route, canStand, tale, tavern, talk, games, inside, outside, meet, view, keepers, village, balloons, wildlife, roam, get wild() { return wild; }, sky, boat, sea, hop, goHome, get landAt() { return landAt; }, get save() { return save; }, play, leave, book, shop, get keeper() { return keeper; }, goShop, get goTo() { return goTo; }, view, aim: aim3, DIFFICULTY, find: findCast, surface, world, player, fishing, shoal, critters, input, ui, audio, renderer, camera, scene, Q, step, draw, begin, screen, pause: p => { running = !p; if (!p) { last = performance.now(); requestAnimationFrame(loop); } } };
+window.game = { marsh, reed, song, bellows, get region() { return region; }, tackle, swapMode, get ready() { return ready; }, jump, landing, atlas, route, canStand, tale, tavern, talk, games, inside, outside, meet, view, keepers, village, balloons, wildlife, roam, get wild() { return wild; }, sky, boat, sea, hop, goHome, get landAt() { return landAt; }, get save() { return save; }, play, leave, book, shop, get keeper() { return keeper; }, goShop, get goTo() { return goTo; }, view, aim: aim3, DIFFICULTY, find: findCast, surface, world, player, fishing, shoal, critters, input, ui, audio, renderer, camera, scene, Q, step, draw, begin, screen, pause: p => { running = !p; if (!p) { last = performance.now(); requestAnimationFrame(loop); } } };

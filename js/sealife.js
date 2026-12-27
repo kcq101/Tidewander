@@ -6,8 +6,9 @@ import { height } from './terrain.js';
 import { waters as river } from './river.js';
 import { LAKE } from './data/lake.js';
 import { SWAMP } from './data/swamp.js';
+import { EMBER } from './data/ember.js';
 import { ball, cone, merge, rand, pickWeighted } from './util.js';
-const still = [...river, ...[...LAKE.waters, ...SWAMP.waters].filter(w => !w.secret)], LAST = 80, KINDS = ['bluefish', 'striped_bass', 'false_albacore', 'mahi', 'bluefin'];
+const still = [...river, ...[...LAKE.waters, ...SWAMP.waters].filter(w => !w.secret)], LAST = 80, KINDS = ['bluefish', 'striped_bass', 'false_albacore', 'mahi', 'bluefin', 'barracuda', 'giant_trevally'], salt = [...SHORE.waters, ...EMBER.waters];
 
 export class SeaLife {
   constructor(scene, g) { // g: { shoal, fx, audio, critters, sky }
@@ -23,7 +24,7 @@ export class SeaLife {
     const { w } = spots[Math.floor(rand(spots.length))], id = pickWeighted(Object.fromEntries(Object.entries(w.fish).map(([i, n]) => [i, n * this.sky.keen(i)]))); this.now = { x: w.at[0], z: w.at[1], id, t: LAST, w, found: false, pop: 0, hatch: true }; for (let i = 0; i < 4; i++) this.feed(1); this.audio.chirp();
   }
   start(P, aboard, finder) {
-    const spots = SHORE.waters.map(w => ({ w, d: Math.hypot(w.at[0] - P.x, w.at[1] - P.z), ids: KINDS.filter(id => w.fish[id]) })).filter(s => s.ids.length && s.d > (aboard ? 14 : 8) && s.d < finder && (aboard || !s.w.boat)); if (!spots.length) return;
+    const spots = salt.map(w => ({ w, d: Math.hypot(w.at[0] - P.x, w.at[1] - P.z), ids: KINDS.filter(id => w.fish[id]) })).filter(s => s.ids.length && s.d > (aboard ? 14 : 8) && s.d < finder && (aboard || !s.w.boat)); if (!spots.length) return;
     const s = spots[Math.floor(rand(spots.length))], id = pickWeighted(Object.fromEntries(s.ids.map(i => [i, .2 + this.sky.keen(i)]))), [x, z] = s.w.at, w = { ...s.w, r: 3 }; this.now = { x, z, id, t: LAST, w, found: false, pop: 0 };
     for (let i = 0; i < 7; i++) this.feed(1); this.critters.flock = this.now; this.audio.gull(1);
   }

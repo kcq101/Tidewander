@@ -6,6 +6,7 @@ import { castable, depth, level } from './terrain.js';
 import { waters as river, lie, flowAt } from './river.js';
 import { LAKE } from './data/lake.js';
 import { SWAMP } from './data/swamp.js';
+import { EMBER } from './data/ember.js';
 import { fishLength } from './fishmodel.js';
 import { U, rand, pickWeighted, angleTo, clamp, damp, paintTexture } from './util.js';
 
@@ -37,7 +38,7 @@ export class Shoal {
       fragmentShader: `uniform sampler2D uT; uniform float uN; varying vec2 vU; varying vec3 vB; void main(){ vec2 u = vU; u.y += sin(u.x * 5. - vB.z) * .09 * u.x * u.x; if (u.y < 0. || u.y > 1.) discard;
         float a = texture2D(uT, vec2(u.x, 1. - (vB.x + 1. - u.y) / ${ROWS}.)).a; gl_FragColor = vec4(mix(vec3(.03, .13, .2), vec3(.3, .92, .9), uN), a * vB.y * mix(1., .8, uN)); /* they glow at night */ }` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; scene.add(this.mesh);
-    for (const w of [...SHORE.waters, ...river, ...LAKE.waters, ...SWAMP.waters]) for (let i = 0; i < w.count; i++) this.add(w, null, 1);
+    for (const w of [...SHORE.waters, ...river, ...LAKE.waters, ...SWAMP.waters, ...EMBER.waters]) for (let i = 0; i < w.count; i++) this.add(w, null, 1);
   }
   // Pick a kind that lives here and is about at this hour.
   choose(fish) { return pickWeighted(Object.fromEntries(Object.entries(fish).map(([id, n]) => [id, n * (this.keen ? this.keen(id) : 1)]))); }

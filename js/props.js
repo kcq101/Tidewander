@@ -5,7 +5,7 @@ import { box, cyl, ball, cone, blob, merge, seeded, thin, U } from './util.js';
 const WOOD = 0xa08a6e, WOOD2 = 0x857058, WHITE = 0xf1eadc, RED = 0xae4a38, TEAL = 0x4e8785, NAVY = 0x2f4a5e;
 const r = seeded(7), j = (a, b) => a + r() * (b - a);
 
-function blades(n, h, spread, base, tip, width = .07, lean = .35) {
+export function blades(n, h, spread, base, tip, width = .07, lean = .35) {
   const p = [], c = [], a = new THREE.Color(base), b = new THREE.Color(tip), k = new THREE.Color();
   for (let i = 0; i < n; i++) {
     const t = r() * 6.28, d = Math.sqrt(r()) * spread, x = Math.cos(t) * d, z = Math.sin(t) * d, H = h * j(.65, 1.1), f = r() * 6.28;
@@ -108,7 +108,7 @@ function booth(a, b) {
 }
 function blobColor(g, lo = 0x6d6a68, hi = 0xbdb4a8) { const n = g.attributes.position, c = new Float32Array(n.count * 3), a = new THREE.Color(lo), b = new THREE.Color(hi), k = new THREE.Color(); for (let i = 0; i < n.count; i++) { k.copy(a).lerp(b, THREE.MathUtils.clamp(n.getY(i) * .7 + .5, 0, 1)); k.toArray(c, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }
 // The bow is at +z. transom: a high sharp bow and a wide flat stern, so it is plain which way the boat goes; without it, both ends are alike.
-function hull(len, wide, deep, out, inside, transom = false) {
+export function hull(len, wide, deep, out, inside, transom = false) {
   const p = [], c = [], A = new THREE.Color(out), B = new THREE.Color(inside), n = 12, R = 7;
   const at = (i, k, s) => { const t = i / n * 2 - 1, w = wide * (transom && t < 0 ? 1 - .2 * t * t : Math.pow(Math.max(0, 1 - Math.abs(t) ** 2.4), transom ? .75 : .6)) * s + .001, a = k / R * Math.PI; return [Math.cos(a) * w, deep * (1 + (!transom ? .35 : t < 0 ? .22 : .75) * t * t) - Math.sin(a) * deep * 1.1 * s, t * len / 2]; };
   const quad = (a, b, d, e, K, v) => { p.push(...a, ...b, ...d, ...a, ...d, ...e); for (let i = 0; i < 6; i++) c.push(K.r * v, K.g * v, K.b * v); };
