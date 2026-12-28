@@ -10,6 +10,8 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Angler:** the right thumb walks and the left turns the camera. In fishing mode, pull back anywhere on the right half and let go to cast; land just ahead of a shadow for a quick bite. Tap when the bobber plunges. In the fight, the right thumb reels and the left leans the rod against the way the fish runs. Blue is the fish's strength; red means let go.
 
+**How fish fight:** each kind has a favorite move: bolting sideways, leaping (let go while it is in the air), diving for cover (lean back and hold), shaking its head (reel between the beats), sitting heavy (lean to wear it down) or rushing at you (reel fast). Some are strongest early, some save a run for the end. The journal says which, once you have caught one.
+
 **Tackle:** the round button above **fish**, wearing a picture of your lure, or T on a keyboard. It opens a tray with every rod, lure and bobber you own; a tap puts one to use, on foot, in the boat or in the middle of fishing. The river shows flies, still water shows bait. Tap the world to close it.
 
 **Jump:** the **jump** button in the bottom corner, or J on a keyboard. It aims for the next stone, dock or far bank ahead, and hops in place when there is only deep water. Tapping a nearby stone jumps to it. Five lines of stepping stones cross the river (`crossings` in `js/data/river.js`).
@@ -52,6 +54,7 @@ A naturalist's field journal: dark sea-ink controls with thin lines and brass, p
 | Camera height, distance and how it follows you | `VIEW` in `js/config.js` |
 | The skyline: peaks, islands, far lights, how far you can see | `js/data/horizon.js` |
 | Fish: size, rarity, fight, colors, shape | `js/data/fish.js` |
+| The fighting moves and what each does | `js/fight.js` |
 | Where fish live, plants, props, colors of the bay | `js/data/biomes.js` |
 | Who you play as: the angler's file is `CHARACTER.model` in `js/config.js`; shapes and colors of the otter, duckling and frog are in | `js/data/characters.js` |
 | The river valley: its course, rapids, boulders, plants, and where its fish live | `js/data/river.js` |

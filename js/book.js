@@ -8,6 +8,7 @@ import { LAKE } from './data/lake.js';
 import { SWAMP } from './data/swamp.js';
 import { EMBER } from './data/ember.js';
 import { placeAt, PLACES } from './save.js';
+import { habit } from './fight.js';
 import { stars } from './ui.js';
 const $ = s => document.querySelector(s), MAPS = { shore: { x: -46, z: -112, w: 120, d: 133 }, river: { x: -120, z: -114, w: 84, d: 135 }, lake: { x: -173, z: -6, w: 128, d: 130 }, swamp: { x: -36, z: 34, w: 114, d: 92 }, ember: { x: 72, z: -144, w: 112, d: 100 } }, ALL = [...SHORE.waters, ...river, ...[...LAKE.waters, ...SWAMP.waters, ...EMBER.waters].filter(w => !w.secret)], AREA = { shore: 'bay', river: 'river valley', lake: 'mountain lake', swamp: 'swamp', ember: 'volcanic island' };
 const areaOf = (x, z) => x > -46 ? z > 34 ? 'swamp' : x > 78 ? 'ember' : 'shore' : lakeside(x, z) ? 'lake' : 'river', markArea = p => LAKE.places.includes(p) ? 'lake' : areaOf(...p.mark);
@@ -40,6 +41,7 @@ export class Book {
       ${r ? `<header><h2>${sp.name}</h2></header><div class="stars">${stars(sp.rarity)}<span>${R.name}</span></div>
       <div class="facts"><div><b>${r.best}<small> in</small></b><span>Biggest</span></div><div><b>${r.count}</b><span>Caught</span></div><div class="medals">${[1, 2, 3].map(n => `<i class="${medal(id, r.best) >= n ? '' : 'no'}">${medalArt(n)}</i>`).join('')}<span>Size medals</span></div></div>` : '<header><h2>Not caught yet</h2></header>'}
       <p class="times">${['dawn', 'day', 'dusk', 'night', 'rain'].map(t => `<i class="${sp.active[t] >= 1.2 ? '' : 'no'}">${ART[t]}</i>`).join('')}<span>Bites best</span></p>
+      ${r ? `<p class="habit"><span>${habit(sp.fight, this.save.mode === 'angler')}</span></p>` : ''}
       <div class="map ${where}"><img src="${this.atlas.picture(M)}" alt="Map of the ${AREA[where]}">${PLACES.filter(p => p.mark && markArea(p) === where && this.atlas.found.has(p.id)).map(p => `<i class="mark" style="${pct(M, ...p.mark)}">${ART[p.id]}</i>`).join('')}${marks}</div>
       ${r ? (place ? `<p>${ART[place.id]}<span>${place.name}</span></p><p>${ART.clock}<span>${when(at.t)}</span></p>` : '') : `<p>${this.homes(id).map(p => ART[p.id]).join('')}<span>${this.homes(id).length ? 'Look in the glowing water' : 'Nobody in the village will say where'}</span></p>`}</article>`;
   }

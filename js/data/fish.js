@@ -4,7 +4,8 @@
 // fight: rest/run are seconds [min, max]; pull is how fast a run strains the line;
 //        reel is how willingly it comes in (1 = about 4 seconds of holding);
 //        weave is sideways swimming; flip is how many seconds before it changes
-//        direction mid-run (0 = never); style picks the way it moves on the line.
+//        direction mid-run (0 = never); style picks the way it moves on the line between runs;
+//        moves are what it does when it pulls, with how often (see js/fight.js); temper is when it is strongest.
 // active: how likely it is at dawn, day, dusk and night, and in rain (1 = normal).
 // body:  outline as [position from nose 0..1, half-height]; thick is width / height.
 export const RARITY = {
@@ -19,7 +20,7 @@ export const FISH = {
     name: 'Striped Bass', rarity: 3, size: [18, 46], coins: [6, 20], speed: 1.0,
     active: { dawn: 2, day: 0.6, dusk: 2, night: 1.6, rain: 1.6 },
     shadow: { row: 0, stretch: 1.25 },
-    fight: { style: 'bulldog', pull: 1.24, reel: 0.8, rest: [1.6, 2.6], run: [1.9, 2.8], weave: 0.5, flip: 0 },
+    fight: { style: 'bulldog', moves: { run: 3, shake: 1 }, temper: 'early', pull: 1.24, reel: 0.8, rest: [1.6, 2.6], run: [1.9, 2.8], weave: 0.5, flip: 0 },
     reveal: 'gleam',
     body: {
       top: [[0, .012], [.05, .05], [.16, .098], [.34, .135], [.52, .13], [.7, .095], [.86, .05], [1, .042]],
@@ -37,7 +38,7 @@ export const FISH = {
     name: 'Fluke', rarity: 1, size: [12, 30], coins: [2, 6], speed: 0.6,
     active: { dawn: 1, day: 1.4, dusk: 0.8, night: 0.2, rain: 0.8 },
     shadow: { row: 1, stretch: 1 },
-    fight: { style: 'headshake', pull: 1.14, reel: 0.95, rest: [1.8, 2.8], run: [1.1, 1.6], weave: 0.25, flip: 0 },
+    fight: { style: 'headshake', moves: { shake: 3, sulk: 1 }, temper: 'late', pull: 1.14, reel: 0.95, rest: [1.8, 2.8], run: [1.1, 1.6], weave: 0.25, flip: 0 },
     reveal: 'chameleon',
     body: {
       top: [[0, .02], [.05, .055], [.16, .135], [.34, .205], [.52, .21], [.7, .155], [.88, .06], [1, .042]],
@@ -54,7 +55,7 @@ export const FISH = {
     name: 'Bluefish', rarity: 1, size: [10, 32], coins: [2, 7], speed: 1.7,
     active: { dawn: 1.5, day: 1, dusk: 1.5, night: 0.5, rain: 1 },
     shadow: { row: 2, stretch: 1.1 },
-    fight: { style: 'sprinter', pull: 1.27, reel: 1.15, rest: [0.9, 1.5], run: [1.3, 2.0], weave: 1.0, flip: 1.3 },
+    fight: { style: 'sprinter', moves: { leap: 3, run: 2, shake: 1 }, temper: 'wild', pull: 1.27, reel: 1.15, rest: [0.9, 1.5], run: [1.3, 2.0], weave: 1.0, flip: 1.3 },
     reveal: 'chomp',
     body: {
       top: [[0, .02], [.05, .055], [.16, .09], [.36, .112], [.54, .104], [.72, .072], [.88, .034], [1, .028]],
@@ -70,7 +71,7 @@ export const FISH = {
     name: 'Black Sea Bass', rarity: 2, size: [8, 24], coins: [4, 9], speed: 0.8,
     active: { dawn: 1, day: 1.3, dusk: 0.8, night: 0.3, rain: 1 },
     shadow: { row: 3, stretch: .95 },
-    fight: { style: 'diver', pull: 1.2, reel: 0.95, rest: [1.2, 2.0], run: [1.2, 1.8], weave: 0.35, flip: 0 },
+    fight: { style: 'diver', moves: { dive: 3, shake: 1 }, temper: 'early', pull: 1.2, reel: 0.95, rest: [1.2, 2.0], run: [1.2, 1.8], weave: 0.35, flip: 0 },
     reveal: 'flourish',
     body: {
       top: [[0, .02], [.05, .06], [.16, .125], [.3, .175], [.48, .165], [.68, .11], [.86, .062], [1, .055]],
@@ -88,7 +89,7 @@ export const FISH = {
     name: 'Northern Puffer', rarity: 2, size: [5, 11], coins: [4, 9], speed: 0.5,
     active: { dawn: 1, day: 1.5, dusk: 0.7, night: 0.1, rain: 0.7 },
     shadow: { row: 4, stretch: .8 },
-    fight: { style: 'spinner', pull: 1.06, reel: 1.2, rest: [1.6, 2.4], run: [1.0, 1.5], weave: 0.8, flip: 1.0 },
+    fight: { style: 'spinner', moves: { run: 2, sulk: 1 }, temper: 'steady', pull: 1.06, reel: 1.2, rest: [1.6, 2.4], run: [1.0, 1.5], weave: 0.8, flip: 1.0 },
     reveal: 'inflate',
     body: {
       top: [[0, .035], [.05, .06], [.16, .1], [.34, .125], [.52, .115], [.7, .075], [.88, .042], [1, .036]],
@@ -105,7 +106,7 @@ export const FISH = {
     name: 'Weakfish', rarity: 2, size: [12, 34], coins: [7, 18], speed: 1.0,
     active: { dawn: 1, day: 0.15, dusk: 1.6, night: 2.2, rain: 1.4 },
     shadow: { row: 5, stretch: 1.15 },
-    fight: { style: 'headshake', pull: 1.18, reel: 0.95, rest: [1.4, 2.2], run: [1.2, 1.9], weave: 0.6, flip: 0 },
+    fight: { style: 'headshake', moves: { shake: 2, run: 1 }, temper: 'early', pull: 1.18, reel: 0.95, rest: [1.4, 2.2], run: [1.2, 1.9], weave: 0.6, flip: 0 },
     reveal: 'gleam',
     body: {
       top: [[0, .015], [.05, .05], [.16, .095], [.34, .125], [.52, .115], [.7, .085], [.88, .042], [1, .038]],
@@ -121,7 +122,7 @@ export const FISH = {
     name: 'Tautog', rarity: 2, size: [12, 30], coins: [8, 22], speed: 0.5,
     active: { dawn: 1, day: 1.4, dusk: 0.8, night: 0.3, rain: 1 },
     shadow: { row: 6, stretch: .95 },
-    fight: { style: 'diver', pull: 1.3, reel: 0.75, rest: [1.1, 1.8], run: [1.4, 2.1], weave: 0.25, flip: 0 },
+    fight: { style: 'diver', moves: { dive: 4, sulk: 1 }, temper: 'steady', pull: 1.3, reel: 0.75, rest: [1.1, 1.8], run: [1.4, 2.1], weave: 0.25, flip: 0 },
     reveal: 'chomp',
     body: {
       top: [[0, .05], [.05, .1], [.16, .155], [.34, .18], [.52, .17], [.7, .13], [.88, .082], [1, .078]],
@@ -136,7 +137,7 @@ export const FISH = {
     name: 'Oyster Toadfish', rarity: 1, size: [6, 15], coins: [3, 9], speed: 0.35,
     active: { dawn: 0.6, day: 0.1, dusk: 1, night: 2.4, rain: 1.5 },
     shadow: { row: 7, stretch: .85 },
-    fight: { style: 'spinner', pull: 1.05, reel: 1.2, rest: [1.5, 2.3], run: [.9, 1.3], weave: 0.5, flip: 0 },
+    fight: { style: 'spinner', moves: { sulk: 2, dive: 1 }, temper: 'steady', pull: 1.05, reel: 1.2, rest: [1.5, 2.3], run: [.9, 1.3], weave: 0.5, flip: 0 },
     reveal: 'chameleon',
     body: {
       top: [[0, .07], [.05, .12], [.16, .165], [.34, .15], [.52, .115], [.7, .08], [.88, .05], [1, .042]],
@@ -151,7 +152,7 @@ export const FISH = {
     name: 'False Albacore', rarity: 3, size: [18, 36], coins: [12, 28], speed: 2.3,
     active: { dawn: 2, day: 1, dusk: 1.4, night: 0.1, rain: 0.6 },
     shadow: { row: 8, stretch: 1.1 },
-    fight: { style: 'sprinter', pull: 1.32, reel: 1.05, rest: [0.8, 1.3], run: [1.8, 2.6], weave: 1.0, flip: 1.1 },
+    fight: { style: 'sprinter', moves: { run: 3, charge: 2 }, temper: 'early', pull: 1.32, reel: 1.05, rest: [0.8, 1.3], run: [1.8, 2.6], weave: 1.0, flip: 1.1 },
     reveal: 'gleam',
     body: {
       top: [[0, .01], [.05, .05], [.16, .1], [.34, .135], [.52, .125], [.7, .08], [.88, .026], [1, .018]],
@@ -166,7 +167,7 @@ export const FISH = {
     name: 'Mahi-Mahi', rarity: 3, size: [20, 55], coins: [15, 42], speed: 1.8,
     active: { dawn: 0.8, day: 2, dusk: 0.9, night: 0.2, rain: 0.5 },
     shadow: { row: 9, stretch: 1.15 },
-    fight: { style: 'sprinter', pull: 1.26, reel: 0.95, rest: [1.0, 1.6], run: [1.4, 2.2], weave: 1.2, flip: 1.5 },
+    fight: { style: 'sprinter', moves: { leap: 3, run: 1, charge: 1 }, temper: 'wild', pull: 1.26, reel: 0.95, rest: [1.0, 1.6], run: [1.4, 2.2], weave: 1.2, flip: 1.5 },
     reveal: 'flourish',
     body: {
       top: [[0, .06], [.04, .15], [.12, .18], [.3, .165], [.52, .13], [.7, .09], [.88, .042], [1, .032]],
@@ -181,7 +182,7 @@ export const FISH = {
     name: 'Bluefin Tuna', rarity: 3, size: [40, 100], coins: [30, 90], speed: 2.0,
     active: { dawn: 1.8, day: 0.7, dusk: 1.8, night: 1, rain: 1.2 },
     shadow: { row: 8, stretch: 1.05 },
-    fight: { style: 'bulldog', pull: 1.34, reel: 0.55, rest: [1.3, 2.1], run: [2.2, 3.2], weave: 0.7, flip: 1.8 },
+    fight: { style: 'bulldog', moves: { run: 3, dive: 2, charge: 1 }, temper: 'late', pull: 1.34, reel: 0.55, rest: [1.3, 2.1], run: [2.2, 3.2], weave: 0.7, flip: 1.8 },
     reveal: 'gleam',
     body: {
       top: [[0, .012], [.05, .06], [.16, .12], [.34, .16], [.52, .145], [.7, .09], [.88, .028], [1, .02]],
@@ -197,7 +198,7 @@ export const FISH = {
     name: 'Rainbow Trout', rarity: 1, size: [8, 26], coins: [3, 10], speed: 1.4,
     active: { dawn: 1.5, day: 1.2, dusk: 1.5, night: 0.3, rain: 1.2 },
     shadow: { row: 5, stretch: 1.1 },
-    fight: { style: 'sprinter', pull: 1.2, reel: 1.05, rest: [1.0, 1.7], run: [1.1, 1.8], weave: 0.9, flip: 1.4 },
+    fight: { style: 'sprinter', moves: { leap: 3, run: 2 }, temper: 'early', pull: 1.2, reel: 1.05, rest: [1.0, 1.7], run: [1.1, 1.8], weave: 0.9, flip: 1.4 },
     reveal: 'flourish',
     body: {
       top: [[0, .02], [.05, .055], [.16, .092], [.34, .118], [.52, .112], [.7, .084], [.88, .05], [1, .046]],
@@ -213,7 +214,7 @@ export const FISH = {
     name: 'Smallmouth Bass', rarity: 1, size: [7, 22], coins: [3, 10], speed: 0.9,
     active: { dawn: 1.3, day: 1.2, dusk: 1.4, night: 0.5, rain: 1.3 },
     shadow: { row: 6, stretch: 1 },
-    fight: { style: 'diver', pull: 1.22, reel: 0.95, rest: [1.2, 1.9], run: [1.2, 1.9], weave: 0.6, flip: 1.6 },
+    fight: { style: 'diver', moves: { leap: 2, dive: 1 }, temper: 'late', pull: 1.22, reel: 0.95, rest: [1.2, 1.9], run: [1.2, 1.9], weave: 0.6, flip: 1.6 },
     reveal: 'chomp',
     body: {
       top: [[0, .02], [.05, .065], [.16, .115], [.34, .145], [.52, .135], [.7, .1], [.88, .055], [1, .05]],
@@ -229,7 +230,7 @@ export const FISH = {
     name: 'American Shad', rarity: 2, size: [12, 27], coins: [6, 15], speed: 1.5,
     active: { dawn: 1.8, day: 0.8, dusk: 1.7, night: 0.6, rain: 1 },
     shadow: { row: 3, stretch: 1.05 },
-    fight: { style: 'sprinter', pull: 1.26, reel: 1.0, rest: [0.9, 1.5], run: [1.5, 2.2], weave: 1.1, flip: 1.1 },
+    fight: { style: 'sprinter', moves: { run: 3, leap: 1 }, temper: 'wild', pull: 1.26, reel: 1.0, rest: [0.9, 1.5], run: [1.5, 2.2], weave: 1.1, flip: 1.1 },
     reveal: 'gleam',
     body: {
       top: [[0, .02], [.05, .06], [.16, .115], [.34, .15], [.52, .14], [.7, .095], [.88, .045], [1, .036]],
@@ -244,7 +245,7 @@ export const FISH = {
     name: 'Brook Trout', rarity: 2, size: [6, 18], coins: [6, 16], speed: 1.1,
     active: { dawn: 1.4, day: 1, dusk: 1.3, night: 0.4, rain: 1.6 },
     shadow: { row: 0, stretch: 1.05 },
-    fight: { style: 'headshake', pull: 1.18, reel: 1.1, rest: [1.2, 1.9], run: [1.1, 1.7], weave: 0.7, flip: 1.3 },
+    fight: { style: 'headshake', moves: { shake: 2, dive: 1, run: 1 }, temper: 'steady', pull: 1.18, reel: 1.1, rest: [1.2, 1.9], run: [1.1, 1.7], weave: 0.7, flip: 1.3 },
     reveal: 'chameleon',
     body: {
       top: [[0, .02], [.05, .055], [.16, .092], [.34, .118], [.52, .112], [.7, .084], [.88, .05], [1, .046]],
@@ -260,7 +261,7 @@ export const FISH = {
     name: 'Brown Trout', rarity: 3, size: [10, 34], coins: [10, 32], speed: 0.8,
     active: { dawn: 1.4, day: 0.35, dusk: 1.9, night: 2.1, rain: 1.6 },
     shadow: { row: 0, stretch: 1.25 },
-    fight: { style: 'bulldog', pull: 1.28, reel: 0.8, rest: [1.4, 2.2], run: [1.8, 2.7], weave: 0.6, flip: 0 },
+    fight: { style: 'bulldog', moves: { dive: 2, run: 1, sulk: 1 }, temper: 'late', pull: 1.28, reel: 0.8, rest: [1.4, 2.2], run: [1.8, 2.7], weave: 0.6, flip: 0 },
     reveal: 'gleam',
     body: {
       top: [[0, .02], [.05, .06], [.16, .102], [.34, .13], [.52, .124], [.7, .094], [.88, .058], [1, .054]],
@@ -276,7 +277,7 @@ export const FISH = {
     name: 'Golden Trout', rarity: 3, size: [7, 22], coins: [14, 36], speed: 1.3,
     active: { dawn: 1.2, day: 2, dusk: 0.8, night: 0.1, rain: 0.5 },
     shadow: { row: 2, stretch: 1.1 },
-    fight: { style: 'sprinter', pull: 1.28, reel: 1.0, rest: [0.9, 1.5], run: [1.5, 2.3], weave: 1.1, flip: 1.1 },
+    fight: { style: 'sprinter', moves: { run: 2, leap: 1, charge: 1 }, temper: 'early', pull: 1.28, reel: 1.0, rest: [0.9, 1.5], run: [1.5, 2.3], weave: 1.1, flip: 1.1 },
     reveal: 'flourish',
     body: {
       top: [[0, .02], [.05, .055], [.16, .092], [.34, .118], [.52, .112], [.7, .084], [.88, .05], [1, .046]],
@@ -293,7 +294,7 @@ export const FISH = {
     name: 'Yellow Perch', rarity: 1, size: [5, 15], coins: [2, 7], speed: 0.8,
     active: { dawn: 1.3, day: 1.4, dusk: 1.2, night: 0.3, rain: 1 },
     shadow: { row: 6, stretch: 1 },
-    fight: { style: 'headshake', pull: 1.08, reel: 1.2, rest: [1.4, 2.2], run: [.8, 1.3], weave: 0.5, flip: 0 },
+    fight: { style: 'headshake', moves: { shake: 3, run: 1 }, temper: 'steady', pull: 1.08, reel: 1.2, rest: [1.4, 2.2], run: [.8, 1.3], weave: 0.5, flip: 0 },
     reveal: 'flourish',
     body: {
       top: [[0, .015], [.05, .05], [.16, .11], [.3, .152], [.5, .138], [.7, .092], [.88, .048], [1, .042]],
@@ -309,7 +310,7 @@ export const FISH = {
     name: 'Walleye', rarity: 2, size: [12, 32], coins: [9, 24], speed: 0.8,
     active: { dawn: 1.8, day: 0.3, dusk: 2.2, night: 1.7, rain: 1.8 },
     shadow: { row: 0, stretch: 1.25 },
-    fight: { style: 'bulldog', pull: 1.18, reel: 0.95, rest: [1.4, 2.3], run: [1.3, 2], weave: 0.4, flip: 0 },
+    fight: { style: 'bulldog', moves: { shake: 2, sulk: 1 }, temper: 'late', pull: 1.18, reel: 0.95, rest: [1.4, 2.3], run: [1.3, 2], weave: 0.4, flip: 0 },
     reveal: 'gleam',
     body: {
       top: [[0, .018], [.05, .05], [.16, .088], [.34, .112], [.52, .105], [.7, .08], [.88, .047], [1, .042]],
@@ -325,7 +326,7 @@ export const FISH = {
     name: 'Burbot', rarity: 2, size: [14, 36], coins: [10, 26], speed: 0.45,
     active: { dawn: 0.6, day: 0.08, dusk: 0.9, night: 2.8, rain: 1.5 },
     shadow: { row: 9, stretch: 1.3 },
-    fight: { style: 'spinner', pull: 1.12, reel: 0.95, rest: [1.6, 2.4], run: [1.1, 1.7], weave: 0.7, flip: 0 },
+    fight: { style: 'spinner', moves: { sulk: 2, dive: 1 }, temper: 'steady', pull: 1.12, reel: 0.95, rest: [1.6, 2.4], run: [1.1, 1.7], weave: 0.7, flip: 0 },
     reveal: 'chameleon',
     body: {
       top: [[0, .03], [.05, .062], [.16, .092], [.3, .1], [.5, .084], [.7, .064], [.88, .042], [1, .03]],
@@ -340,7 +341,7 @@ export const FISH = {
     name: 'Northern Pike', rarity: 3, size: [20, 52], coins: [14, 40], speed: 0.7,
     active: { dawn: 1.6, day: 1.1, dusk: 1.3, night: 0.3, rain: 1.4 },
     shadow: { row: 2, stretch: 1.3 },
-    fight: { style: 'sprinter', pull: 1.32, reel: 0.8, rest: [1.6, 2.6], run: [1.5, 2.4], weave: 0.9, flip: 1.5 },
+    fight: { style: 'sprinter', moves: { charge: 2, run: 1, shake: 1 }, temper: 'late', pull: 1.32, reel: 0.8, rest: [1.6, 2.6], run: [1.5, 2.4], weave: 0.9, flip: 1.5 },
     reveal: 'chomp',
     body: {
       top: [[0, .012], [.06, .02], [.14, .036], [.22, .07], [.36, .088], [.6, .088], [.76, .074], [.9, .042], [1, .036]],
@@ -356,7 +357,7 @@ export const FISH = {
     name: 'Lake Trout', rarity: 3, size: [16, 44], coins: [14, 40], speed: 0.7,
     active: { dawn: 1.4, day: 0.8, dusk: 1.4, night: 0.9, rain: 1.3 },
     shadow: { row: 0, stretch: 1.3 },
-    fight: { style: 'bulldog', pull: 1.3, reel: 0.72, rest: [1.5, 2.3], run: [2, 3], weave: 0.4, flip: 0 },
+    fight: { style: 'bulldog', moves: { dive: 2, sulk: 1, shake: 1 }, temper: 'late', pull: 1.3, reel: 0.72, rest: [1.5, 2.3], run: [2, 3], weave: 0.4, flip: 0 },
     reveal: 'gleam',
     body: {
       top: [[0, .02], [.05, .055], [.16, .098], [.34, .125], [.52, .118], [.7, .088], [.88, .05], [1, .044]],
@@ -372,7 +373,7 @@ export const FISH = {
     name: 'Arctic Char', rarity: 3, size: [12, 32], coins: [20, 52], speed: 1.0,
     active: { dawn: 1.2, day: 1, dusk: 1.2, night: 1.3, rain: 1.1 },
     shadow: { row: 0, stretch: 1.25 },
-    fight: { style: 'sprinter', pull: 1.3, reel: 0.85, rest: [1.2, 1.9], run: [1.5, 2.3], weave: 0.9, flip: 1.3 },
+    fight: { style: 'sprinter', moves: { run: 3, dive: 1, charge: 1 }, temper: 'late', pull: 1.3, reel: 0.85, rest: [1.2, 1.9], run: [1.5, 2.3], weave: 0.9, flip: 1.3 },
     reveal: 'flourish',
     body: {
       top: [[0, .02], [.05, .058], [.16, .1], [.34, .128], [.52, .12], [.7, .088], [.88, .048], [1, .042]],
@@ -388,7 +389,7 @@ export const FISH = {
     name: 'Lake Sturgeon', rarity: 4, size: [40, 84], coins: [60, 140], speed: 0.4,
     active: { dawn: 1.1, day: 0.7, dusk: 1.3, night: 1.6, rain: 1.3 },
     shadow: { row: 8, stretch: 1.25 },
-    fight: { style: 'bulldog', pull: 1.3, reel: 0.55, rest: [1.8, 2.8], run: [2.2, 3.4], weave: 0.35, flip: 0 },
+    fight: { style: 'bulldog', moves: { sulk: 3, run: 1, leap: 1 }, temper: 'steady', pull: 1.3, reel: 0.55, rest: [1.8, 2.8], run: [2.2, 3.4], weave: 0.35, flip: 0 },
     reveal: 'gleam',
     body: {
       top: [[0, .006], [.06, .024], [.14, .062], [.24, .092], [.38, .098], [.58, .084], [.78, .054], [.92, .03], [1, .026]],
@@ -405,7 +406,7 @@ export const FISH = {
     name: 'Mangrove Snapper', rarity: 1, size: [8, 22], coins: [3, 9], speed: 0.9,
     active: { dawn: 1.2, day: 1.2, dusk: 1.4, night: 1.1, rain: 1 },
     shadow: { row: 3, stretch: 1 },
-    fight: { style: 'diver', pull: 1.18, reel: 1.05, rest: [1.2, 2], run: [1, 1.6], weave: 0.5, flip: 0 },
+    fight: { style: 'diver', moves: { dive: 3, charge: 1 }, temper: 'early', pull: 1.18, reel: 1.05, rest: [1.2, 2], run: [1, 1.6], weave: 0.5, flip: 0 },
     reveal: 'chomp',
     body: {
       top: [[0, .02], [.05, .055], [.16, .115], [.3, .158], [.5, .145], [.7, .098], [.88, .05], [1, .044]],
@@ -421,7 +422,7 @@ export const FISH = {
     name: 'Mayan Cichlid', rarity: 1, size: [5, 13], coins: [3, 8], speed: 0.7,
     active: { dawn: 1.1, day: 1.6, dusk: 1, night: 0.2, rain: 0.9 },
     shadow: { row: 6, stretch: .95 },
-    fight: { style: 'spinner', pull: 1.08, reel: 1.2, rest: [1.4, 2.2], run: [.8, 1.3], weave: 0.6, flip: 0 },
+    fight: { style: 'spinner', moves: { run: 2, shake: 1 }, temper: 'wild', pull: 1.08, reel: 1.2, rest: [1.4, 2.2], run: [.8, 1.3], weave: 0.6, flip: 0 },
     reveal: 'flourish',
     body: {
       top: [[0, .025], [.05, .07], [.16, .145], [.32, .19], [.5, .178], [.7, .12], [.88, .06], [1, .052]],
@@ -436,7 +437,7 @@ export const FISH = {
     name: 'Snook', rarity: 2, size: [16, 44], coins: [9, 26], speed: 1.2,
     active: { dawn: 1.8, day: 0.6, dusk: 2, night: 1.6, rain: 1.4 },
     shadow: { row: 5, stretch: 1.2 },
-    fight: { style: 'sprinter', pull: 1.27, reel: 0.95, rest: [1.1, 1.8], run: [1.4, 2.2], weave: 0.9, flip: 1.4 },
+    fight: { style: 'sprinter', moves: { leap: 2, dive: 1, run: 1 }, temper: 'early', pull: 1.27, reel: 0.95, rest: [1.1, 1.8], run: [1.4, 2.2], weave: 0.9, flip: 1.4 },
     reveal: 'gleam',
     body: {
       top: [[0, .012], [.06, .03], [.16, .062], [.3, .112], [.46, .118], [.66, .088], [.86, .046], [1, .04]],
@@ -452,7 +453,7 @@ export const FISH = {
     name: 'Peacock Bass', rarity: 3, size: [11, 30], coins: [14, 36], speed: 1.3,
     active: { dawn: 1.2, day: 2, dusk: 0.8, night: 0.1, rain: 0.7 },
     shadow: { row: 6, stretch: 1.1 },
-    fight: { style: 'bulldog', pull: 1.32, reel: 0.85, rest: [1, 1.7], run: [1.6, 2.5], weave: 0.8, flip: 1.4 },
+    fight: { style: 'bulldog', moves: { run: 2, leap: 1, dive: 1 }, temper: 'wild', pull: 1.32, reel: 0.85, rest: [1, 1.7], run: [1.6, 2.5], weave: 0.8, flip: 1.4 },
     reveal: 'flourish',
     body: {
       top: [[0, .025], [.05, .075], [.14, .14], [.3, .165], [.5, .15], [.7, .11], [.88, .064], [1, .058]],
@@ -468,7 +469,7 @@ export const FISH = {
     name: 'Tarpon', rarity: 3, size: [30, 88], coins: [26, 78], speed: 1.5,
     active: { dawn: 1.9, day: 0.9, dusk: 1.7, night: 1.3, rain: 1.2 },
     shadow: { row: 8, stretch: 1.15 },
-    fight: { style: 'sprinter', pull: 1.34, reel: 0.65, rest: [1.2, 1.9], run: [2, 3], weave: 1, flip: 1.3 },
+    fight: { style: 'sprinter', moves: { leap: 4, run: 1 }, temper: 'early', pull: 1.34, reel: 0.65, rest: [1.2, 1.9], run: [2, 3], weave: 1, flip: 1.3 },
     reveal: 'gleam',
     body: {
       top: [[0, .02], [.05, .05], [.16, .085], [.34, .12], [.5, .122], [.7, .09], [.88, .042], [1, .034]],
@@ -483,7 +484,7 @@ export const FISH = {
     name: 'Electric Eel', rarity: 3, size: [28, 74], coins: [16, 44], speed: 0.6,
     active: { dawn: 1, day: 0.6, dusk: 1.6, night: 2, rain: 1.7 },
     shadow: { row: 9, stretch: 1.4 },
-    fight: { style: 'spinner', pull: 1.24, reel: 0.8, rest: [1.6, 2.4], run: [1.2, 1.9], weave: 0.9, flip: 0 },
+    fight: { style: 'spinner', moves: { charge: 2, sulk: 1, shake: 1 }, temper: 'wild', pull: 1.24, reel: 0.8, rest: [1.6, 2.4], run: [1.2, 1.9], weave: 0.9, flip: 0 },
     reveal: 'chameleon',
     body: {
       top: [[0, .025], [.04, .05], [.1, .064], [.24, .062], [.5, .056], [.75, .044], [.92, .028], [1, .018]],
@@ -498,7 +499,7 @@ export const FISH = {
     name: 'Alligator Gar', rarity: 3, size: [32, 84], coins: [24, 68], speed: 0.5,
     active: { dawn: 1.2, day: 1.3, dusk: 1.4, night: 1, rain: 0.8 },
     shadow: { row: 2, stretch: 1.35 },
-    fight: { style: 'bulldog', pull: 1.32, reel: 0.65, rest: [1.7, 2.6], run: [1.9, 2.9], weave: 0.5, flip: 1.8 },
+    fight: { style: 'bulldog', moves: { shake: 2, leap: 1, sulk: 1 }, temper: 'late', pull: 1.32, reel: 0.65, rest: [1.7, 2.6], run: [1.9, 2.9], weave: 0.5, flip: 1.8 },
     reveal: 'chomp',
     body: {
       top: [[0, .02], [.06, .024], [.13, .03], [.2, .06], [.32, .088], [.6, .088], [.78, .072], [.9, .05], [1, .044]],
@@ -513,7 +514,7 @@ export const FISH = {
     name: 'Arapaima', rarity: 4, size: [55, 108], coins: [80, 180], speed: 0.6,
     active: { dawn: 1.4, day: 0.9, dusk: 1.4, night: 1.1, rain: 1.2 },
     shadow: { row: 0, stretch: 1.4 },
-    fight: { style: 'bulldog', pull: 1.32, reel: 0.5, rest: [1.7, 2.6], run: [2.3, 3.4], weave: 0.6, flip: 1.9 },
+    fight: { style: 'bulldog', moves: { leap: 2, sulk: 1, charge: 1 }, temper: 'late', pull: 1.32, reel: 0.5, rest: [1.7, 2.6], run: [2.3, 3.4], weave: 0.6, flip: 1.9 },
     reveal: 'gleam',
     body: {
       top: [[0, .02], [.06, .042], [.14, .058], [.28, .088], [.46, .1], [.66, .094], [.84, .066], [1, .04]],
@@ -530,7 +531,7 @@ export const FISH = {
     name: 'Parrotfish', rarity: 1, size: [8, 22], coins: [5, 13], speed: 0.9,
     active: { dawn: 1.2, day: 1.8, dusk: 0.9, night: 0.2, rain: 0.8 },
     shadow: { row: 6, stretch: 1.05 },
-    fight: { style: 'spinner', pull: 1.12, reel: 1.1, rest: [1.5, 2.4], run: [1, 1.7], weave: 0.9, flip: 0 },
+    fight: { style: 'spinner', moves: { dive: 2, run: 1 }, temper: 'early', pull: 1.12, reel: 1.1, rest: [1.5, 2.4], run: [1, 1.7], weave: 0.9, flip: 0 },
     reveal: 'chomp',
     body: {
       top: [[0, .045], [.05, .095], [.15, .145], [.32, .17], [.52, .155], [.72, .11], [.88, .07], [1, .064]],
@@ -545,7 +546,7 @@ export const FISH = {
     name: 'Threadfin Butterflyfish', rarity: 1, size: [4, 9], coins: [4, 9], speed: 1,
     active: { dawn: 1, day: 1.8, dusk: 0.8, night: 0.1, rain: 0.7 },
     shadow: { row: 6, stretch: .85 },
-    fight: { style: 'spinner', pull: 1.05, reel: 1.3, rest: [1.6, 2.4], run: [.8, 1.3], weave: 1.1, flip: 0 },
+    fight: { style: 'spinner', moves: { run: 2, charge: 1 }, temper: 'wild', pull: 1.05, reel: 1.3, rest: [1.6, 2.4], run: [.8, 1.3], weave: 1.1, flip: 0 },
     reveal: 'flourish',
     body: {
       top: [[0, .012], [.05, .03], [.12, .09], [.25, .2], [.42, .25], [.62, .235], [.8, .15], [.92, .06], [1, .045]],
@@ -560,7 +561,7 @@ export const FISH = {
     name: 'Clown Triggerfish', rarity: 2, size: [8, 20], coins: [10, 24], speed: 0.8,
     active: { dawn: 0.9, day: 1.8, dusk: 0.9, night: 0.1, rain: 0.8 },
     shadow: { row: 6, stretch: .95 },
-    fight: { style: 'bulldog', pull: 1.22, reel: 0.95, rest: [1.2, 2], run: [1.3, 2.1], weave: 0.7, flip: 1.6 },
+    fight: { style: 'bulldog', moves: { charge: 2, dive: 1, shake: 1 }, temper: 'wild', pull: 1.22, reel: 0.95, rest: [1.2, 2], run: [1.3, 2.1], weave: 0.7, flip: 1.6 },
     reveal: 'chomp',
     body: {
       top: [[0, .02], [.05, .055], [.16, .12], [.32, .185], [.48, .2], [.66, .165], [.82, .09], [.93, .05], [1, .046]],
@@ -575,7 +576,7 @@ export const FISH = {
     name: 'Coral Grouper', rarity: 2, size: [12, 34], coins: [10, 28], speed: 0.8,
     active: { dawn: 1.7, day: 0.9, dusk: 1.8, night: 0.9, rain: 1.2 },
     shadow: { row: 0, stretch: 1.05 },
-    fight: { style: 'bulldog', pull: 1.26, reel: 0.85, rest: [1.5, 2.4], run: [1.6, 2.5], weave: 0.5, flip: 1.6 },
+    fight: { style: 'bulldog', moves: { dive: 3, sulk: 2 }, temper: 'early', pull: 1.26, reel: 0.85, rest: [1.5, 2.4], run: [1.6, 2.5], weave: 0.5, flip: 1.6 },
     reveal: 'gleam',
     body: {
       top: [[0, .02], [.06, .06], [.16, .11], [.32, .145], [.52, .14], [.7, .108], [.88, .066], [1, .06]],
@@ -590,7 +591,7 @@ export const FISH = {
     name: 'Moray Eel', rarity: 2, size: [24, 60], coins: [14, 36], speed: 0.6,
     active: { dawn: 1.1, day: 0.4, dusk: 1.7, night: 2, rain: 1.2 },
     shadow: { row: 9, stretch: 1.35 },
-    fight: { style: 'spinner', pull: 1.24, reel: 0.85, rest: [1.6, 2.5], run: [1.3, 2], weave: 1, flip: 0 },
+    fight: { style: 'spinner', moves: { dive: 2, shake: 1, sulk: 1 }, temper: 'late', pull: 1.24, reel: 0.85, rest: [1.6, 2.5], run: [1.3, 2], weave: 1, flip: 0 },
     reveal: 'chomp', teeth: true,
     body: {
       top: [[0, .02], [.04, .042], [.1, .068], [.18, .082], [.34, .074], [.6, .062], [.82, .044], [.94, .028], [1, .018]],
@@ -605,7 +606,7 @@ export const FISH = {
     name: 'Great Barracuda', rarity: 2, size: [20, 58], coins: [12, 34], speed: 1.6,
     active: { dawn: 1.6, day: 1.3, dusk: 1.6, night: 0.4, rain: 0.9 },
     shadow: { row: 2, stretch: 1.35 },
-    fight: { style: 'sprinter', pull: 1.3, reel: 0.85, rest: [1.3, 2], run: [1.5, 2.4], weave: 0.7, flip: 1.7 },
+    fight: { style: 'sprinter', moves: { run: 3, charge: 1, leap: 1 }, temper: 'early', pull: 1.3, reel: 0.85, rest: [1.3, 2], run: [1.5, 2.4], weave: 0.7, flip: 1.7 },
     reveal: 'chomp', teeth: true,
     body: {
       top: [[0, .012], [.06, .026], [.14, .044], [.26, .062], [.46, .068], [.66, .062], [.86, .04], [1, .032]],
@@ -620,7 +621,7 @@ export const FISH = {
     name: 'Giant Trevally', rarity: 3, size: [22, 66], coins: [24, 72], speed: 1.5,
     active: { dawn: 1.8, day: 1, dusk: 1.8, night: 0.8, rain: 1.2 },
     shadow: { row: 7, stretch: 1.1 },
-    fight: { style: 'sprinter', pull: 1.35, reel: 0.65, rest: [1.1, 1.8], run: [2, 3.1], weave: 0.8, flip: 1.3 },
+    fight: { style: 'sprinter', moves: { run: 3, dive: 1 }, temper: 'steady', pull: 1.35, reel: 0.65, rest: [1.1, 1.8], run: [2, 3.1], weave: 0.8, flip: 1.3 },
     reveal: 'gleam',
     body: {
       top: [[0, .035], [.05, .095], [.14, .15], [.3, .175], [.48, .16], [.68, .1], [.86, .036], [1, .022]],
@@ -635,7 +636,7 @@ export const FISH = {
     name: 'Coelacanth', rarity: 4, size: [38, 72], coins: [80, 170], speed: 0.5,
     active: { dawn: 1.1, day: 0.7, dusk: 1.4, night: 1.9, rain: 1.2 },
     shadow: { row: 0, stretch: 1.3 },
-    fight: { style: 'bulldog', pull: 1.34, reel: 0.55, rest: [1.5, 2.4], run: [2.1, 3.2], weave: 0.6, flip: 1.8 },
+    fight: { style: 'bulldog', moves: { sulk: 2, dive: 1 }, temper: 'late', pull: 1.34, reel: 0.55, rest: [1.5, 2.4], run: [2.1, 3.2], weave: 0.6, flip: 1.8 },
     reveal: 'flourish',
     body: {
       top: [[0, .03], [.05, .066], [.14, .1], [.3, .126], [.5, .13], [.7, .118], [.86, .092], [1, .074]],
