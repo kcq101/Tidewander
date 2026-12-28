@@ -2,6 +2,7 @@
 // ground, its trees, and the peaks and islands on the skyline. It is all coarse and cheap; js/data/horizon.js places it.
 import * as THREE from 'three';
 import { SKYLINE } from './data/horizon.js';
+import { EMBER } from './data/ember.js';
 import { sample } from './terrain.js';
 import { geometry } from './props.js';
 import { U, blob, box, cyl, merge, cone, hash, noise, seeded, smooth, lerp } from './util.js';
@@ -27,7 +28,7 @@ export class Horizon {
       if (s.valley && s.t > 0 && s.t < k * .75) h = Math.min(h, s.h - .8); // banks stay below the river's surface
       pos.push(x, h - .12, z); this.world.color(s, x, z, c); col.push(c.r, c.g, c.b); uv.push(x * .11, z * .11);
     }
-    for (let j = 0; j < D - 1; j++) for (let i = 0; i < W - 1; i++) { const o = j * W + i; if (Math.max(pos[o * 3 + 1], pos[o * 3 + 4], pos[(o + W) * 3 + 1], pos[(o + W) * 3 + 4]) > -2.5) idx.push(o, o + W, o + 1, o + 1, o + W, o + W + 1); }
+    for (let j = 0; j < D - 1; j++) for (let i = 0; i < W - 1; i++) { const o = j * W + i; if (Math.max(pos[o * 3 + 1], pos[o * 3 + 4], pos[(o + W) * 3 + 1], pos[(o + W) * 3 + 4]) > (pos[o * 3] > EMBER.box.x && pos[o * 3 + 2] < -26 ? -4.9 : -2.5) /* the reef's water is clear, so its bed shows deeper */) idx.push(o, o + W, o + 1, o + 1, o + W, o + W + 1); }
     const g = new THREE.BufferGeometry(); g.setIndex(idx); for (const [n, a, q] of [['position', pos, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, q)); g.computeVertexNormals();
     const m = this.world.groundMaterial(this.near), mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; this.scene.add(mesh); this.ground = mesh;
   }

@@ -11,7 +11,7 @@ export function lakeWater(sea) { // sea: the bay's uniforms, so all waters share
   const n = 252, data = new Uint16Array(n * n * 2), half = THREE.DataUtils.toHalfFloat;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = MAP.x + (i + .5) * MAP.w / n, z = MAP.z + (j + .5) * MAP.d / n, o = (j * n + i) * 2, { e } = shore(x, z), ours = e < 3 && inland(x, z) > .5; let k = ours ? 1 : 0;
-    if (ours && z < 30) { const r = near(x, z); k = smooth(-.9, .3, r.d - r.w); } // where the river's own ribbon ends
+    if (ours && z < 30) { const r = near(x, z); k = smooth(-2.6, -.4, r.d - r.w); } // where the river's own ribbon ends
     data[o] = half(ours ? height(x, z) : 9); data[o + 1] = half(k);
   }
   const t = new THREE.DataTexture(data, n, n, THREE.RGFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
