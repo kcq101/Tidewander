@@ -83,7 +83,7 @@ export class Shoal {
         if ((f.blip -= dt) < 0) { f.blip = rand(5, 14); if (Math.hypot(f.x - P.x, f.z - P.z) < 24) { this.fx.ripple(f.x, f.z, rand(.7, 1.2)); if (f.w.river && Math.random() < .5) this.fx.splash(f.x, f.z, .12); } }
       }
       if (f.hidden || n >= MAX || Math.hypot(f.x - P.x, f.z - P.z) > 32) continue;
-      this.a.setXYZW(n, f.x, f.z, f.a + Math.PI, f.len * f.sp.shadow.stretch * 1.45); this.b.setXYZW(n, (f.y ?? .1) + (f.x < -44 ? level(f.x, f.z) : 0), f.sp.shadow.row, f.alpha * (f.mode === 'roam' ? .5 : .66), f.phase * 2.2); n++;
+      this.a.setXYZW(n, f.x, f.z, f.a + Math.PI, f.len * f.sp.shadow.stretch * 1.45 * (1 - .22 * (f.deep || 0))); this.b.setXYZW(n, (f.y ?? .1) + (f.x < -44 ? level(f.x, f.z) : 0), f.sp.shadow.row, f.alpha * (f.mode === 'roam' ? .5 : .66) * (1 - .45 * (f.deep || 0)), f.phase * 2.2); n++;
     }
     this.mesh.geometry.instanceCount = n; this.a.needsUpdate = this.b.needsUpdate = true;
   }
