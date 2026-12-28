@@ -66,7 +66,7 @@ export class Fishing {
   rise(f) { this.invite(f); this.nibbles = 0; this.nibbleT = .12; f.fright = 0; }
   hook() {
     const f = this.visitor, P = this.player.pos; this.set('reel'); this.ui.bite(false); this.audio.hook(); this.buzz(40); this.player.setPose('reel'); f.mode = 'hooked'; f.y = .1;
-    this.dist = Math.hypot(f.x - P.x, f.z - P.z); this.start = this.dist; this.ang = this.base = Math.atan2(f.x - P.x, f.z - P.z); this.tension = .3; this.over = 0; this.run = false; this.strength = 1; this.match = 0; this.home = this.ang; this.held = false; this.onHook?.(); this.phaseT = rand(...f.sp.fight.rest) * .8; this.clickT = 0; this.runs = 0; this.idle = 0;
+    this.dist = Math.hypot(f.x - P.x, f.z - P.z); this.start = this.dist; this.ang = this.base = Math.atan2(f.x - P.x, f.z - P.z); this.tension = .3; this.over = 0; this.run = false; this.strength = 1; this.match = 0; this.home = this.ang; this.held = false; this.onHook?.(); this.phaseT = rand(...f.sp.fight.rest) * .8; this.clickT = 0; this.runs = 0; this.idle = 0; this.wound = 0; this.circle = null; this.circles = 1 + Math.floor(rand(2));
     // Where the water gets too thin to swim. Reel time is set by the fish, not by how far you cast.
     for (this.shore = this.dist; this.shore > 1.9 && depth(P.x + Math.sin(this.ang) * this.shore, P.z + Math.cos(this.ang) * this.shore) > .24;) this.shore -= .1;
     this.pace = Math.max(.6, this.start - this.shore) / 4.2; this.fx.splash(f.x, f.z, .8);
@@ -78,6 +78,7 @@ export class Fishing {
       this.run = !this.run && this.dist > this.shore + this.pace * .6 && this.strength > .06; const tired = R.twoThumb ? .55 + .45 * this.strength : Math.max(.45, 1 - this.runs * .16);
       this.phaseT = this.run ? rand(...F.run) * tired * (R.canLose ? 1 : .75) : rand(...F.rest);
       if (this.run) { this.runs++; this.audio.run(); this.fx.splash(f.x, f.z, .6 + big * .5); this.buzz([20, 30, 20]); this.side = Math.random() < .5 ? -1 : 1; if (f.w.river && Math.random() < .7) { const w = flowAt(f.x, f.z); this.side = w.x * Math.cos(this.ang) - w.z * Math.sin(this.ang) > 0 ? 1 : -1; } /* downstream, mostly */ this.flips = F.flip || (big > .5 ? 1.5 : 0); this.flipT = this.flips * rand(.85, 1.3); }
+      this.circle = F.style === 'spinner' && !this.run && this.circles > 0 ? this.startCircle(f) : null;
     }
     // Hold while it rests: safe forever. Hold while it runs: the line strains.
     let goal = hold ? (this.run ? F.pull + big * .08 : .55) : (this.run ? .34 : .12), help = 0;
@@ -94,14 +95,23 @@ export class Fishing {
     if (F.style === 'headshake' && hold) speed *= .72 + .45 * Math.sin(this.t * 7); // fluke: thump, thump
     if (F.style === 'diver' && hold) speed *= Math.sin(this.t * 3.2) > -.55 ? 1.12 : .3; // sea bass: short, stubborn dives
     this.dist = Math.min(this.dist - speed * dt, Math.max(15, this.start));
-    const wv = F.weave * (this.run ? 1 : .4), swing = F.style === 'spinner' ? Math.sin(this.t * 3.4) * .12 : F.style === 'sprinter' ? Math.sin(this.t * 2.6) * .22 * wv : Math.sin(this.t * 1.3) * .16 * wv;
+    const wv = F.weave * (this.run ? 1 : .4), swing = F.style === 'sprinter' ? Math.sin(this.t * 2.6) * .22 * wv : Math.sin(this.t * 1.3) * .16 * wv;
     if (R.twoThumb) { // a run really goes somewhere, unless you hold it
       const to = this.run ? clamp(this.base + this.side * R.fight.swerve * (.7 + big * .5) * (1 - help * .75) * dt, this.home - .62, this.home + .62) : damp(this.base, this.home, .5, dt);
       if (depth(P.x + Math.sin(to) * this.dist, P.z + Math.cos(to) * this.dist) > .24 || !this.run) this.base = to; else if (F.flip) this.side *= -1;
     }
     this.ang = damp(this.ang, this.base + (swing + (this.run ? this.side * .12 * wv : 0)) * smooth(1, 4, this.dist), 4, dt);
-    const nx = P.x + Math.sin(this.ang) * this.dist, nz = P.z + Math.cos(this.ang) * this.dist, out = Math.atan2(-Math.cos(this.ang), Math.sin(this.ang));
-    const face = R.twoThumb && this.run ? Math.atan2(Math.sin(this.ang) * this.side, Math.cos(this.ang) * this.side) + Math.sin(this.t * 11) * .25 : F.style === 'spinner' ? this.t * 6 : this.run ? out + Math.sin(this.t * 9) * .4 : out + Math.PI + Math.sin(this.t * (F.style === 'headshake' ? 14 : 6)) * .45; f.a += angleTo(f.a, face) * Math.min(1, dt * 9);
+    let nx = P.x + Math.sin(this.ang) * this.dist, nz = P.z + Math.cos(this.ang) * this.dist, out = Math.atan2(-Math.cos(this.ang), Math.sin(this.ang));
+    let face = R.twoThumb && this.run ? Math.atan2(Math.sin(this.ang) * this.side, Math.cos(this.ang) * this.side) + Math.sin(this.t * 11) * .25 : this.run ? out + Math.sin(this.t * 9) * .4 : out + Math.PI + Math.sin(this.t * (F.style === 'headshake' ? 14 : 6)) * .45;
+    const C = this.circle;
+    if (C) { // swim once around, nose along the curve, and come back to the line it left
+      C.t = Math.min(C.time, C.t + dt); const u = C.t / C.time, turn = Math.PI * (u + smooth(0, 1, u)), rate = Math.PI * (1 + 6 * u * (1 - u)) / C.time, [ox, oz] = this.onCircle(C, out + Math.PI, turn);
+      nx += ox; nz += oz; face = out + Math.PI + C.side * (turn + rate / 9); // a little ahead, because the body follows late
+      if (C.t >= C.time) this.circle = null;
+    }
+    // Turn like something with a body: no faster than it could swim, and back the way it came, so about-faces never add up to spinning.
+    let d = angleTo(f.a, face); if (!C && Math.abs(d) > 2 && Math.abs(this.wound) > 2 && d * this.wound > 0) d -= Math.sign(d) * Math.PI * 2;
+    d = clamp(d * Math.min(1, dt * 9), -6 * dt, 6 * dt); f.a += d; if (!C) this.wound += d;
     f.x = nx; f.z = nz; f.v = this.run ? 3 : 1.4; this.player.face(nx, nz); if (Math.random() < dt * (this.run ? 7 : 2.5)) this.fx.ripple(nx, nz, rand(.8, 1.6)); if (this.run && Math.random() < dt * 5) this.fx.splash(nx, nz, .25);
     if (F.style === 'sprinter' && this.run) { this.leap = (this.leap || 0) + dt * 2.3; } else this.leap = 0;
     this.player.bend = damp(this.player.bend, clamp(this.tension, .1, 1.15) * (.75 + big * .35), 8, dt);
@@ -112,6 +122,15 @@ export class Fishing {
     if (R.canLose && this.over >= 1) return this.lose();
     if (this.dist <= this.shore + .02) this.land();
   }
+  // Some fish swim a circle or two per fight, while they rest. It lasts no longer than the rest, and needs deep enough water all the way round.
+  startCircle(f) {
+    if (this.phaseT < 1.5) return null;
+    const P = this.player.pos, C = { t: 0, time: Math.min(this.phaseT, 2.3), r: clamp(f.len * .5, .5, 1), side: Math.random() < .5 ? 1 : -1 }, a = Math.atan2(Math.cos(this.ang), -Math.sin(this.ang));
+    for (const d of [this.dist, Math.max(this.shore, this.dist - this.pace)]) for (let k = 0; k < 8; k++) { const [ox, oz] = this.onCircle(C, a, k * Math.PI / 4); if (depth(P.x + Math.sin(this.ang) * d + ox, P.z + Math.cos(this.ang) * d + oz) < .24) return null; }
+    this.circles--; return C;
+  }
+  // How far off its line a fish is, part of the way round a circle that starts out in direction a.
+  onCircle(C, a, turn) { const along = Math.sin(turn) * C.r, aside = (1 - Math.cos(turn)) * C.r * C.side; return [Math.cos(a) * along - Math.sin(a) * aside, -Math.sin(a) * along - Math.cos(a) * aside]; }
   lose() {
     const f = this.visitor, b = f; this.fx.splash(b.x, b.z, 1); this.audio.lost(); this.visitor = null; this.bobber.visible = this.line.visible = false; this.player.bend = 0; this.tension = 0;
     // it stays close by, still curious: cast again and it is first in line
