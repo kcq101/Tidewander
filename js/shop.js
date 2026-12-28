@@ -77,8 +77,10 @@ export class Shop {
   hide() { if (!this.open) return; this.open = false; clearInterval(this.count); this.root.classList.remove('show'); this.onClose(); }
   icon(tab) { return tab === 'sell' ? ART.basket : `<img src="${this.pics.gear(tab, this.save.using[tab])}" alt="">`; }
   draw() {
+    const was = $('#shopBody .row'); this.at = was && { tab: this.drawn, top: was.scrollTop }; this.drawn = this.tab; // a long counter stays where it was scrolled to
     const s = this.save; $('#tabs').innerHTML = this.tabs.map(t => `<button data-tab="${t}" class="${t === this.tab ? 'on' : ''}" aria-label="${{ sell: 'Sell fish', rod: 'Rods', bait: 'Bait', fly: 'Flies', bobber: 'Bobbers', boat: 'Boats' }[t] || t}">${this.icon(t)}${t !== 'sell' && this.goods(t).some(g => !s.owned[t].includes(g.id) && g.price <= s.coins) ? '<em></em>' : ''}</button>`).join('');
     $('#shopBody').innerHTML = this.tab === 'sell' ? this.sellTab() : this.gearTab(this.tab); this.money(s.coins);
+    const row = $('#shopBody .row'), on = row?.querySelector('.on'); if (on) { row.scrollTop = this.at?.tab === this.tab ? this.at.top : 0; const R = row.getBoundingClientRect(), B = on.getBoundingClientRect(); row.scrollTop += Math.max(0, B.bottom - R.bottom) - Math.max(0, R.top - B.top); }
   }
   sellTab() {
     const groups = {}; for (const f of this.save.basket) (groups[f.id] ??= []).push(f); const ids = Object.keys(groups), worth = l => l.reduce((a, f) => a + coinsFor(f.id, f.inches), 0);
@@ -89,10 +91,10 @@ export class Shop {
   }
   gearTab(kind) {
     const s = this.save, g = GEAR[kind].find(q => q.id === this.pick[kind]), own = s.owned[kind].includes(g.id), on = s.using[kind] === g.id, can = s.coins >= g.price;
-    const says = about(kind, g);
+    const says = about(kind, g), goods = this.goods(kind), n = goods.length, across = n < 6 ? n : n < 9 ? Math.ceil(n / 2) : 5; // never so many across that a price won't fit
     const act = on ? `<button class="big done" disabled>${ART.check}<b>Using it</b></button>` : own ? `<button class="big go" data-use="${g.id}">${ART.check}<b>Use it</b></button>` : `<button class="big ${can ? 'go' : 'wait'}" data-buy="${g.id}" aria-label="Buy ${g.name} for ${g.price} coins"><s style="width:${Math.min(100, s.coins / g.price * 100)}%"></s><b>${can ? 'Buy' : `${s.coins} /`}</b><span class="price">${ART.coin}${g.price}</span></button>`;
-    return `<div class="look"><img src="${this.pics.gear(kind, g.id)}" alt=""><div><header><h2>${g.name}</h2></header>${says}</div></div>
-      <div class="row">${this.goods(kind).map(q => { const o = s.owned[kind].includes(q.id); return `<button data-pick="${q.id}" class="${q.id === g.id ? 'on' : ''} ${o ? 'own' : ''}" aria-label="${q.name}"><img src="${this.pics.gear(kind, q.id)}" alt="">${s.using[kind] === q.id ? `<em>${ART.check}</em>` : ''}${o ? '' : `<span class="price">${ART.coin}${q.price}</span>`}</button>`; }).join('')}</div>${act}`;
+    return `<div class="look ${n > 10 ? 'slim' : ''}"><img src="${this.pics.gear(kind, g.id)}" alt=""><div><header><h2>${g.name}</h2></header>${says}</div></div>
+      <div class="row" style="--n:${across}">${goods.map(q => { const o = s.owned[kind].includes(q.id); return `<button data-pick="${q.id}" class="${q.id === g.id ? 'on' : ''} ${o ? 'own' : ''}" aria-label="${q.name}"><img src="${this.pics.gear(kind, q.id)}" alt="">${s.using[kind] === q.id ? `<em>${ART.check}</em>` : ''}${o ? '' : `<span class="price">${ART.coin}${q.price}</span>`}</button>`; }).join('')}</div>${act}`;
   }
   // Coins tick up one by one, so even a big sale can be watched.
   money(to) { const e = $('#shopCoins'), from = this.seen; this.seen = to; clearInterval(this.count); const set = n => { e.innerHTML = ART.coin + `<b>${n}</b>`; }; if (to <= from) return set(to); let i = 0; const n = Math.min(14, to - from); set(from); this.count = setInterval(() => { i++; set(Math.round(from + (to - from) * i / n)); this.audio.coin(i); if (i >= n) clearInterval(this.count); }, 65); }

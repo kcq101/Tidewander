@@ -38,7 +38,7 @@ A cozy, phone-first 3D fishing game. Runs in the browser with no install and no 
 
 **Players:** three save slots, each with an animal emblem, kept on the device in the browser's storage. To erase one, tap the eraser on the title screen, then press and hold the slot.
 
-**Shop:** tap the pelican button to walk there. Sell fish for coins; rods, bait and bobbers are bought once and kept. Letting a fish go brings the next bite sooner.
+**Shop:** tap the pelican button to walk there. Sell fish for coins; rods, bait and bobbers are bought once and kept. A long counter wraps into rows, and scrolls on small screens. Letting a fish go brings the next bite sooner.
 
 ## The look
 
