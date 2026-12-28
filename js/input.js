@@ -12,7 +12,9 @@ export class Input {
       this.fingers.set(e.pointerId, { role: this.roleFor(e.clientX, e.clientY), ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), drag: false, button });
     };
     el.addEventListener('pointerdown', e => down(e)); this.through = (b, tap) => b.addEventListener('pointerdown', e => down(e, tap));
-    el.addEventListener('pointermove', e => {
+    // Moves and lifts are heard on the window, whatever they land on: when a finger that began on a button is handed to the
+    // canvas, Safari still gives the button the next event, which for a quick tap is the lift.
+    addEventListener('pointermove', e => {
       const f = this.fingers.get(e.pointerId); if (!f) return; const mx = e.clientX - f.x, my = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY;
       if (!f.drag && Math.hypot(f.x - f.ox, f.y - f.oy) > 14) { f.drag = true; if (f.role === 'walk' || f.role === 'line') this.onDrag(f); }
       if (f.drag && f.role === 'look') this.onLook(mx, my);
@@ -23,7 +25,7 @@ export class Input {
       if (f.button && !f.drag) { if (f.role === 'aim') this.onAimEnd(f, true); if (!cancelled) f.button(); }
       else if (f.role === 'aim') this.onAimEnd(f, cancelled); else if (!cancelled && !f.drag && ['walk', 'look', 'line'].includes(f.role) && performance.now() - f.t < 1200) this.onTap(f.x, f.y);
     };
-    el.addEventListener('pointerup', e => up(e)); el.addEventListener('pointercancel', e => up(e, true));
+    addEventListener('pointerup', e => up(e)); addEventListener('pointercancel', e => up(e, true));
     for (const n of ['contextmenu', 'selectstart', 'dblclick', 'gesturestart']) document.addEventListener(n, e => e.preventDefault());
     el.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
     addEventListener('blur', () => this.reset());
