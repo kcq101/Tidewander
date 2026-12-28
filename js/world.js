@@ -11,7 +11,7 @@ import { EMBER } from './data/ember.js';
 import { cleared as bare, stones } from './ember.js';
 import { emberColor, lavaFlow } from './emberland.js';
 import { riverWater, valleyColor } from './riverwater.js';
-import { sample, height, surface, exposure, platformAt, obstacles } from './terrain.js';
+import { sample, seam, height, surface, exposure, platformAt, obstacles } from './terrain.js';
 import { PROPS, geometry, material, deck } from './props.js';
 import { Horizon, chunkSeed } from './horizon.js';
 import { SKYLINE } from './data/horizon.js';
@@ -19,6 +19,7 @@ import { U, smooth, noise, seeded, noiseTexture, paintTexture, lerp, merge } fro
 
 const SIZE = 16, STEP = 20, MAP = { x: -88, z: -144, w: 192, d: 192 };
 const G = Object.fromEntries(Object.entries(SHORE.ground).map(([k, v]) => [k, new THREE.Color(v)]));
+const SHADE = new THREE.Color();
 
 export class World {
   constructor(scene) {
@@ -31,7 +32,7 @@ export class World {
     const sun = this.sun = new THREE.DirectionalLight(L.sun, L.sunPower); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 18, bottom: -17, near: 1, far: 64 });
     sun.shadow.bias = -.0012; sun.shadow.normalBias = .04; sun.shadow.radius = 2.5; sun.shadow.intensity = .72; scene.add(sun, sun.target);
-    this.place(); this.water = this.makeWater(MAP, SHORE.water, 384, 110, EMBER.box); this.reef = this.makeWater(EMBER.box, { ...SHORE.water, ...EMBER.colors }, 224, 64); this.lava = lavaFlow(this.water.material.uniforms); scene.add(this.water, this.openSea(), this.reef, ...this.lava, ...riverWater(this.water.material.uniforms), swampWater(this.water.material.uniforms)); this.horizon = new Horizon(scene, this);
+    this.place(); this.water = this.makeWater(MAP, SHORE.water, 384, 110, EMBER.box); this.reef = this.makeWater(EMBER.box, { ...SHORE.water, ...EMBER.colors }, 264, 76); this.lava = lavaFlow(this.water.material.uniforms); scene.add(this.water, this.openSea(), this.reef, ...this.lava, ...riverWater(this.water.material.uniforms), swampWater(this.water.material.uniforms)); this.horizon = new Horizon(scene, this);
   }
   // sink: the box, if any, inside which this ground drops out of sight because finer ground covers it
   groundMaterial(sink) {
@@ -51,6 +52,7 @@ export class World {
     m.customProgramCacheKey = () => 'ground' + !!sink; return m;
   }
   color(s, x, z, out) {
+    const m = seam(x, z, s.h); if (m) return valleyColor(m.valley, x, z, out).lerp(this.shoreColor(m.shore, x, z, SHADE), 1 - m.k);
     if (s.valley) return valleyColor(s, x, z, out); if (s.ember) return emberColor(s, x, z, out, this.shoreColor); if (s.swamp) { swampColor(s, x, z, out); if (z < 44) out.lerp(this.shoreColor(s, x, z, new THREE.Color()), smooth(44, 40, z)); return out; }
     return this.shoreColor(s, x, z, out);
   }
@@ -150,7 +152,7 @@ export class World {
           vec2 k = min(vU, 1. - vU); float e = texture2D(uMap, vU).g * smoothstep(.004, .04, min(k.x, k.y)) * smoothstep(1., 9., max(o.x, o.y)); /* flat at the edges, to meet the next piece of sea */ p.y = e * (.045 + .075 * sin(uTime * .75 + p.x * .13) + .05 * sin(uTime * 1.1 + p.z * .5 + p.x * .2));
           vP = p; vec4 m = modelViewMatrix * vec4(p, 1.); vD = -m.z; gl_Position = projectionMatrix * m; }`,
       fragmentShader: `uniform float uTime; uniform sampler2D uNoise, uMap; uniform vec3 cA, cB, cC, cF, cM, cH, uTint; uniform float uNight, uFar, uClear; uniform vec4 uHole; uniform vec3 cS; uniform vec2 uFog; varying vec3 vP; varying vec2 vU; varying float vD;
-        void main(){ if (vP.x > uHole.x && vP.x < uHole.y && vP.z > uHole.z && vP.z < uHole.w) discard; vec2 m = texture2D(uMap, vU).rg; if (vU.x > 1. || vU.y < 0.) m = mix(vec2(-5., 1.), m, smoothstep(-26., -16., vP.z)); /* the open sea is deep, whatever lies at the map's edge */ float e = m.g, depth = vP.y - m.r; vec2 p = vP.xz;
+        void main(){ vec2 q = min(vP.xz - uHole.xz, uHole.yw - vP.xz); if (min(q.x, q.y) > .4) discard; /* the two waters overlap a little, so no gap shows between them */ vec2 m = texture2D(uMap, vU).rg; if (vU.x > 1. || vU.y < 0.) m = mix(vec2(-5., 1.), m, smoothstep(-27., -25.5, vP.z)); /* the open sea is deep, whatever lies at the map's edge */ float e = m.g, depth = vP.y - m.r; vec2 p = vP.xz;
           vec4 a = texture2D(uNoise, p * vec2(.045, .075) + uTime * vec2(.006, .011)), b = texture2D(uNoise, p * vec2(.09, .16) + vec2(-uTime * .012, uTime * .016) + a.rg * .12);
           vec4 broad = texture2D(uNoise, p * .013);
           float dd = depth + (a.r - .5) * .9 * smoothstep(.1, 1.2, depth);
@@ -169,7 +171,7 @@ export class World {
           float edge = smoothstep(.17, .1, depth + (b.r - .5) * .16);
           float foam = max(max(roll, lace) * e, edge * mix(.35, 1., e));
           c = mix(c, cF, foam * .92);
-          float al = max(smoothstep(0., .1, depth) * mix(.55, .95, smoothstep(.1, 1.7 + uClear * 2.4, depth)), foam * smoothstep(-.02, .03, depth));
+          float al = max(smoothstep(0., .1, depth) * mix(.55, .95, smoothstep(.1, 1.7 + uClear * 2.4, depth)) + .05 * smoothstep(2.8, 4.5, depth), foam * smoothstep(-.02, .03, depth));
           float graze = 1. - normalize(cameraPosition - vP).y; graze *= graze; graze *= graze * graze; c = mix(c, mix(cS, vec3(1.), dab * .4), graze * .5 * smoothstep(.2, 1.5, depth) * (1. - foam)); // seen low, the sea takes the color of the sky
           c *= uTint;
           if (uNight > .01) { // starlight on the water
@@ -186,7 +188,7 @@ export class World {
   }
   // The sea beyond the map, all the way out: flat panes to the north and east of the detailed one, in the same paint. West and south is land.
   openSea() {
-    const X = [MAP.x - 1300, MAP.x, MAP.x + MAP.w, MAP.x + MAP.w + 1300], Z = [MAP.z - 1300, MAP.z, MAP.z + MAP.d, MAP.z + MAP.d + 1300], pos = [], idx = []; for (const z of Z) for (const x of X) pos.push(x, 0, z);
+    const X = [MAP.x - 1300, MAP.x, MAP.x + MAP.w - .03, MAP.x + MAP.w + 1300], Z = [MAP.z - 1300, MAP.z + .3, /* a slight overlap, so no gap shows */ MAP.z + MAP.d, MAP.z + MAP.d + 1300], pos = [], idx = []; for (const z of Z) for (const x of X) pos.push(x, 0, z);
     for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (j === 0 || j === 1 && i === 2) { const o = j * 4 + i; idx.push(o, o + 4, o + 1, o + 1, o + 4, o + 5); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, this.water.material); m.renderOrder = 1; m.frustumCulled = false; return m;
   }

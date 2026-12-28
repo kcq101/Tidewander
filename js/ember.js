@@ -14,10 +14,12 @@ const line = (x, z, path) => { let d = 99, at = 0; for (let i = 1; i < path.leng
 let mx, mz, memo;
 export function lay(x, z) {
   if (x === mx && z === mz) return memo; mx = x; mz = z; let e = 99; for (const o of EMBER.land) e = melt(e, oval(x, z, o), 6); e = -e + (noise(x * .16 + 11, z * .16) - .5) * 3.4;
+  // steps out from the island in a straight line, where e is stretched along the longer side of each ellipse
+  let out = 99; if (e < -8) { for (const [cx, cz, rx, rz] of EMBER.land) { const X = (x - cx) / rx, Z = (z - cz) / rz, f = Math.hypot(X, Z); out = Math.min(out, (f - 1) * f / Math.hypot(X / rx, Z / rz)); } out += (noise(x * .1 + 11, z * .1) - .5) * 5; }
   let isle = -9; for (const [ix, iz, rx, rz, top] of EMBER.isles) { const q = Math.hypot((x - ix) / rx, (z - iz) / rz); if (q < 3) isle = Math.max(isle, top - (top + 1.1) * q * q); }
   const r = Math.hypot(x - V.at[0], z - V.at[1]) + (noise(x * .21, z * .21) - .5) * 2.4, up = clamp(1 - r / V.r, 0, 1), k = Math.hypot(x - K[0], z - K[1]) + (noise(x * .5, z * .5 + 3) - .5) * .7;
   const f = line(x, z, EMBER.lava.path), c = line(x, z, CL.path), lw = lerp(...EMBER.lava.w, smooth(.45, .72, f.at)) + (noise(x * .7, z * .7) - .5) * .5;
-  return memo = { e, isle, r, up, k, lava: f.d - lw, run: f.at, climb: c.d, high: c.at };
+  return memo = { e, out, isle, r, up, k, lava: f.d - lw, run: f.at, climb: c.d, high: c.at };
 }
 // How trodden the ground is: 1 on a path, 0 a step beside it.
 export const worn = (x, z) => { let d = 9; for (const p of EMBER.trails) d = Math.min(d, line(x, z, p).d); return smooth(1.5, .6, d + (noise(x * 1.1, z * 1.1) - .5) * .8); };
@@ -28,7 +30,7 @@ const wall = (x, z, p) => smooth(6.7, 8.1, p.k) * smooth(12, 9.6, p.k) * (z > K[
 export function carve(x, z, h) {
   const p = lay(x, z), a = -p.e;
   // under water: a pale shelf, a crest of coral, then the drop to the open sea
-  if (a > 0) { const crest = noise(x * .12, z * .12 + 40); let b = -(.12 + a * .2) + .2 * (noise(x * .35, z * .35) - .5) * smooth(1, 3, a); b = Math.max(b, -1.5 - .5 * noise(x * .1 + 5, z * .1)); b = lerp(b, -.62 - .5 * crest, smooth(10, 14, a) * smooth(20, 16, a) * smooth(.3, .55, crest)); b = lerp(b, -5, smooth(17, 25, a)); h = Math.max(h, b); if (p.isle > -4) h = Math.max(h, p.isle > -1.4 ? p.isle + (noise(x * .5, z * .5) - .5) * .2 : -5 + (p.isle + 4) * 1.38); }
+  if (a > 0) { const crest = noise(x * .12, z * .12 + 40); let b = -(.12 + a * .2) + .2 * (noise(x * .35, z * .35) - .5) * smooth(1, 3, a); b = Math.max(b, -1.5 - .5 * noise(x * .1 + 5, z * .1)); b = lerp(b, -.62 - .5 * crest, smooth(10, 14, a) * smooth(20, 16, a) * smooth(.3, .55, crest)); b = lerp(b, -5, smooth(15, 28, a > 8 ? p.out : 0)); h = Math.max(h, b); if (p.isle > -4) h = Math.max(h, p.isle > -1.4 ? p.isle + (noise(x * .5, z * .5) - .5) * .2 : -5 + (p.isle + 4) * 1.38); }
   else {
     const e = p.e, [x0, x1, z0, z1] = EMBER.village, flat = smooth(x0 - 3, x0 + 1, x) * smooth(x1 + 3, x1 - 1, x) * smooth(z0 - 4, z0, z) * smooth(z1 + 5, z1, z);
     let g = .06 + Math.min(e, 5) * .2 + .5 * noise(x * .16, z * .16) * smooth(3, 8, e); g = lerp(g, .25 + Math.min(e, 3) * .28, flat);

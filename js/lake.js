@@ -31,9 +31,9 @@ export function rise(x, z) {
   return lerp(lerp(q, e - 1.6, cliff), Math.min(q, -3), flat(x, z));
 }
 export function bed(x, z) { // the ground under the water
-  const { e, in: inlet, open, tarn } = shore(x, z), a = -e; let h = LEVEL - (a * .2 + 2.9 * smooth(4, 16, a)); if (inlet < open && inlet < tarn) h = LEVEL - 1.3 * smooth(0, 1.6, a);
-  if (tarn < open) h = LEVEL - (.3 + 1.6 * smooth(.2, 3, a)) * smooth(-.1, .7, a); h += (noise(x * .4, z * .4) - .5) * .25 * smooth(1, 5, a);
-  const i = isle(x, z); return Math.max(h, i > -3 ? LEVEL + i + (noise(x * .4, z * .4) - .5) * .25 : -99);
+  const { e, in: inlet, open, tarn } = shore(x, z), a = -e; let h = LEVEL - (a * .2 + 2.9 * smooth(4, 16, a)); if (inlet < open && inlet < tarn) h = lerp(h, LEVEL - 1.3 * smooth(0, 1.6, a), smooth(0, 3, open - inlet)); // streams melt into the lake bed at their mouths
+  if (tarn < open) h = lerp(h, LEVEL - (.3 + 1.6 * smooth(.2, 3, a)) * smooth(-.1, .7, a), smooth(0, 3, open - tarn)); h += (noise(x * .4, z * .4) - .5) * .25 * smooth(1, 5, a);
+  const i = isle(x, z); return Math.max(h, LEVEL + i + (noise(x * .4, z * .4) - .5) * .25); // an island's foot slopes all the way down, or its edge shows as a line
 }
 export function land(x, z) {
   const { e } = shore(x, z), q = rise(x, z); let g = LEVEL + .1 + clamp(e, 0, 9) * .075 + noise(x * .13, z * .13) * .5 * smooth(1, 5, e);

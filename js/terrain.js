@@ -18,8 +18,14 @@ const channelX = z => -16.5 + 1.6 * Math.sin(z * .25);
 const islands = [[-31.5, 6.6, 1.7], [-24.5, 12, 1.5], [-34, 11.5, 1.4]];
 
 const isleAt = (x, z) => { let h = -9; for (const [ix, iz, rx, rz, top] of SHORE.isles) h = Math.max(h, top - (top + 2.2) * (((x - ix) / rx) ** 2 + ((z - iz) / rz) ** 2)); return h; };
+const valleySample = (x, z, h) => { const { r, t, q, lake: L } = lay(x, z), I = L && t < 0 && h > lake.LEVEL + .05; return { h, valley: true, lake: L, t: I ? .6 + (h - lake.LEVEL) * 4 : t, q: I ? -3 : q, v: L ? 0 : r.v + r.slope * 3, worn: lake.worn(x, z), kept: lake.flat(x, z), alt: h - (L ? lake.LEVEL : r.E), d: 99, marsh: 0, patch: noise(x * .22 + 40, z * .22 + 9) }; };
+// Around the line where the valley meets the shore: what the ground would be on either side of it, and how much of it is valley, 0 to 1.
+export function seam(x, z, h) {
+  if (x > -40) return null; const k = inland(x, z); if (k < .02 || k > .98) return null;
+  return { valley: valleySample(x, z, h), shore: { h, d: z - shoreZ(x), marsh: smooth(-12.5, -19, x), patch: noise(x * .22 + 40, z * .22 + 9) }, k: smooth(.1, .9, k + (noise(x * .35, z * .35 + 6) - .5) * .4 * smooth(0, .2, k) * smooth(1, .8, k)) };
+}
 export function sample(x, z) {
-  if (inland(x, z) > .5) { const { r, t, q, lake: L } = lay(x, z), h = height(x, z), I = L && t < 0 && h > lake.LEVEL + .05; return { h, valley: true, lake: L, t: I ? .6 + (h - lake.LEVEL) * 4 : t, q: I ? -3 : q, v: L ? 0 : r.v + r.slope * 3, worn: lake.worn(x, z), kept: lake.flat(x, z), alt: h - (L ? lake.LEVEL : r.E), d: 99, marsh: 0, patch: noise(x * .22 + 40, z * .22 + 9) }; }
+  if (inland(x, z) > .5) return valleySample(x, z, height(x, z));
   if (swamp.within(x, z)) return swamp.sample(x, z, height(x, z));
   if (ember.within(x, z)) return ember.sample(x, z, height(x, z));
   const d = z - shoreZ(x), marsh = smooth(-12.5, -19, x);
@@ -41,6 +47,8 @@ function shoreHeight(x, z) {
   const e2 = ((x + 27.5) / 11) ** 2 + ((z - 9) / 7) ** 2;
   h = Math.min(h, -1.5 + 1.6 * e2 + .3 * (noise(x * .5, z * .5) - .5));
   for (const [ix, iz, r] of islands) h = Math.max(h, .42 - ((x - ix) ** 2 + (z - iz) ** 2) / (r * r) * .8);
+  // under the cliffs in the west the seabed climbs too, so the water pales toward the rock as it does along the beach
+  if (x < -38 && z < -8) { const c = x + 55.5 + (noise(x * .11 + 3, z * .11) - .5) * 5; h = Math.max(h, -(.55 + Math.max(0, c) * .2 + 2.6 * smooth(2.5, 12, c)) - 9 * smooth(-14, -8, z)); }
   if (z < -30) h = Math.max(h, isleAt(x, z) + (noise(x * .4, z * .4) - .5) * .2);
   h = Math.max(h, -5); if (ember.within(x, z)) return ember.carve(x, z, h); return z > 11 ? swamp.carve(x, z, h) : h;
 }

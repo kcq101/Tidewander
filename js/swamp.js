@@ -31,8 +31,8 @@ export function carve(x, z, h) {
   const r = rim(x, z); if (r > 0) g += r * smooth(.7, 2.6, e) * (3 + 2.2 * noise(x * .25, z * .25 + 7));
   h = lerp(h, g, k); if (e >= 0) return Math.min(h, .1 + e * .32 + Math.max(0, e - 1.2) * 4);
   const a = -e; let b = -(a * .26 + 1.9 * smooth(3, 12, a)); if (z < 66) b = Math.max(b, lerp(-1.35, b, smooth(60, 66, z)) - .1 * noise(x * .4, z * .4)); // shallow under the village
-  if (z > 98 && Math.abs(x - 14) < 2.4) b = Math.min(b, -1.5 * smooth(0, 1.2, a)); if (eye < 0) b = Math.min(b, -(.5 + 5 * smooth(.2, 3.4, -eye))); b += (noise(x * .4, z * .4) - .5) * .2 * smooth(1, 4, a);
-  const i = isle(x, z); return Math.max(b, i > -3 ? i + (noise(x * .5, z * .5) - .5) * .2 * smooth(-.6, .1, i) : -99);
+  if (z > 97 && Math.abs(x - 14) < 2.7) b = Math.min(b, -1.5 * smooth(0, 1.2, a) * smooth(2.7, 1.4, Math.abs(x - 14)) * smooth(97, 101, z)); if (eye < 0) b = Math.min(b, -(.5 + 5 * smooth(.2, 3.4, -eye))); b += (noise(x * .4, z * .4) - .5) * .2 * smooth(1, 4, a);
+  const i = isle(x, z); return Math.max(b, i + (noise(x * .5, z * .5) - .5) * .2 * smooth(-.6, .1, i));
 }
 export function sample(x, z, h) {
   const { e, eye } = shore(x, z), i = e < 0 && h > .04; /* an island counts as shore */

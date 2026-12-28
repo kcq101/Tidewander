@@ -2,7 +2,7 @@
 // Like the lake and the swamp, its shape is a few ellipses and lines: moving a bay or a path means moving a number below.
 export const EMBER = {
   id: 'ember',
-  box: { x: 74, z: -146, w: 112, d: 120 },      // the patch of sea with turquoise water of its own
+  box: { x: 60, z: -152, w: 136, d: 126 },      // the patch of sea with turquoise water of its own. Its edges must lie past the reef, where the sea is 5 deep, or they show as a line
   bounds: { x: [84, 176], z: [-138, -50] },     // where feet can go
   sea: { x: [70, 180], z: [-140, -26] },        // where the boat can go
   land: [[130, -93, 29, 25], [130, -78, 25, 11], [106, -92, 14, 19]], // the island: [x, z, half-width, half-depth]
