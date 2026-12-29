@@ -66,7 +66,7 @@ A naturalist's field journal: dark sea-ink controls with thin lines and brass, p
 | The villagers: looks and where they stand | `js/data/village.js` |
 | What villagers say, the story, puzzle answers | `js/data/tale.js` |
 | The map: what can be found on it, how far you see | `js/data/map.js` |
-| The songs for the shore and the river, and how loud they are | `MUSIC` in `js/config.js` |
+| The songs for each area, and how loud they are | `MUSIC` in `js/config.js` |
 | How loud everything but the songs is | `EFFECTS` in `js/config.js` |
 | How hard fly fishing is | `fly` in `js/config.js` |
 | The picture and words shown when the link is shared | `assets/share.jpg` (1200 x 630) and the `og:` lines in `index.html` |

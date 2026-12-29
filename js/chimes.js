@@ -58,7 +58,7 @@ export class Chimes {
     if (this.rung.every((q, i) => q === SONG[i])) { this.draw(); this.hold = 1.4; this.then = () => { this.stop(); o.solved(); }; } else { this.draw(); this.hold = 1.5; this.then = () => { this.audio.hush({ f: 130, to: 60, dur: 1.5, vol: .7, attack: .15 }); this.shake = 1; this.rung = []; this.note = 'The last note fades. The gate has not moved.'; this.draw(); }; }
   }
   update(dt, P) {
-    const t = U.time.value; if (this.hold > 0 && (this.hold -= dt) <= 0) { const f = this.then; this.then = null; if (this.playing) f(); }
+    if (this.playing || this.song?.loud === 1) this.audio.listen(); const t = U.time.value; if (this.hold > 0 && (this.hold -= dt) <= 0) { const f = this.then; this.then = null; if (this.playing) f(); }
     for (const s of this.stones) { s.ring = Math.max(0, s.ring - dt * 1.5); s.m.rotation.z = Math.sin(t * 46) * .02 * s.ring; }
     if (this.mallet.visible) { const s = this.stones[this.over ?? 2], m = this.mallet; this.swing = Math.max(0, (this.swing || 0) - dt * 4); m.position.x = damp(m.position.x, s.x + .1, 26, dt); m.position.y = damp(m.position.y, s.y + tall(s.n) - .75, 26, dt); m.position.z = damp(m.position.z, s.z + 1.15, 26, dt); m.rotation.x = -.15 - Math.sin(this.swing * 3.14) * .75; }
     const want = this.open ? 1 : 0; if (this.sunk !== want) this.sunk = Math.min(1, this.sunk + dt * .2); this.shake = Math.max(0, (this.shake || 0) - dt * .8); for (const g of this.gate) { const k = Math.min(1, Math.max(0, this.sunk * 1.7 - g.i * .064)), e = k * k * (3 - 2 * k); g.m.position.y = g.y - e * 5.4; g.m.rotation.z = (this.shake + (k > 0 && k < 1 ? .5 : 0)) * Math.sin(t * 38 + g.i * 2) * .014; g.m.visible = e < .99; }

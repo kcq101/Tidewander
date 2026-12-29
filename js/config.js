@@ -21,9 +21,13 @@ export const CHARACTER = {
 
 // The songs, by place. Volume 0 turns them off; the sea, birds and fishing sounds stay.
 export const MUSIC = {
-  songs: { shore: 'assets/music/coastal-field-exploration.mp3', river: 'assets/music/misty-fireside.mp3' },
+  songs: {
+    shore: 'assets/music/coastal-field-exploration.mp3', river: 'assets/music/misty-fireside.mp3',
+    swamp: 'assets/music/by-you.mp3', ember: 'assets/music/tiki-island-sway.mp3',
+  },
   volume: .55,
   duck: .4,                     // how much of it is left while a catch is celebrated
+  hush: .08,                    // how much of it is left while you listen to the mountain's song or keep a drum beat
   fade: 3,                      // seconds to change from one song to the other
 };
 

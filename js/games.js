@@ -104,7 +104,7 @@ class Drums extends Panel {
     b.done = Math.abs(b.t - this.t) < LATE ? 'good' : 'near'; b.at = this.t; if (b.done === 'good') { this.good++; this.streak++; if (this.streak % 8 === 0) this.audio.mallet(7 + this.streak / 8, .16); } else { this.good += .5; this.streak = 0; }
   }
   update(dt) {
-    if (this.over) return; this.t += dt; this.flash = this.flash.map(f => Math.max(0, f - dt * 6)); const k = Math.floor(this.t / (STEPB * 4)); if (k !== this.pulse) { this.pulse = k; this.audio.hush({ f: 5200, dur: .04, vol: .09 }); } // Rafferty keeps time on the rim
+    if (this.over) return; this.audio.listen(); this.t += dt; this.flash = this.flash.map(f => Math.max(0, f - dt * 6)); const k = Math.floor(this.t / (STEPB * 4)); if (k !== this.pulse) { this.pulse = k; this.audio.hush({ f: 5200, dur: .04, vol: .09 }); } // Rafferty keeps time on the rim
     for (const b of this.beats) if (!b.done && this.t > b.t + LATE * 1.7) { b.done = 'missed'; b.at = this.t; this.streak = 0; }
     if (this.t > this.beats.at(-1).t + 1) { const share = this.good / this.beats.length, won = share >= .72; this.over = true; this.say(won ? `${Math.round(share * 100)} in a hundred on the beat. The mountain joined in on the last bar.` : `${Math.round(share * 100)} in a hundred on the beat. It takes 72. Rafferty says your left hand is talking over your right.`); if (won) this.audio.fanfare(2); this.onEnd('drum', won, share); } this.draw();
   }

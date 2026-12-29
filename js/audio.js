@@ -1,11 +1,11 @@
 // All sound except the songs (js/music.js) is made here, in code.
 import { rand, pick, clamp } from './util.js';
 import { Music } from './music.js';
-import { EFFECTS } from './config.js';
+import { EFFECTS, MUSIC } from './config.js';
 const SCALE = [0, 2, 4, 7, 9], note = (n, base = 293.66) => base * 2 ** ((SCALE[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12);
 
 export class Audio {
-  constructor() { this.on = true; this.surf = .5; this.next = 0; this.beat = 0; }
+  constructor() { this.on = true; this.where = 'shore'; this.surf = .5; this.next = 0; this.beat = 0; }
   // Browsers only allow sound after a touch.
   unlock() {
     if (!this.on) return; if (this.c) { if (this.c.state !== 'running') this.c.resume(); this.music.wake(); return; }
@@ -48,6 +48,8 @@ export class Audio {
   run() { for (let i = 0; i < 12; i++) this.tone(2100, { type: 'square', at: i * .035, dur: .018, vol: .022 }); this.hush({ f: 900, to: 1900, dur: .4, vol: .3 }); }
   splash(k = 1) { this.hush({ f: 1500, to: 500, dur: .55 * k, vol: .55 * k, q: .4 }); this.tone(240, { dur: .2, to: 80, vol: .25 * k }); }
   lost() { [7, 5, 4].forEach((n, i) => this.mallet(n - 3, .13, i * .16)); this.splash(.7); }
+  // Something worth listening to is playing: call it again for as long as it lasts.
+  listen() { this.music?.duck(.6, MUSIC.hush); }
   fanfare(rarity) { this.music?.duck(3); const m = [[0, 2, 4, 5, 7], [0, 2, 4, 7, 9, 10], [0, 3, 5, 7, 9, 10, 12, 14]][Math.min(2, rarity - 1)]; m.forEach((n, i) => this.mallet(n + 2, .2, i * .095, .7)); [0, 2, 4].forEach(n => this.tone(note(n), { type: 'triangle', at: m.length * .095, dur: 1.8, vol: .07, attack: .05, echo: .5 })); }
   inflate() { this.tone(150, { type: 'sawtooth', dur: .5, to: 520, vol: .07, attack: .1 }); this.hush({ f: 500, to: 1800, dur: .5, vol: .25, attack: .2 }); this.tone(700, { at: .52, dur: .12, to: 1200, vol: .22 }); }
   chomp() { [0, .16, .32].forEach(t => { this.hush({ f: 2400, at: t, dur: .05, vol: .5 }); this.tone(320, { type: 'square', at: t, dur: .05, vol: .07, to: 140 }); }); }
@@ -69,7 +71,7 @@ export class Audio {
   // river: null at the bay; in the valley, how loud the water is (0..1) and how fast it runs (0..1).
   // wet: in the swamp, where frogs take over at night.
   update(t, shore, inland, river, wet) {
-    if (!this.c || !this.on) return; this.music.play(river ? 'river' : 'shore'); const k = clamp(1 - shore / 26, .12, 1), s = .5 + .5 * Math.sin(t * .75), now = this.c.currentTime;
+    if (!this.c || !this.on) return; this.music.play(this.where); const k = clamp(1 - shore / 26, .12, 1), s = .5 + .5 * Math.sin(t * .75), now = this.c.currentTime;
     this.sea.g.setTargetAtTime((.1 + .16 * s) * k, now, .2); this.sea.f.setTargetAtTime(380 + 420 * s, now, .3); this.hiss.g.setTargetAtTime(.045 * s * s * k, now, .2); this.wind.g.setTargetAtTime(.05 + .04 * Math.sin(t * .31) + inland * .04, now, .4);
     this.wet.g.setTargetAtTime(this.rain * .1, now, .5); if (this.night > .5 && shore > 5 && Math.random() < .02) this.cricket();
     if (river) { this.sea.g.setTargetAtTime(.05 + .12 * river.near, now, .3); this.sea.f.setTargetAtTime(420 + 500 * river.fast, now, .3); this.hiss.g.setTargetAtTime((.02 + .1 * river.fast) * river.near, now, .3); this.hiss.f.setTargetAtTime(2200 + 300 * Math.sin(t * 2.3), now, .3); if (this.night > .5) { if (wet ? Math.random() < .03 : Math.random() < .0012) wet ? this.croak() : this.owl(); } else if (this.rain < .4 && Math.random() < .005) this.chirp(); } else this.hiss.f.setTargetAtTime(3200, now, .3);

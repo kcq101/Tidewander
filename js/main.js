@@ -124,7 +124,7 @@ function flights(b) { talk.start({ name: 'The balloon', icon: 'balloon' }, { tex
 // Where a spot belongs. The path through the pines is still the shore; coming back out, the swamp holds on a little longer.
 const regionAt = (x, z) => inland(x, z) > .5 ? 'river' : x > -44 && z > (region === 'swamp' ? 31 : 37) ? 'swamp' : z < -22 && x > (region === 'ember' ? 72 : 82) ? 'ember' : 'shore';
 function roam(to, now) {
-  if (to === region || !now && fishing.busy) return; region = to; wild = to === 'river'; keeper = shop.keeper = keepers[to]; ui.keeper(to); if (!boat.aboard) boat.home(to); /* the island is reached by sailing */ sea.wild = to === 'river' || to === 'swamp';
+  if (to === region || !now && fishing.busy) return; region = audio.where = to; wild = to === 'river'; keeper = shop.keeper = keepers[to]; ui.keeper(to); if (!boat.aboard) boat.home(to); /* the island is reached by sailing */ sea.wild = to === 'river' || to === 'swamp';
   if (to === 'ember' && playing && !save.landed) { save.landed = true; if (save.badge) save.write(); ui.toast('grumble', 'A new island!'); audio.fanfare(2); }
   if (to === 'swamp' && playing && !save.waded) { save.waded = true; if (save.badge) save.write(); audio.fanfare(2); }
   if (wild && playing) { ui.toast('mountain', '!'); if (!save.hiked) { save.hiked = true; if (save.badge) save.write(); audio.fanfare(2); } }
