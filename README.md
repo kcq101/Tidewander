@@ -79,6 +79,8 @@ A naturalist's field journal: dark sea-ink controls with thin lines and brass, p
 
 **Use a Meshy character:** export a rigged `.glb` with idle, walk and run animations, put it in `assets/`, and set `CHARACTER.model` in `js/config.js`. The rig needs Mixamo bone names so the hands can hold the rod. Shrink the textures first: a phone doesn't need more than one 1024-pixel JPEG. It is scaled and placed for you. If it faces the wrong way, change `turn`.
 
+**New releases:** browsers keep files for ten minutes, so when the game opens, `index.html` asks for the release date and fetches the scripts and styles again if it changed. Give a replaced song, model or picture a new file name.
+
 ## Run it on a computer
 
 `python3 -m http.server`, then open http://localhost:8000. Arrow keys walk and lean the rod, space hooks and reels.

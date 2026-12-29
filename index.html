@@ -71,6 +71,24 @@
 // If the game can't start, say so instead of showing a blank page.
 addEventListener('error', function (e) { if (!document.body.classList.contains('ready')) document.getElementById('oops').textContent = 'The game could not start on this browser. ' + (e.message || ''); }, true);
 </script>
-<script type="module" src="js/main.js"></script>
+<script type="module">
+// Browsers keep the game's files for ten minutes, and a refresh doesn't replace them all. So ask for the date of the
+// latest release first, and if it is a new one, fetch every script and style again before starting.
+const KEY = 'tidewander.release', wait = ms => new Promise((_, no) => setTimeout(no, ms));
+async function newest() {
+  const r = await Promise.race([fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }), wait(4000)]), date = r.headers.get('last-modified'), had = JSON.parse(localStorage.getItem(KEY) || '{}');
+  if (!r.ok || !date || had.date === date) return;
+  const seen = new Set(), get = async url => {
+    if (seen.has(url)) return; seen.add(url); const f = await fetch(url, { cache: 'no-cache' }); if (!f.ok) throw f.status; if (!url.endsWith('.js')) return;
+    await Promise.all([...(await f.text()).matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+\.js)['"]/g)].map(m => get(new URL(m[1], url).href)));
+  };
+  const styles = [...document.querySelectorAll('link[rel=stylesheet]')];
+  await Promise.race([Promise.all([get(new URL('js/main.js', location).href), ...styles.map(l => get(l.href))]), wait(20000)]);
+  localStorage.setItem(KEY, JSON.stringify({ date, at: Date.now() }));
+  if (Date.parse(date) - Date.parse(document.lastModified) > 1000 && !(Date.now() - had.at < 60000)) { location.reload(); return true; } // this page itself is an old one
+  await Promise.all(styles.map(l => new Promise(done => { const n = l.cloneNode(); n.onload = n.onerror = () => { l.remove(); done(); }; l.after(n); })));
+}
+if (!await newest().catch(() => {})) import('./js/main.js').catch(e => setTimeout(() => { throw e; })); // offline or refused: play what is here
+</script>
 </body>
 </html>
